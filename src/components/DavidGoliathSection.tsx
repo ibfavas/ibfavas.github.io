@@ -27,10 +27,10 @@ export const DavidGoliathSection: React.FC = () => {
 
             <div className="space-y-6 text-base md:text-lg text-[#C5C5C5] font-light leading-relaxed mb-10">
               <p>
-                NLTK’s downloader made me wonder what should happen to a model already on disk when I install a second package alongside it.
+                Seeing how NLTK unpacked archives made me wonder what would happen to a model already on disk if a second package installed alongside it.
               </p>
               <p className="text-white font-normal">
-                I think about the person who calls the downloader once and trusts that model for months. That ordinary expectation is what made the ownership bug worth pursuing.
+                People run the downloader once and trust those models on disk for months. Checking that ordinary assumption is what uncovered the package ownership bug.
               </p>
             </div>
 
@@ -52,7 +52,7 @@ export const DavidGoliathSection: React.FC = () => {
                   <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden group">
                     <img
                       src="/assets/ui/fictional-cyber-character.webp"
-                      alt="Cybersecurity Operative - Fictional 2D Character"
+                      alt="Illustration representing an ethical cybersecurity researcher"
                       className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700"
                     />
 

@@ -182,7 +182,7 @@ export const CveSection: React.FC = () => {
             ARCHIVE DOSSIERS
           </span>
           <p className="text-sm md:text-base text-white font-light">
-            Read the two vulnerability disclosures and five engineering dossiers, including Peelr, SiteGuard and the Wazuh lab.
+            Read both vulnerability disclosures and five engineering writeups covering Linux hardening, the threat intelligence pipeline, Peelr, SiteGuard, and NetPulse.
           </p>
         </div>
         <Link

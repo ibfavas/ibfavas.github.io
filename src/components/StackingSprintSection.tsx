@@ -55,7 +55,7 @@ export const StackingSprintSection: React.FC = () => {
               Scope the question.
             </h3>
             <p className="font-mono text-xs md:text-sm text-[#A0A0A0] uppercase leading-relaxed max-w-3xl tracking-wider">
-              I trace one input from its caller to the component that first trusts it.
+              I trace an input from its caller to the first function that trusts it, checking file paths, parser boundaries, and privilege assumptions.
             </p>
           </div>
           <div className="max-w-7xl mx-auto w-full pt-8 flex items-center justify-between border-t border-white/5 font-mono text-[11px] text-[#909090]">
@@ -78,7 +78,7 @@ export const StackingSprintSection: React.FC = () => {
               Measure the impact.
             </h3>
             <p className="font-mono text-xs md:text-sm text-black font-semibold uppercase leading-relaxed max-w-3xl tracking-wider">
-              I vary one input in the lab and compare the result with a baseline.
+              I isolate one input change against a clean lab baseline to see whether it triggers tampering, exposure, or runaway CPU consumption.
             </p>
           </div>
           <div className="max-w-7xl mx-auto w-full pt-8 flex items-center justify-between border-t border-black/20 font-mono text-[11px] text-black font-bold">
@@ -101,7 +101,7 @@ export const StackingSprintSection: React.FC = () => {
               Verify the mitigation.
             </h3>
             <p className="font-mono text-xs md:text-sm text-[#D0D0D0] uppercase leading-relaxed max-w-3xl tracking-wider">
-              I rerun the same comparison with the proposed fix and check that ordinary inputs still work.
+              I re-run the reproduction with the proposed patch or Wazuh rule applied, then confirm ordinary inputs still pass without regression.
             </p>
           </div>
           <div className="max-w-7xl mx-auto w-full pt-8 flex items-center justify-between border-t border-white/5 font-mono text-[11px] text-[#909090]">

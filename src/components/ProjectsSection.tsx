@@ -100,7 +100,7 @@ export const ProjectsSection: React.FC = () => {
                       className="inline-flex items-center gap-2 px-4 py-2 border border-white/20 hover:border-white text-white uppercase hover:bg-white/5 transition-colors"
                     >
                       <Github size={13} />
-                      <span>{project.id === 'proj-6' ? 'OPEN CHANNEL' : 'SOURCE CODE'}</span>
+                      <span>SOURCE CODE</span>
                     </a>
                   )}
 

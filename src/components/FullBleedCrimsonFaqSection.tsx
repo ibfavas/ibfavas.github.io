@@ -15,28 +15,28 @@ const FAQ_ITEMS: FaqItem[] = [
     badge: '001',
     question: 'What is your primary research domain?',
     answer:
-      'My main focus is application security, especially the way Python libraries handle data across trust boundaries. I also build detection tools and maintain a Wazuh lab.'
+      'I focus primarily on application security, especially how Python libraries validate inputs and enforce trust boundaries. Alongside research, I build detection tooling and run a Wazuh home lab.'
   },
   {
     id: 'faq-2',
     badge: '002',
     question: 'How was CVE-2026-12261 handled?',
     answer:
-      'My upstream patch enforces package ownership during extraction and checks the staged download before installation. NLTK shipped the fix in 3.10.0.'
+      'My upstream patch validates the staged download before extraction and checks that every archive entry stays under the installing package ID. NLTK shipped the fix in version 3.10.0.'
   },
   {
     id: 'faq-3',
     badge: '003',
     question: 'Do you engage in contract code audits?',
     answer:
-      'Yes. I work on scoped web and API assessments, source reviews and remediation retests. Email me with the application, scope and timeframe.'
+      'Yes. I take on scoped web and API VAPT engagements, source reviews, and remediation retests. Send over the target scope and timeline by email.'
   },
   {
     id: 'faq-4',
     badge: '004',
     question: 'What is in the research archive?',
     answer:
-      'The archive contains two NLTK disclosures and five engineering writeups. The dossiers link to upstream fixes, project source or measurements from my lab.'
+      'The archive holds two NLTK vulnerability disclosures and five engineering writeups, each linking directly to upstream commits, source code, or recorded lab output.'
   }
 ];
 

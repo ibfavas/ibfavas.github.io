@@ -9,7 +9,7 @@ export const DisciplinesSection: React.FC = () => {
       subtitle: 'Source review and upstream remediation',
       icon: <Shield className="w-5 h-5 text-lime" />,
       description:
-        'I review application trust boundaries and parser behavior. My NLTK contributions cover package ownership and algorithmic complexity.',
+        'I audit source code, trust boundaries, and parsers to catch bugs early. My NLTK work covers package ownership during extraction and quadratic XML parsing cost.',
       stack: ['Python', 'AST Parsing', 'CWE-284 / CWE-400', 'Decompilation', 'Burp Suite', 'GDB', 'OWASP Top 10']
     },
     {
@@ -18,7 +18,7 @@ export const DisciplinesSection: React.FC = () => {
       subtitle: 'Automated Threat Intelligence & Detection Engineering',
       icon: <Eye className="w-5 h-5 text-lime" />,
       description:
-        'I normalize and score threat feeds in SQLite, export CDB lists and test Wazuh rules against sample events in my lab.',
+        'I normalize and score threat feeds in SQLite, write Wazuh CDB lookup lists, and validate custom rules against representative events in my home lab.',
       stack: ['Wazuh SIEM', 'Threat Feeds', 'auditd (Neo23x0)', 'SQLite Deduplication', 'MITRE ATT&CK', 'Sysmon', 'systemd']
     },
     {
@@ -27,7 +27,7 @@ export const DisciplinesSection: React.FC = () => {
       subtitle: 'JavaScript triage and network diagnostics',
       icon: <Terminal className="w-5 h-5 text-lime" />,
       description:
-        'I built Peelr to triage JavaScript source with a Go CLI and local web console. NetPulse uses Bubble Tea to bring Linux network measurements into one terminal.',
+        'I write focused Go and Python utilities without heavy dependencies. Peelr triages JavaScript files through a CLI and local web UI, while NetPulse pulls Linux network measurements into one terminal.',
       stack: ['POSIX Shell', 'Python Standard Lib', 'Linux sysfs', 'Go', 'Bubble Tea', 'Network Sockets']
     },
     {
@@ -36,7 +36,7 @@ export const DisciplinesSection: React.FC = () => {
       subtitle: 'Host Lockdown, Compliance & Kernel Hardening',
       icon: <Lock className="w-5 h-5 text-lime" />,
       description:
-        'I use Wazuh assessments to track changes to an Arch Linux lab endpoint, including mount flags, privilege boundaries and audit logging.',
+        'I use Wazuh SCA assessments to track hardening changes on an Arch Linux lab host, covering mount flags, privilege boundaries, kernel sysctl settings, and auditd logging.',
       stack: ['CIS Benchmark v3.0', 'Arch Linux', 'Ubuntu LTS', 'sysctl Hardening', 'Auditd Rules', 'File Integrity Monitoring']
     }
   ];

@@ -40,7 +40,7 @@ export const ProjectsPage: React.FC = () => {
           systems.
         </h1>
         <p className="text-lg md:text-xl text-[#8E8D8A] font-light max-w-3xl leading-relaxed mb-10">
-          Automated threat intelligence pipelines, CIS-benchmarked Linux hardening suites, and tools for JavaScript review and network diagnostics.
+          Threat intelligence pipelines, CIS-benchmarked Linux hardening labs, Go utilities for JavaScript triage and network diagnostics, and a multi-container local CTF.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-6 border-t border-white/10 font-mono text-xs">
@@ -120,7 +120,7 @@ export const ProjectsPage: React.FC = () => {
                         className="inline-flex items-center gap-2 border border-white/20 hover:border-white text-white px-4 py-2 uppercase tracking-wider text-[11px] hover:bg-white/5 transition-all"
                       >
                         <Github size={13} />
-                        <span>{proj.id === 'proj-6' ? 'OPEN CHANNEL' : 'SOURCE CODE'}</span>
+                        <span>SOURCE CODE</span>
                         <ArrowUpRight size={13} />
                       </a>
                     )}

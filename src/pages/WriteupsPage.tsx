@@ -43,7 +43,7 @@ export const WriteupsPage: React.FC = () => {
           writeups.
         </h1>
         <p className="text-lg md:text-xl text-[#8E8D8A] font-light max-w-3xl leading-relaxed mb-10">
-          In-depth vulnerability analyses, upstream open-source patches, Linux hardening procedures, and defensive telemetry engineering blueprints.
+          Vulnerability disclosures, upstream open-source patches, Linux hardening notes, and defensive telemetry writeups.
         </p>
 
         <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center pt-6 border-t border-white/10 font-mono text-xs">

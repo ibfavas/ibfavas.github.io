@@ -67,7 +67,7 @@ export const HeroSection: React.FC = () => {
           </h1>
 
           <p className="text-sm sm:text-base md:text-lg text-[#B5B5B5] font-light leading-relaxed max-w-2xl mb-6 md:mb-8">
-            I’m Mohammad Favas S. I contributed fixes for two NLTK vulnerabilities and build tools for JavaScript review, threat detection and Linux hardening.
+            I’m Mohammad Favas S. I reported two vulnerabilities in Python’s NLTK library and contributed to the upstream fixes, alongside building tools for JavaScript triage, threat detection, and Linux hardening.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 md:gap-4 mb-6 md:mb-8">

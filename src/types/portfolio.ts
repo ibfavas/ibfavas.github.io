@@ -78,7 +78,7 @@ export interface Profile {
     github: string;
     linkedin: string;
     tryhackme: string;
-    telegram: string;
+    telegram?: string;
     x: string;
     instagram?: string;
   };

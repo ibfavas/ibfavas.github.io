@@ -6,42 +6,42 @@ export const OperatingRulesSection: React.FC = () => {
     {
       number: "001",
       title: "PIN THE VERSION.",
-      description: "Attach the exact version and relevant settings to the report."
+      description: "Attach the exact version, settings, and minimal reproduction input to every report."
     },
     {
       number: "002",
       title: "ACCOUNT FOR DEPENDENCIES.",
-      description: "Prefer the standard library when it fits. Document the modules and privileges a tool requires."
+      description: "Use the standard library when it fits, and clearly list any external tools or privileges required."
     },
     {
       number: "003",
       title: "WORK WITH MAINTAINERS.",
-      description: "Give maintainers one focused change to review."
+      description: "Send maintainers a small, focused patch with clear reasoning so review stays straightforward."
     },
     {
       number: "004",
       title: "LABEL THE EVIDENCE.",
-      description: "Mark which conclusions come from measurements and which are still open."
+      description: "Mark which claims come from direct measurements and which questions remain open."
     },
     {
       number: "005",
       title: "KEEP THE REGRESSION TEST.",
-      description: "Include the regression test with the patch so future changes run it again."
+      description: "Include a regression test alongside the patch so future builds run it automatically."
     },
     {
       number: "006",
       title: "LAYER THE CONTROLS.",
-      description: "Consider prevention, detection and recovery separately when choosing controls."
+      description: "Evaluate prevention, detection, and recovery separately when choosing security controls."
     },
     {
       number: "007",
       title: "REVIEW THE SIGNAL.",
-      description: "Measure a detection against representative events and document likely false positives."
+      description: "Test detection rules against realistic log samples and document likely false positives."
     },
     {
       number: "008",
       title: "RECORD THE HANDOFF.",
-      description: "Link the upstream decision and name the next action for the receiving engineer."
+      description: "Link the upstream decision, release tag, and next concrete action for the receiving engineer."
     }
   ];
 
