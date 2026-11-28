@@ -1,48 +1,44 @@
-import type { CSSProperties } from 'react';
-import { ArrowUpRight, GitMerge, GitCommitHorizontal } from 'lucide-react';
+import { useRef, type CSSProperties } from 'react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { initialCves } from '../data/portfolioData';
-import { usePlaybackVisibility } from '../lib/usePlaybackVisibility';
+import { useInView } from 'framer-motion';
 
 export function FeaturedResearch() {
-  const { ref, visible } = usePlaybackVisibility<HTMLElement>();
-
+  const ref = useRef<HTMLElement>(null);
+  const entered = useInView(ref, { once: true, amount: 'some' });
   return (
-    <section ref={ref} aria-labelledby="featured-research" data-visible={visible}
-      className="research-strip border-b border-white/15 bg-[#070707] px-5 py-5 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-3 flex items-center gap-4">
-          <h2 id="featured-research" className="text-lg font-medium uppercase leading-none tracking-tight text-white sm:text-xl">
-            <span aria-hidden="true" className="mr-2 font-mono text-lime">//</span>Featured Research
-          </h2>
-          <span aria-hidden="true" className="h-px flex-1 bg-white/15" />
+    <section ref={ref} id="cve-research" className="casebook research-strip" data-entered={entered} aria-labelledby="featured-research">
+      <div className="portfolio-wrap">
+        <div className="portfolio-heading">
+          <h2 id="featured-research">Featured research</h2>
+          <Link className="portfolio-inline" to="/writeups">All writeups <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="casebook-spread">
           {initialCves.map(cve => {
-            const downloader = cve.id === 'cve-1';
-            const EvidenceIcon = downloader ? GitMerge : GitCommitHorizontal;
+            const ownership = cve.id === 'cve-1';
             return (
-              <article key={cve.id} className="research-case" data-study={downloader ? 'ownership' : 'xml'}>
-                <div className="research-art" aria-hidden="true">
+              <article key={cve.id} className="casebook-entry" data-study={ownership ? 'ownership' : 'xml'}>
+                <div className="casebook-plate" aria-hidden="true">
                   <div className="research-plane">
-                    {Array.from({ length: downloader ? 2 : 4 }, (_, index) => (
-                      <i key={index} className="research-sheet" style={{ '--i': index } as CSSProperties} />
+                    {Array.from({length: ownership ? 2 : 4}, (_, i) => (
+                      <i className="research-sheet" key={i} style={{'--i': i} as CSSProperties} />
                     ))}
                   </div>
                 </div>
-                <h3 className="relative max-w-[77%]">
-                  <Link to={`/writeups/${cve.cveId.toLowerCase()}`} className="group inline-block">
-                    <span className="research-id block font-mono text-[11px] tracking-wider">{cve.cveId}</span>
-                    <span className="mt-2 block text-xl font-medium leading-tight tracking-tight text-white transition-colors duration-200 group-hover:text-[var(--accent)] group-focus-visible:text-[var(--accent)] sm:text-2xl">
-                      {downloader ? 'NLTK downloader package ownership' : 'Quadratic reads in the NLTK XML reader'}
-                    </span>
-                  </Link>
-                </h3>
-                <a href={cve.prLink} target="_blank" rel="noopener noreferrer" className="research-evidence">
-                  <EvidenceIcon size={15} aria-hidden="true" />
-                  {cve.contribution}
-                  <ArrowUpRight size={13} aria-hidden="true" />
-                </a>
+                <div className="casebook-case">
+                  <Link to={'/writeups/' + cve.cveId.toLowerCase()}>{cve.cveId}</Link>
+                  <h3><Link to={'/writeups/' + cve.cveId.toLowerCase()}>{ownership ? 'When one package could rewrite another' : 'Why an XML reader kept reading the same bytes'}</Link></h3>
+                </div>
+                <p>{cve.summary}</p>
+                <details>
+                  <summary>Affected versions and fix</summary>
+                  <dl>{[['Affected', cve.affected], ['Weakness', cve.weakness], ['Severity', cve.rating], ['Upstream', cve.status]].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+                </details>
+                <div className="casebook-links">
+                  <a href={cve.prLink} target="_blank" rel="noopener noreferrer">{cve.contribution} <ArrowUpRight size={15} aria-hidden="true" /></a>
+                  <a href={cve.advisoryLink} target="_blank" rel="noopener noreferrer">NVD record <ArrowUpRight size={15} aria-hidden="true" /></a>
+                </div>
               </article>
             );
           })}

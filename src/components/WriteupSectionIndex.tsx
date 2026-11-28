@@ -72,7 +72,7 @@ export function WriteupSectionIndex({ article }: { article: RefObject<HTMLElemen
   }, [active]);
 
   return (
-    <nav ref={nav} aria-label="Writeup sections" className="dossier-index sticky z-30 min-w-0 self-start bg-[#030303] px-6 py-2 font-mono lg:col-span-4 lg:col-start-1 lg:row-start-2 lg:px-10 lg:py-4">
+    <nav ref={nav} aria-label="Writeup sections" className="dossier-index sticky z-30 min-w-0 self-start bg-[#030303] px-6 py-2 font-mono lg:py-4">
       <h2 className="mb-3 hidden text-xs uppercase tracking-wider text-[#aaa] lg:block">In this writeup</h2>
       <div data-lenis-prevent className="hidden max-h-[calc(100dvh-var(--dossier-header)-5rem)] overflow-y-auto overscroll-contain lg:grid">
         {sections.map(heading => (

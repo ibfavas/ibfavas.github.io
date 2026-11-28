@@ -43,16 +43,6 @@ export const DisciplinesSection: React.FC = () => {
 
   return (
     <section id="disciplines" className="w-full bg-[#000000] border-b border-white/10">
-      <div className="w-full border-b border-white/10 px-6 md:px-12 py-3.5 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider">
-        <div className="flex items-center gap-3">
-          <span className="text-white font-semibold">[ 07 / 12 ]</span>
-          <span className="text-[#A0A0A0]">CORE DISCIPLINES // TECHNICAL CAPABILITIES</span>
-        </div>
-        <div className="hidden sm:flex items-center gap-4">
-          <span>FOUR PILLARS OF PRACTICE</span>
-          <span className="text-lime">RESEARCH & LAB WORK</span>
-        </div>
-      </div>
 
       <div className="px-6 md:px-12 pt-16 md:pt-20 pb-12 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">

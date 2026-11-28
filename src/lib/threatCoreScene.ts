@@ -34,7 +34,7 @@ export function mountThreatCore(
 
   const icosaGeometry = new THREE.IcosahedronGeometry(9.5, 2);
   const icosaMaterial = new THREE.MeshBasicMaterial({
-    color: 0xFF4C24,
+    color: 0xd09baa,
     wireframe: true,
     transparent: true,
     opacity: 0.55
@@ -44,7 +44,7 @@ export function mountThreatCore(
 
   const innerGeometry = new THREE.OctahedronGeometry(4.8, 2);
   const innerMaterial = new THREE.MeshBasicMaterial({
-    color: 0xFF4C24,
+    color: 0xd09baa,
     wireframe: true,
     transparent: true,
     opacity: 0.85
@@ -54,7 +54,7 @@ export function mountThreatCore(
 
   const shieldGeometry = new THREE.DodecahedronGeometry(11.5, 1);
   const shieldMaterial = new THREE.MeshBasicMaterial({
-    color: 0xD4FF00,
+    color: 0xd8c7b0,
     wireframe: true,
     transparent: true,
     opacity: 0.0
@@ -68,7 +68,7 @@ export function mountThreatCore(
   rootGroup.add(ring1);
 
   const ring2Geom = new THREE.TorusGeometry(15, 0.06, 16, 100);
-  const ring2Mat = new THREE.MeshBasicMaterial({ color: 0xFF4C24, transparent: true, opacity: 0.25 });
+  const ring2Mat = new THREE.MeshBasicMaterial({ color: 0xd09baa, transparent: true, opacity: 0.25 });
   const ring2 = new THREE.Mesh(ring2Geom, ring2Mat);
   ring2.rotation.x = Math.PI / 3;
   rootGroup.add(ring2);
@@ -78,7 +78,7 @@ export function mountThreatCore(
   const laserGeometry = new THREE.BufferGeometry();
   laserGeometry.setAttribute('position', new THREE.BufferAttribute(laserPositions, 3));
   const laserMaterial = new THREE.LineBasicMaterial({
-    color: 0xFF4C24,
+    color: 0xd09baa,
     transparent: true,
     opacity: 0.8,
     blending: THREE.AdditiveBlending
@@ -111,7 +111,7 @@ export function mountThreatCore(
     if (ctx) {
       const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
       gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      gradient.addColorStop(0.3, 'rgba(255, 76, 36, 0.8)');
+      gradient.addColorStop(0.3, 'rgba(231, 211, 201, 0.8)');
       gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, 32, 32);
@@ -134,7 +134,7 @@ export function mountThreatCore(
 
   const shockwaveGeom = new THREE.RingGeometry(1, 1.2, 64);
   const shockwaveMat = new THREE.MeshBasicMaterial({
-    color: 0xD4FF00,
+    color: 0xd8c7b0,
     transparent: true,
     opacity: 0,
     side: THREE.DoubleSide
@@ -222,7 +222,7 @@ export function mountThreatCore(
 
     // These materials stay the same until the visitor selects another scenario.
     if (mode !== previousMode) {
-      const color = { nltk: 0xFF4C24, cis: 0xD4FF00, wazuh: 0x38BDF8 }[mode];
+      const color = { nltk: 0xd09baa, cis: 0xd8c7b0, wazuh: 0xb2c4d3 }[mode];
       icosaMaterial.color.setHex(color);
       innerMaterial.color.setHex(color);
       ring2Mat.color.setHex(color);

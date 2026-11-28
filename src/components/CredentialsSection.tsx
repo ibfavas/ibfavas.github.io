@@ -1,39 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, GraduationCap, Activity, X } from 'lucide-react';
+import { ShieldCheck, GraduationCap, Activity } from 'lucide-react';
 import { CredentialGallery } from './CredentialGallery';
 import { initialTimeline } from '../data/portfolioData';
-import { Certification } from '../types/portfolio';
-import { DecryptText } from './DecryptText';
 
 export const CredentialsSection: React.FC = () => {
   const [selectedTimelineId, setSelectedTimelineId] = useState<string>(initialTimeline[0].id);
-  const [selectedCert, setSelectedCert] = useState<Certification | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const activeTimeline = initialTimeline.find(t => t.id === selectedTimelineId) || initialTimeline[0];
-
-  // Lenis also needs to release the wheel while the native dialog owns focus.
-  useEffect(() => {
-    if (!selectedCert) return;
-    const element = dialog.current;
-    const opener = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    element?.showModal();
-    document.body.style.overflow = 'hidden';
-    window.__lenis?.stop();
-    return () => {
-      element?.close();
-      document.body.style.overflow = previousOverflow;
-      window.__lenis?.start();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [selectedCert]);
 
   return (
     <section id="credentials" className="w-full bg-[#000000] border-b border-white/10 select-none">
       <div className="w-full border-b border-white/10 px-4 md:px-12 py-3.5 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider">
         <div className="flex items-center gap-3">
-          <span className="text-white font-semibold">[ 11 / 12 ]</span>
           <span className="text-[#A0A0A0]">ACCREDITATION // TRAJECTORY</span>
         </div>
         <div className="flex items-center gap-4">
@@ -72,7 +50,7 @@ export const CredentialsSection: React.FC = () => {
             </span>
           </div>
 
-          <CredentialGallery onOpen={setSelectedCert} documentOpen={Boolean(selectedCert)} />
+          <CredentialGallery />
         </div>
       </div>
 
@@ -100,13 +78,13 @@ export const CredentialsSection: React.FC = () => {
                   onClick={() => setSelectedTimelineId(item.id)}
                   className={`relative p-4 rounded-xl border text-left transition-all duration-300 font-mono group ${
                     isSelected
-                      ? 'bg-white/10 border-lime text-white shadow-[0_0_25px_rgba(212,255,0,0.15)] scale-[1.02]'
+                      ? 'bg-white/10 border-lime text-white shadow-[0_0_25px_rgba(216,199,176,0.15)] scale-[1.02]'
                       : 'bg-black/80 border-white/10 text-[#777] hover:border-white/30 hover:text-white'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className={`w-3 h-3 rounded-full border-2 transition-colors ${
-                      isSelected ? 'bg-lime border-white shadow-[0_0_10px_#D4FF00]' : 'bg-[#151515] border-white/20 group-hover:border-white'
+                      isSelected ? 'bg-lime border-white shadow-[0_0_10px_#d8c7b0]' : 'bg-[#151515] border-white/20 group-hover:border-white'
                     }`} />
                     <span className="text-[10px] uppercase text-[#909090]">
                       STEP 0{idx + 1}
@@ -170,7 +148,7 @@ export const CredentialsSection: React.FC = () => {
             </div>
 
             <h4 className="text-2xl sm:text-3xl md:text-4xl font-normal text-white uppercase tracking-tight mb-2">
-              <DecryptText text={activeTimeline.title} />
+              <span key={activeTimeline.id} className="plate-inscription">{activeTimeline.title}</span>
             </h4>
             <div className="font-mono text-xs md:text-sm text-lime uppercase tracking-wider mb-6 font-semibold">
               ROLE: {activeTimeline.role}
@@ -184,66 +162,6 @@ export const CredentialsSection: React.FC = () => {
         </AnimatePresence>
       </div>
 
-      <AnimatePresence>
-        {selectedCert && (
-          <dialog ref={dialog} aria-label={selectedCert.title}
-            onCancel={() => setSelectedCert(null)}
-            onClick={() => setSelectedCert(null)}
-            className="fixed inset-0 m-0 h-[100dvh] w-screen max-h-none max-w-none open:flex items-center justify-center p-3 sm:p-6 bg-black/90 text-white backdrop:bg-black/80"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative max-w-4xl w-full bg-[#070707] border border-white/20 p-4 sm:p-6 md:p-8 shadow-2xl flex flex-col max-h-[92vh]"
-            >
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10 font-mono text-xs">
-                <div className="flex items-center gap-3">
-                  <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
-                  <span className="text-white font-bold tracking-wider uppercase text-[11px] sm:text-xs">
-                    [ CREDENTIAL DOCUMENT ]
-                  </span>
-                  <span className="text-[#909090] hidden sm:inline">&bull;</span>
-                  <span className="text-lime uppercase hidden sm:inline">{selectedCert.issuer}</span>
-                </div>
-
-                <button
-                  onClick={() => setSelectedCert(null)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/10 hover:bg-red hover:text-white text-white font-mono text-xs uppercase tracking-wider transition-colors"
-                  onKeyDown={event => { if (event.key === 'Tab') event.preventDefault(); }}
-                  aria-label="Close modal"
-                >
-                  <span className="hidden sm:inline">ESC /</span>
-                  <span>CLOSE</span>
-                  <X size={14} />
-                </button>
-              </div>
-
-              <div className="relative flex-1 min-h-0 bg-[#030303] border border-white/10 p-2 sm:p-4 flex items-center justify-center overflow-auto">
-                <img
-                  src={selectedCert.image}
-                  alt={selectedCert.title}
-                  className="max-h-[62vh] w-auto max-w-full object-contain filter drop-shadow-2xl"
-                />
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px] text-[#888]">
-                <div>
-                  <span className="text-white font-semibold uppercase">{selectedCert.title}</span>
-                  <span className="text-[#909090] mx-2">&bull;</span>
-                  <span>{selectedCert.date}</span>
-                </div>
-                <div>
-                  <span className="text-[#909090] uppercase mr-2">RECORD:</span>
-                  <span className="text-lime font-bold">{selectedCert.evidence}</span>
-                </div>
-              </div>
-            </motion.div>
-          </dialog>
-        )}
-      </AnimatePresence>
     </section>
   );
 };

@@ -26,10 +26,11 @@ export const scrollToElement = (target: string | HTMLElement) => {
   return true;
 };
 
-export const useLenis = () => {
+export const useLenis = (enabled: boolean) => {
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (reduced) {
+    // Lenis smooths the mouse wheel. Touch scrolling can run on the browser's compositor.
+    if (!enabled || reduced || window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
       return;
     }
 
@@ -60,6 +61,6 @@ export const useLenis = () => {
       lenis.destroy();
       delete window.__lenis;
     };
-  }, [reduced]);
+  }, [enabled, reduced]);
 };
 

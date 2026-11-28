@@ -47,13 +47,6 @@ export const OperatingRulesSection: React.FC = () => {
 
   return (
     <section id="rules" className="w-full bg-[#000000] border-b border-white/10">
-      <div className="w-full border-b border-white/10 px-6 md:px-12 py-3 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider">
-        <div className="flex items-center gap-3">
-          <span className="text-white font-semibold">[ 10 / 12 ]</span>
-          <span>OPERATING RULES &bull; DEFENSIVE PRINCIPLES</span>
-        </div>
-        <span>REVIEW CHECKLIST</span>
-      </div>
 
       <div className="px-6 md:px-12 py-12 md:py-16 border-b border-white/10">
         <div className="font-mono text-xs text-[#909090] uppercase tracking-widest mb-3">

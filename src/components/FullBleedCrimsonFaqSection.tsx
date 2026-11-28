@@ -43,10 +43,9 @@ const FAQ_ITEMS: FaqItem[] = [
 export const FullBleedCrimsonFaqSection: React.FC = () => {
   return (
     <section id="contact" className="relative w-full bg-[#000000] pt-12 md:pt-16">
-      <div className="w-full bg-red text-black rounded-t-[48px] md:rounded-t-[64px] border-t-2 border-black overflow-hidden shadow-2xl">
+      <div className="w-full bg-[var(--vellum)] text-black border-t-2 border-black overflow-hidden shadow-2xl">
         <div className="w-full border-b border-black/15 px-6 md:px-14 py-4 flex items-center justify-between font-mono text-[11px] text-black font-semibold uppercase tracking-wider">
           <div className="flex items-center gap-3">
-            <span>[ 12 / 12 ]</span>
             <span>FAQ // DIRECT DISPATCH</span>
           </div>
           <div className="hidden sm:flex items-center gap-2">

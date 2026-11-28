@@ -1,151 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { initialWriteups as writeups } from '../data/portfolioData';
-import { Search, ArrowUpRight } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { DecryptText } from '../components/DecryptText';
+import { Search, ArrowRight } from 'lucide-react';
+import { ArchiveCover } from '../components/ArchiveCover';
+import { writeupsCover } from '../data/archiveArtwork';
 
-const allTags = Array.from(new Set(writeups.flatMap((w) => w.tags)));
+const allTags = Array.from(new Set(writeups.flatMap(item => item.tags)));
 
-export const WriteupsPage: React.FC = () => {
+export function WriteupsPage() {
   const [query, setQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
-  const keyword = query.toLowerCase();
-  const filtered = writeups.filter(writeup => {
-    if (selectedTag && !writeup.tags.includes(selectedTag)) return false;
-    return !keyword || writeup.title.toLowerCase().includes(keyword) ||
-      writeup.summary.toLowerCase().includes(keyword) || writeup.body.toLowerCase().includes(keyword);
-  });
+  const keyword = query.trim().toLowerCase();
+  const filtered = writeups.filter(item => (!selectedTag || item.tags.includes(selectedTag)) &&
+    (!keyword || [item.title, item.summary, item.body].some(text => text.toLowerCase().includes(keyword))));
 
   return (
-    <main className="w-full bg-[#000000] text-[#F4F1EE] min-h-screen">
-      <div className="w-full border-b border-white/10 px-6 md:px-12 py-3 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider">
-        <div className="flex items-center gap-3">
-          <span className="text-white font-semibold">[ ARCHIVE ]</span>
-          <span>TECHNICAL WRITEUPS &bull; 07 DOSSIERS</span>
-        </div>
-        <Link to="/" className="text-white hover:text-lime transition-colors">
-          &larr; BACK TO DISPATCH
-        </Link>
-      </div>
-
-      <div className="px-6 md:px-12 py-12 md:py-20 border-b border-white/10">
-        <div className="font-mono text-xs text-lime uppercase tracking-widest mb-3">
-          // <DecryptText text="COMPLETE TECHNICAL DOSSIER" />
-        </div>
-        <h1 className="text-5xl sm:text-7xl lg:text-[7.5rem] font-normal tracking-tightest leading-[0.92] text-white uppercase mb-8">
-          Technical<br />
-          writeups.
-        </h1>
-        <p className="text-lg md:text-xl text-[#8E8D8A] font-light max-w-3xl leading-relaxed mb-10">
-          Vulnerability disclosures, upstream open-source patches, Linux hardening notes, and defensive telemetry writeups.
-        </p>
-
-        <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center pt-6 border-t border-white/10 font-mono text-xs">
-          <div className="relative w-full md:w-96">
-            <Search size={14} className="absolute left-3.5 top-3.5 text-[#909090]" />
-            <input 
-              aria-label="Filter writeups by keyword or CVE" type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="FILTER BY KEYWORD OR CVE..."
-              className="w-full bg-[#080808] border border-white/10 px-10 py-3 text-xs text-white placeholder:text-[#909090] focus:outline-none focus:border-lime transition-colors uppercase tracking-wider"
-            />
+    <main className="archive-index">
+      <ArchiveCover title="Technical writeups" {...writeupsCover}
+        summary="My NLTK disclosures and upstream patches, alongside field notes from my Linux hardening and detection engineering labs." />
+      <div className="portfolio-wrap">
+        <div className="catalog-controls">
+          <label className="catalog-search"><Search size={18} aria-hidden="true" /><input type="search"
+            aria-label="Filter writeups by keyword or CVE" placeholder="Search by keyword or CVE" value={query} onChange={event => setQuery(event.target.value)} /></label>
+          <div className="catalog-picker"><label htmlFor="choose-topic">Topic</label>
+            <select id="choose-topic" value={selectedTag ?? ''} onChange={event => setSelectedTag(event.target.value || null)}>
+              <option value="">All writeups ({writeups.length})</option>
+              {allTags.map(tag => <option key={tag} value={tag}>{tag}</option>)}
+            </select>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button 
-              aria-pressed={selectedTag === null}
-              onClick={() => setSelectedTag(null)}
-              className={`px-3 py-1.5 uppercase text-[11px] transition-colors ${
-                selectedTag === null ? 'bg-white text-black font-bold' : 'bg-[#080808] border border-white/10 text-[#8E8D8A] hover:text-white'
-              }`}
-            >
-              All ({String(writeups.length).padStart(2, '0')})
-            </button>
-            {allTags.map((tag) => (
-              <button 
-                key={tag} aria-pressed={selectedTag === tag}
-                onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                className={`px-3 py-1.5 uppercase text-[11px] transition-colors ${
-                  selectedTag === tag ? 'bg-lime text-black font-bold' : 'bg-[#080808] border border-white/10 text-[#8E8D8A] hover:text-white'
-                }`}
-              >
-                {tag}
-              </button>
-            ))}
+          <div className="catalog-filters" role="group" aria-label="Filter writeups by tag">
+            <button aria-pressed={selectedTag === null} onClick={() => setSelectedTag(null)}>All ({writeups.length})</button>
+            {allTags.map(tag => <button key={tag} aria-pressed={selectedTag === tag} onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}>{tag}</button>)}
           </div>
         </div>
-      </div>
-
-      <div className="w-full divide-y divide-white/10">
-        {filtered.map((item, idx) => (
-          <motion.article 
-            key={item.id}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: idx * 0.05 }}
-            className="p-6 md:p-12 hover:bg-[#060606] transition-colors group flex flex-col justify-between"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-2 font-mono text-xs text-[#909090]">
-                <span className="text-lime font-bold block text-base md:text-lg mb-1">
-                  [{String(idx + 1).padStart(2, '0')}]
-                </span>
-                <span>{item.date}</span>
-                <span className="block text-[11px] text-[#909090] mt-1">
-                  {item.readingTime} MIN READ
-                </span>
-              </div>
-
-              <div className="lg:col-span-8">
-                <h2 className="text-2xl md:text-4xl font-normal tracking-tight text-white uppercase mb-4 group-hover:text-lime transition-colors leading-snug">
-                  <Link to={`/writeups/${item.slug}`}>
-                    {item.title}
-                  </Link>
-                </h2>
-
-                <p className="text-base text-[#8E8D8A] font-light leading-relaxed mb-6 max-w-3xl">
-                  {item.summary}
-                </p>
-
-                <div className="flex flex-wrap gap-2">
-                  {item.tags.map((tag) => (
-                    <span 
-                      key={tag}
-                      className="font-mono text-[10px] uppercase bg-[#111] border border-white/5 text-[#888] px-2.5 py-1"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="lg:col-span-2 flex lg:justify-end items-center pt-2">
-                <Link
-                  to={`/writeups/${item.slug}`}
-                  className="inline-flex items-center gap-2 border border-white/20 group-hover:border-lime group-hover:bg-lime group-hover:text-black text-white px-5 py-2.5 font-mono text-xs uppercase tracking-wider transition-all"
-                >
-                  <span>INSPECT</span>
-                  <ArrowUpRight size={14} />
-                </Link>
-              </div>
-            </div>
-          </motion.article>
+        {filtered.map(item => (
+          <article className="catalog-entry" key={item.id}>
+            <p className="catalog-meta"><time>{item.date}</time><span>{item.readingTime} min read</span></p>
+            <div><h2><Link to={'/writeups/' + item.slug}>{item.title}</Link></h2><p>{item.summary}</p>
+              <ul className="catalog-tags" aria-label="Topics">{item.tags.map(tag => <li key={tag}>{tag}</li>)}</ul></div>
+            <Link to={'/writeups/' + item.slug} className="catalog-open" aria-label={'Read ' + item.title}><ArrowRight size={22} /></Link>
+          </article>
         ))}
-
-        {filtered.length === 0 && (
-          <div className="p-20 text-center font-mono text-sm text-[#909090]">
-            NO TECHNICAL WRITEUPS FOUND MATCHING QUERY.
-          </div>
-        )}
+        {!filtered.length && <p className="catalog-empty" role="status">No writeups match your search.</p>}
       </div>
     </main>
   );
-};
+}

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { BrowserRouter, Link, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import { HomePage } from './pages/HomePage';
 import { WriteupsPage } from './pages/WriteupsPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -14,23 +14,32 @@ const WriteupDetailPage = React.lazy(() =>
   import('./pages/WriteupDetailPage').then(module => ({ default: module.WriteupDetailPage }))
 );
 
+const ResearchLabPage = React.lazy(() =>
+  import('./pages/ResearchLabPage').then(module => ({ default: module.ResearchLabPage }))
+);
+
+const movedHomeSections = new Set([
+  '#interactive-core', '#war-room', '#before-audit', '#sprint', '#david-goliath', '#disciplines', '#rules',
+]);
+
 const AppContent: React.FC = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
     document.title = pageTitles.get(pathname.replace(/\/+$/, '') || '/') ?? 'Page not found | Mohammad Favas S';
   }, [pathname]);
 
-  useLenis();
+  useLenis(pathname !== '/');
 
   return (
-    <div className="min-h-screen bg-[#000000] text-[#F4F1EE] flex flex-col font-display">
+    <div className="portfolio-shell min-h-screen flex flex-col font-display">
       <ScrollToAnchor />
       <a className="skip-link" href="#portfolio-content">Skip navigation</a>
       <Navbar />
 
       <div id="portfolio-content" tabIndex={-1} className="flex-grow">
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={movedHomeSections.has(hash) ? <Navigate to={`/lab${hash}`} replace /> : <HomePage />} />
+          <Route path="/lab" element={<React.Suspense fallback={<p className="p-8" role="status">Loading research lab…</p>}><ResearchLabPage /></React.Suspense>} />
           <Route path="/writeups" element={<WriteupsPage />} />
           <Route path="/writeups/:slug" element={<React.Suspense fallback={<p className="p-8" role="status">Loading dossier…</p>}><WriteupDetailPage /></React.Suspense>} />
           <Route path="/projects" element={<ProjectsPage />} />

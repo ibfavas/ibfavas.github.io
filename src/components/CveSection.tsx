@@ -3,6 +3,7 @@ import { ArrowUpRight, Code2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { XmlReaderTrace } from './XmlReaderTrace';
+import { DownloaderTrace } from './DownloaderTrace';
 import { initialCves } from '../data/portfolioData';
 
 const comparisons: Record<string, { before: string; after: string }> = {
@@ -24,17 +25,6 @@ export const CveSection: React.FC = () => {
 
   return (
     <section id="cve-research" className="w-full bg-[#000000] border-b border-white/10">
-      <div className="w-full border-b border-white/10 px-6 md:px-12 py-3.5 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider">
-        <div className="flex items-center gap-3">
-          <span className="text-white font-semibold">[ 08 / 12 ]</span>
-          <span className="text-red font-semibold">// CVE RESEARCH</span>
-          <span className="text-[#A0A0A0] hidden sm:inline">&bull; PYTHON LIBRARY SECURITY</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-white">TARGET: NLTK ENGINE</span>
-          <span className="px-2 py-0.5 bg-red text-black text-[10px] font-bold">2 DISCLOSURES</span>
-        </div>
-      </div>
 
       <div className="px-6 md:px-12 pt-16 md:pt-24 pb-12 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -128,6 +118,7 @@ export const CveSection: React.FC = () => {
                 {cve.id === 'cve-1' ? 'Integrity of installed resources' : 'Availability of the process reading the corpus'}
               </div>
 
+              {cve.cveId === 'CVE-2026-12261' && <DownloaderTrace />}
               {cve.cveId === 'CVE-2026-81723' && <XmlReaderTrace />}
 
               <div className="border border-white/15 rounded-none bg-[#050505] overflow-hidden">

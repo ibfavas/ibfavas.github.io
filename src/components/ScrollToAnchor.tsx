@@ -7,7 +7,10 @@ export const ScrollToAnchor: React.FC = () => {
   const lastPathname = useRef(location.pathname);
 
   useEffect(() => {
-    if (location.hash) {
+    if (location.pathname.replace(/\/$/, '') === '/lab') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.__lenis?.scrollTo(0, { immediate: true });
+    } else if (location.hash) {
       const target = document.getElementById(location.hash.slice(1));
       // Article headings use native fragment navigation and their own sticky inset.
       if (target && !target.matches('.markdown-body h2')) scrollToElement(target);

@@ -1,156 +1,77 @@
-import React, { useState, useRef } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
-import { scrollToElement } from '../lib/lenis';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ArchivePlates } from './ArchivePlates';
+import { motion, useScroll } from 'framer-motion';
+import { Download, ArrowUpRight, Menu, X } from 'lucide-react';
 
-export const Navbar: React.FC = () => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const links = [
+  { to: '/#cve-research', label: 'Research', image: '/assets/ui/phase-poc-small.webp' },
+  { to: '/projects', label: 'Projects', image: '/assets/ui/thumb-threat-intel.webp' },
+  { to: '/writeups', label: 'Writeups', image: '/assets/ui/writeups-archive-small.webp' },
+  { to: '/lab', label: 'Research Lab', image: '/assets/ui/lab-threat-core.webp' },
+];
+
+const covers = links.map(link => link.image);
+
+export function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [preview, setPreview] = useState(0);
+  const nav = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const location = useLocation();
+  const { pathname, hash } = useLocation();
+  const { scrollYProgress } = useScroll();
+  useEffect(() => { setMenuOpen(false); }, [pathname, hash]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const entry = nav.current?.querySelector<HTMLElement>('[aria-current]') ?? nav.current?.querySelector<HTMLElement>('a');
+    entry?.focus({ preventScroll: true });
+    const desktop = matchMedia('(min-width:52.01rem)');
+    function resize() { if (desktop.matches) setMenuOpen(false); }
+    desktop.addEventListener('change', resize);
+    return () => desktop.removeEventListener('change', resize);
+  }, [menuOpen]);
 
   return (
-    <header onKeyDown={event => {
-      if (event.key === 'Escape' && mobileMenuOpen) {
-        setMobileMenuOpen(false);
+    <header className="portfolio-header" data-home={pathname === '/'} onBlur={event => {
+      if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+    }} onKeyDown={event => {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false);
         toggle.current?.focus();
       }
-    }} className="sticky top-0 z-50 bg-[#000000]/95 backdrop-blur-md border-b border-white/10 transition-all">
-      <div className="w-full flex items-stretch text-xs font-mono tracking-wider">
-        <div className="min-w-0 flex-1 px-3 sm:px-6 py-2 sm:py-4 border-r border-white/10 flex items-center justify-between">
-          <Link to="/" aria-label="Mohammad Favas S, home" onClick={() => window.scrollTo({ top: 0, behavior: 'auto' })} className="flex flex-col group">
-            <div className="flex items-center gap-2.5">
-              <img 
-                src="/assets/ui/logo.webp" 
-                alt="Favas Logo" 
-                className="h-5 w-auto object-contain transition-transform group-hover:scale-105" 
-              />
-              <span className="font-bold text-sm tracking-tight text-white group-hover:text-lime transition-colors">
-                <span className="hidden sm:inline">MOHAMMAD </span>FAVAS<span className="hidden sm:inline"> S</span>
-              </span>
-            </div>
-            <span className="hidden sm:block text-[10px] text-[#909090] uppercase tracking-widest mt-0.5">
-              SOC &bull; SECURITY RESEARCH &bull; VAPT
-            </span>
-          </Link>
-        </div>
-
-        <div className="hidden xl:flex gap-6 px-6 py-4 border-r border-white/10 items-center justify-between text-[11px] text-[#8E8D8A]">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-lime"></span>
-            </span>
-            <span className="text-white font-medium">RESEARCH DESK</span>
-          </div>
-          <span className="text-[#909090]">
-            KOLLAM, INDIA
-          </span>
-        </div>
-
-        <nav className="hidden lg:flex px-5 py-2 items-center justify-end gap-6 text-[11px]">
-          <Link 
-            to="/#disciplines" 
-            onClick={() => scrollToElement('disciplines')}
-            className="text-[#8E8D8A] hover:text-white transition-colors"
-          >
-            <span className="text-[#909090] mr-1">[07]</span>DISCIPLINES
-          </Link>
-          <Link 
-            to="/#cve-research" 
-            onClick={() => scrollToElement('cve-research')}
-            className="text-[#8E8D8A] hover:text-white transition-colors"
-          >
-            <span className="text-[#909090] mr-1">[08]</span>CVEs
-          </Link>
-          <Link 
-            to="/#systems" 
-            onClick={() => scrollToElement('systems')}
-            className="text-[#8E8D8A] hover:text-white transition-colors"
-          >
-            <span className="text-[#909090] mr-1">[09]</span>WORK
-          </Link>
-          <Link 
-            to="/writeups" 
-            className={`transition-colors ${location.pathname.startsWith('/writeups') ? 'text-lime font-bold' : 'text-[#8E8D8A] hover:text-white'}`}
-          >
-            WRITEUPS
-          </Link>
+    }}>
+      <div className="portfolio-wrap portfolio-nav-bar">
+        <Link className="portfolio-wordmark" to="/" aria-label="Mohammad Favas S, home" onClick={() => {
+          setMenuOpen(false);
+          if (pathname === '/') window.scrollTo({ top: 0, behavior: 'instant' });
+        }}><img src="/assets/ui/logo.webp" alt="" width="38" height="38" />Favas<span aria-hidden="true">.</span></Link>
+        <nav ref={nav} aria-label="Main" id="portfolio-main-nav" className="portfolio-nav" data-open={menuOpen}>
+          {menuOpen && <ArchivePlates images={covers} active={preview} />}
+          {links.map((link, index) => link.to.startsWith('/#') ? (
+            <Link key={link.to} to={link.to} onFocus={() => setPreview(index)} onPointerEnter={() => setPreview(index)} aria-current={pathname === '/' && hash === '#cve-research' ? 'location' : undefined} onClick={() => setMenuOpen(false)}>{link.label}</Link>
+          ) : (
+            <NavLink key={link.to} to={link.to} onFocus={() => setPreview(index)} onPointerEnter={() => setPreview(index)} onClick={() => setMenuOpen(false)}>{link.label}</NavLink>
+          ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-1 px-1 sm:gap-3 sm:px-4 font-mono text-[11px]">
-          <a href="/Mohammad-Favas-S-Resume.pdf" download
-            className="inline-flex min-h-11 items-center px-2 text-white hover:text-lime">
-            RÉSUMÉ
-          </a>
-          <a href="mailto:favassalam88@gmail.com"
-            className="inline-flex min-h-11 items-center gap-1.5 bg-white px-2.5 font-semibold text-black hover:bg-lime sm:px-3">
-            CONTACT <ArrowUpRight size={13} aria-hidden="true" />
-          </a>
-        </div>
-
-        <div className="flex lg:hidden pr-2 py-2 items-center justify-end">
-          <button 
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
-            className="text-white hover:text-lime p-3"
-            ref={toggle} aria-expanded={mobileMenuOpen} aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        <div className="portfolio-nav-actions">
+          <a href="/Mohammad-Favas-S-Resume.pdf" download><Download size={14} aria-hidden="true" />Résumé</a>
+          <Link to="/#contact" onClick={() => setMenuOpen(false)}>Contact<ArrowUpRight size={14} aria-hidden="true" /></Link>
+          <button ref={toggle} type="button" onClick={() => {
+            const index = links.findIndex(link => link.to === pathname + hash || (link.to !== '/#cve-research' && pathname.startsWith(link.to)));
+            setPreview(Math.max(0,index));
+            setMenuOpen(!menuOpen);
+          }} aria-expanded={menuOpen}
+            aria-controls="portfolio-main-nav" aria-label="Toggle menu" className="portfolio-menu">
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
-
-      {mobileMenuOpen && (
-        <div className="lg:hidden max-h-[78dvh] overflow-y-auto bg-[#050505] border-t border-white/10 px-6 py-6 space-y-4 font-mono text-xs uppercase">
-          <Link 
-            to="/#sprint" 
-            onClick={() => { setMobileMenuOpen(false); scrollToElement('sprint'); }}
-            className="block text-[#8E8D8A] hover:text-white py-1.5 border-b border-white/5"
-          >
-            [03] SPRINT CADENCE
-          </Link>
-          <Link 
-            to="/#disciplines" 
-            onClick={() => { setMobileMenuOpen(false); scrollToElement('disciplines'); }}
-            className="block text-[#8E8D8A] hover:text-white py-1.5 border-b border-white/5"
-          >
-            [07] CORE DISCIPLINES
-          </Link>
-          <Link 
-            to="/#cve-research" 
-            onClick={() => { setMobileMenuOpen(false); scrollToElement('cve-research'); }}
-            className="block text-[#8E8D8A] hover:text-white py-1.5 border-b border-white/5"
-          >
-            [08] VERIFIED CVE RESEARCH
-          </Link>
-          <Link 
-            to="/#systems" 
-            onClick={() => { setMobileMenuOpen(false); scrollToElement('systems'); }}
-            className="block text-[#8E8D8A] hover:text-white py-1.5 border-b border-white/5"
-          >
-            [09] DEFENSIVE SYSTEMS &amp; LABS
-          </Link>
-          <Link 
-            to="/writeups" 
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-lime font-bold py-1.5 border-b border-white/5"
-          >
-            ALL WRITEUPS [07 ARTICLES]
-          </Link>
-          <Link 
-            to="/#rules" 
-            onClick={() => { setMobileMenuOpen(false); scrollToElement('rules'); }}
-            className="block text-[#8E8D8A] hover:text-white py-1.5 border-b border-white/5"
-          >
-            [10] OPERATING RULES
-          </Link>
-          <Link 
-            to="/#credentials" 
-            onClick={() => { setMobileMenuOpen(false); scrollToElement('credentials'); }}
-            className="block text-[#8E8D8A] hover:text-white py-1.5 border-b border-white/5"
-          >
-            [11] CREDENTIALS &amp; TIMELINE
-          </Link>
-        </div>
-      )}
+      <motion.div className="reading-track" aria-hidden="true" style={{ scaleX: scrollYProgress }} />
+      {menuOpen && <div className="menu-shade" aria-hidden="true" onPointerDown={() => {
+        setMenuOpen(false);
+        toggle.current?.focus();
+      }} />}
     </header>
   );
-};
+}

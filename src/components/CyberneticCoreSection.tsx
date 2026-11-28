@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ThreatMode } from '../lib/threatCoreScene';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { RefreshCw, Zap, Activity, ShieldAlert, ShieldCheck, Database } from 'lucide-react';
-import { DecryptText } from './DecryptText';
 
 export const CyberneticCoreSection: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -48,7 +47,6 @@ export const CyberneticCoreSection: React.FC = () => {
     <section id="interactive-core" className="relative w-full border-b border-white/10 bg-[#020202] overflow-hidden select-none">
       <div className="w-full border-b border-white/10 px-4 md:px-12 py-3 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider bg-black/70 backdrop-blur-md">
         <div className="flex items-center gap-2.5">
-          <span className="text-white font-semibold">[ 02 / 12 ]</span>
           <span className="text-lime font-medium">// INTERACTIVE THREAT CORE</span>
           <span className="hidden sm:inline text-[#909090]">&bull; FULL-WIDTH 3D HUD</span>
         </div>
@@ -60,7 +58,7 @@ export const CyberneticCoreSection: React.FC = () => {
         </div>
       </div>
 
-      <div className="relative w-full h-[720px] md:h-[680px] cursor-grab active:cursor-grabbing">
+      <div className="core-stage relative w-full h-[720px] md:h-[680px] cursor-grab active:cursor-grabbing">
         {!ready && (
           <div aria-hidden="true" className={`core-orbit absolute left-1/2 top-[66%] md:top-1/2 ${activeMode === 'cis' ? 'text-lime' : activeMode === 'wazuh' ? 'text-sky-400' : 'text-red'}`}>
             <span /><span /><span />
@@ -68,9 +66,9 @@ export const CyberneticCoreSection: React.FC = () => {
         )}
         <div ref={containerRef} tabIndex={ready ? 0 : -1} role="group"
           aria-label={ready ? "Threat Core. Use arrow keys to rotate and Enter to pulse." : "Static Threat Core illustration"}
-          className="absolute inset-x-0 top-[21rem] bottom-24 md:inset-0 touch-pan-y focus-visible:outline-offset-[-4px]" />
+          className="core-viewport absolute inset-x-0 top-[21rem] bottom-24 md:inset-0 touch-pan-y focus-visible:outline-offset-[-4px]" />
 
-        <div className="absolute top-4 left-4 right-4 md:left-12 md:right-12 z-20 flex flex-col md:flex-row justify-between items-start md:items-start gap-3 pointer-events-none">
+        <div className="core-scenarios absolute top-4 left-4 right-4 md:left-12 md:right-12 z-20 flex flex-col md:flex-row justify-between items-start md:items-start gap-3 pointer-events-none">
           <div className="p-4 bg-black/80 border border-white/15 backdrop-blur-xl font-mono max-w-sm w-full md:w-auto pointer-events-auto shadow-2xl">
             <div className="flex items-center gap-2 mb-2">
               <span
@@ -79,7 +77,7 @@ export const CyberneticCoreSection: React.FC = () => {
                 }`}
               />
               <span className="text-xs text-white font-semibold uppercase tracking-wider">
-                <DecryptText text={activeMode === 'nltk' ? 'PACKAGE INTEGRITY' : activeMode === 'cis' ? 'HARDENED SHIELD' : 'SIEM IOC VORTEX'} />
+                <span key={activeMode} className="plate-inscription">{activeMode === 'nltk' ? 'Package integrity' : activeMode === 'cis' ? 'Host hardening' : 'SIEM indicators'}</span>
               </span>
             </div>
             <p className="text-[11px] text-[#A0A0A0] leading-relaxed mb-3">
@@ -141,7 +139,7 @@ export const CyberneticCoreSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="absolute bottom-4 left-4 md:left-12 z-20 flex flex-wrap items-center gap-2.5 font-mono text-xs">
+        <div className="core-actions absolute bottom-4 left-4 md:left-12 z-20 flex flex-wrap items-center gap-2.5 font-mono text-xs">
           {ready && <>
           <button aria-pressed={wireframeMode}
             onClick={() => setWireframeMode(!wireframeMode)}

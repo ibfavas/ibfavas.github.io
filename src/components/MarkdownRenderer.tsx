@@ -117,7 +117,7 @@ const components: Components = {
       <figure className="my-8 rounded-lg overflow-hidden border border-white/10 bg-black/40">
         <picture>
           {src === '/assets/ui/netpulse_demo.gif' && (
-            <source media="(prefers-reduced-motion: reduce)" srcSet="/assets/ui/thumb-netpulse.webp" />
+            <source media="(prefers-reduced-motion: reduce)" srcSet="/assets/ui/netpulse-still.webp" />
           )}
           <img
             src={src}
