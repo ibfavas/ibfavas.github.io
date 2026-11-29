@@ -7,7 +7,7 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { initialWriteups } from '../data/portfolioData';
 import { ArrowRight, Share2, Check } from 'lucide-react';
 import { ArchiveCover } from '../components/ArchiveCover';
-import { writeupsCover } from '../data/archiveArtwork';
+import { writeupCovers } from '../data/archiveArtwork';
 
 export const WriteupDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -32,13 +32,13 @@ export const WriteupDetailPage: React.FC = () => {
   };
 
   if (!writeup) {
-    return <main className="archive-index"><ArchiveCover title="Writeup not found" {...writeupsCover} back="writeups" /></main>;
+    return <main className="archive-index"><ArchiveCover title="Writeup not found" back="writeups" /></main>;
   }
 
   const kind = writeup.tags.includes('CVE') ? 'Public vulnerability disclosure' : 'Engineering field notes';
   return (
     <main ref={article} className="dossier-page">
-      <ArchiveCover title={writeup.title} summary={writeup.summary} {...writeupsCover} back="writeups">
+      <ArchiveCover title={writeup.title} summary={writeup.summary} {...writeupCovers.get(writeup.slug)} back="writeups">
         <div className="dossier-byline"><span>Mohammad Favas S</span><time>{writeup.date}</time>
           <span>{writeup.readingTime} min read</span><span>{kind}</span></div>
       </ArchiveCover>

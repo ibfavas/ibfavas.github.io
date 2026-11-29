@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlaybackVisibility } from '../lib/usePlaybackVisibility';
 import { useReducedMotion } from '../lib/useReducedMotion';
+import { supportsAcceleratedScene } from '../lib/webglSupport';
 import type { mountCredentialWall } from '../lib/credentialWall';
 import type { Certification } from '../types/portfolio';
 
@@ -26,10 +27,21 @@ export function CredentialWall({ documents, previews, active, onSelect }: {
     let cancelled = false;
     function fallback() { setFailed(true); }
     node.addEventListener('webglcontextlost', fallback, true);
-    Promise.all([import('../lib/credentialWall'), Promise.all(images.map(img => img.decode()))])
-      .then(([module]) => {
-        if (!cancelled) rig.current = module.mountCredentialWall(node, images, selected.current, onSelect);
-      }).catch(() => { if (!cancelled) fallback(); });
+    async function mount() {
+      try {
+        const available = await supportsAcceleratedScene();
+        if (cancelled) return;
+        if (!available) {
+          fallback();
+          return;
+        }
+        const [module] = await Promise.all([import('../lib/credentialWall'), Promise.all(images.map(img => img.decode()))]);
+        if (!cancelled && node) rig.current = module.mountCredentialWall(node, images, selected.current, onSelect);
+      } catch {
+        if (!cancelled) fallback();
+      }
+    }
+    void mount();
     return () => {
       cancelled = true;
       node.removeEventListener('webglcontextlost', fallback, true);

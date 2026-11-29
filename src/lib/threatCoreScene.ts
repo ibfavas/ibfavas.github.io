@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSceneRenderer, resizeScene } from './sceneRenderer';
 
 export type ThreatMode = 'nltk' | 'cis' | 'wazuh';
 interface SceneSettings {
@@ -13,18 +14,11 @@ export function mountThreatCore(
   onPulse: () => void,
   onUnavailable: () => void
 ) {
-  const renderer = new THREE.WebGLRenderer({
-    alpha: true,
-    antialias: true,
-    powerPreference: 'default',
-    failIfMajorPerformanceCaveat: true
-  });
+  const renderer = createSceneRenderer();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
   camera.position.set(0, 0, 38);
 
-  renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, container.clientWidth < 768 ? 1.25 : 1.75));
   container.appendChild(renderer.domElement);
 
   const rootGroup = new THREE.Group();
@@ -310,12 +304,15 @@ export function mountThreatCore(
   document.addEventListener('visibilitychange', updateLoop);
 
   const onResize = () => {
-    camera.aspect = container.clientWidth / container.clientHeight;
+    const { clientWidth: width, clientHeight: height } = container;
+    if (!width || !height) return;
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    resizeScene(renderer, width, height);
   };
 
   const resize = new ResizeObserver(onResize);
+  onResize();
   resize.observe(container);
 
   return () => {

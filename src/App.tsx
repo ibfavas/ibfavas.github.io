@@ -8,7 +8,6 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ScrollToAnchor } from './components/ScrollToAnchor';
 import { pageTitles } from './lib/pageTitles';
-import { useLenis } from './lib/lenis';
 
 const WriteupDetailPage = React.lazy(() =>
   import('./pages/WriteupDetailPage').then(module => ({ default: module.WriteupDetailPage }))
@@ -27,8 +26,6 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     document.title = pageTitles.get(pathname.replace(/\/+$/, '') || '/') ?? 'Page not found | Mohammad Favas S';
   }, [pathname]);
-
-  useLenis(pathname !== '/');
 
   return (
     <div className="portfolio-shell min-h-screen flex flex-col font-display">

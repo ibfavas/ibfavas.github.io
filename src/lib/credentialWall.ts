@@ -1,12 +1,12 @@
 import {
   BoxGeometry, DirectionalLight, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, OrthographicCamera, PlaneGeometry, Raycaster, Scene, SRGBColorSpace,
-  Texture, Vector2, WebGLRenderer,
+  Texture, Vector2,
 } from 'three';
+import { createSceneRenderer, resizeScene } from './sceneRenderer';
 
 export function mountCredentialWall(host: HTMLElement, images: HTMLImageElement[], initial: number, onSelect: (index: number) => void) {
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  const renderer = createSceneRenderer();
   const scene = new Scene();
   const camera = new OrthographicCamera(-4, 4, 2, -2, .1, 30);
   camera.position.z = 10;
@@ -73,7 +73,7 @@ export function mountCredentialWall(host: HTMLElement, images: HTMLImageElement[
     camera.right = half * w / h;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
+    resizeScene(renderer, w, h);
     draw();
   }
   const ray = new Raycaster();

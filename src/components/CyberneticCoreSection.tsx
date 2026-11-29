@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ThreatMode } from '../lib/threatCoreScene';
 import { useReducedMotion } from '../lib/useReducedMotion';
+import { supportsAcceleratedScene } from '../lib/webglSupport';
 import { RefreshCw, Zap, Activity, ShieldAlert, ShieldCheck, Database } from 'lucide-react';
 
 export const CyberneticCoreSection: React.FC = () => {
@@ -25,6 +26,12 @@ export const CyberneticCoreSection: React.FC = () => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
       try {
+        const available = await supportsAcceleratedScene();
+        if (cancelled) return;
+        if (!available) {
+          setUnavailable(true);
+          return;
+        }
         const { mountThreatCore } = await import('../lib/threatCoreScene');
         if (cancelled) return;
         dispose = mountThreatCore(container, () => settings.current,
@@ -45,7 +52,7 @@ export const CyberneticCoreSection: React.FC = () => {
 
   return (
     <section id="interactive-core" className="relative w-full border-b border-white/10 bg-[#020202] overflow-hidden select-none">
-      <div className="w-full border-b border-white/10 px-4 md:px-12 py-3 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider bg-black/70 backdrop-blur-md">
+      <div className="w-full border-b border-white/10 px-4 md:px-12 py-3 flex items-center justify-between font-mono text-[11px] text-[#909090] uppercase tracking-wider bg-black/70">
         <div className="flex items-center gap-2.5">
           <span className="text-lime font-medium">// INTERACTIVE THREAT CORE</span>
           <span className="hidden sm:inline text-[#909090]">&bull; FULL-WIDTH 3D HUD</span>
@@ -69,7 +76,7 @@ export const CyberneticCoreSection: React.FC = () => {
           className="core-viewport absolute inset-x-0 top-[21rem] bottom-24 md:inset-0 touch-pan-y focus-visible:outline-offset-[-4px]" />
 
         <div className="core-scenarios absolute top-4 left-4 right-4 md:left-12 md:right-12 z-20 flex flex-col md:flex-row justify-between items-start md:items-start gap-3 pointer-events-none">
-          <div className="p-4 bg-black/80 border border-white/15 backdrop-blur-xl font-mono max-w-sm w-full md:w-auto pointer-events-auto shadow-2xl">
+          <div className="p-4 bg-black/80 border border-white/15 font-mono max-w-sm w-full md:w-auto pointer-events-auto shadow-2xl">
             <div className="flex items-center gap-2 mb-2">
               <span
                 className={`w-2 h-2 rounded-full animate-ping ${
@@ -99,7 +106,7 @@ export const CyberneticCoreSection: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3 bg-black/85 border border-white/15 backdrop-blur-xl font-mono space-y-1.5 text-[11px] pointer-events-auto shadow-2xl w-full md:w-auto">
+          <div className="p-3 bg-black/85 border border-white/15 font-mono space-y-1.5 text-[11px] pointer-events-auto shadow-2xl w-full md:w-auto">
             <span className="text-[9px] uppercase tracking-wider text-[#909090] block px-1">
               CHOOSE ACTIVE THREAT SCENARIO
             </span>
@@ -143,14 +150,14 @@ export const CyberneticCoreSection: React.FC = () => {
           {ready && <>
           <button aria-pressed={wireframeMode}
             onClick={() => setWireframeMode(!wireframeMode)}
-            className="flex items-center gap-2 px-3 py-2 bg-black/85 hover:bg-white hover:text-black border border-white/20 text-white backdrop-blur-md transition-colors"
+            className="flex items-center gap-2 px-3 py-2 bg-black/85 hover:bg-white hover:text-black border border-white/20 text-white transition-colors"
           >
             <Zap size={13} className={wireframeMode ? 'text-lime' : 'text-[#888]'} />
             <span>MODE: {wireframeMode ? 'WIREFRAME' : 'SOLID'}</span>
           </button>
           <button
             onClick={() => setRotationSpeed(s => (s === 1 ? 2.5 : s === 2.5 ? 0.2 : 1))}
-            className="flex items-center gap-2 px-3 py-2 bg-black/85 hover:bg-white hover:text-black border border-white/20 text-white backdrop-blur-md transition-colors"
+            className="flex items-center gap-2 px-3 py-2 bg-black/85 hover:bg-white hover:text-black border border-white/20 text-white transition-colors"
           >
             <RefreshCw size={13} />
             <span>VELOCITY: {rotationSpeed}X</span>
@@ -162,7 +169,7 @@ export const CyberneticCoreSection: React.FC = () => {
         </div>
 
         <div className="absolute bottom-4 right-4 md:right-12 z-20 pointer-events-none hidden xl:block">
-          <div className="px-4 py-2 bg-black/85 border border-white/15 backdrop-blur-md font-mono text-[10px] text-[#808080] flex items-center gap-4 shadow-xl">
+          <div className="px-4 py-2 bg-black/85 border border-white/15 font-mono text-[10px] text-[#808080] flex items-center gap-4 shadow-xl">
             <div className="flex items-center gap-2">
               <Activity size={12} className="text-lime" />
               <span>LOCAL VISUALIZATION</span>

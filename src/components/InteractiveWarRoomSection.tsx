@@ -22,7 +22,7 @@ const PHASES: PhaseData[] = [
     dotColor: 'bg-[#d09baa]',
     tag: 'SURFACE ENUMERATION',
     image: '/assets/ui/phase-recon.webp',
-    imageTitle: 'The archivist marks the boundary between two trays',
+    imageTitle: 'The archivist measures the gap between two trays',
     description:
       'Start with the downloader contract. A data package has an ID and a shared installation directory. Which paths belong to that package?',
     deliverables: ['Package ID', 'Shared directory', 'Expected owner']
@@ -34,7 +34,7 @@ const PHASES: PhaseData[] = [
     dotColor: 'bg-[#d8c7b0]',
     tag: 'ROOT-CAUSE DISCOVERY',
     image: '/assets/ui/phase-fuzzing.webp',
-    imageTitle: 'The archivist follows a thread through three inspection gates',
+    imageTitle: 'The archivist follows a thread past a lens, a scale and a gate',
     description:
       'Trace the order of the checks. The old downloader could make files available before it verified the archive, and did not enforce ownership of each member.',
     deliverables: ['Integrity check', 'Installation order', 'Member ownership']

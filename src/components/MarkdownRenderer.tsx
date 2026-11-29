@@ -113,20 +113,18 @@ const components: Components = {
     </td>
   ),
   img: ({ src, alt }) => {
+    const mediaClassName = 'w-full aspect-video h-auto max-h-[560px] object-contain mx-auto';
     return (
       <figure className="my-8 rounded-lg overflow-hidden border border-white/10 bg-black/40">
-        <picture>
-          {src === '/assets/ui/netpulse_demo.gif' && (
-            <source media="(prefers-reduced-motion: reduce)" srcSet="/assets/ui/netpulse-still.webp" />
-          )}
-          <img
-            src={src}
-            alt={alt || 'Technical diagram'}
-            className="w-full aspect-video h-auto max-h-[560px] object-contain mx-auto"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
+        {src === '/assets/ui/netpulse_demo.gif' ? (
+          <video className={mediaClassName} aria-label={alt || 'NetPulse recording'}
+            poster="/assets/ui/netpulse-still.webp" src="/assets/ui/netpulse-demo.mp4"
+            preload="none" controls playsInline width="1280" height="720">
+            <a href={src}>Open the original NetPulse recording</a>
+          </video>
+        ) : (
+          <img src={src} alt={alt || 'Technical diagram'} className={mediaClassName} loading="lazy" decoding="async" />
+        )}
         {alt && (
           <figcaption className="text-center font-mono text-[11px] text-ink-muted py-2.5 border-t border-white/5 bg-[#0C0C0C]">
             [ {alt} ]

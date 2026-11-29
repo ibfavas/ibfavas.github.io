@@ -20,11 +20,9 @@ export function CredentialGallery({ compact = false }: { compact?: boolean }) {
     const overflow = document.body.style.overflow;
     element.showModal();
     document.body.style.overflow = 'hidden';
-    window.__lenis?.stop();
     return () => {
       element.close();
       document.body.style.overflow = overflow;
-      window.__lenis?.start();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, [documentOpen]);

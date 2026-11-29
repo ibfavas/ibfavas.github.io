@@ -41,8 +41,8 @@ export const DavidGoliathSection: React.FC = () => {
                   <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden group">
                     <img
                       src="/assets/ui/fictional-cyber-character.webp"
-                      alt="Illustrated archivist adjusting a brass instrument in the Research Lab"
-                      width="560" height="700" loading="lazy" decoding="async"
+                      alt="A hooded figure with a narrow band of gold light across the eyes"
+                      width="800" height="1000" loading="lazy" decoding="async"
                       className="w-full h-full object-cover motion-safe:group-hover:scale-105 motion-safe:transition-transform duration-700"
                     />
 

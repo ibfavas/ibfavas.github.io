@@ -113,6 +113,7 @@ nav a { display: inline-flex; align-items: center; }
 .trace-stage {
   display: grid;
   place-items: center;
+  contain: paint;
   perspective: 550px;
   padding-block: .75rem;
 }
@@ -136,10 +137,9 @@ nav a { display: inline-flex; align-items: center; }
   box-shadow: 0 3px var(--trace-edge);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .trace-tile.is-read { animation: trace-arrival .32s ease-out backwards; }
+  .trace-tile.is-read { animation: trace-arrival .22s ease-out backwards; }
   @keyframes trace-arrival {
-    from { opacity: .15; transform: translateY(-.65rem); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: .15; }
   }
 }
 

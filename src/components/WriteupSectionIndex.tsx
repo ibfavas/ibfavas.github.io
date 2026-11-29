@@ -25,24 +25,27 @@ export function WriteupSectionIndex({ article }: { article: RefObject<HTMLElemen
     }
     setSections(headings);
 
-    let inset = 0;
+    let offsets: number[] = [];
+    let bottom = Infinity;
+    let activeId = '';
     const update = () => {
-      let current = '';
-      for (const heading of headings) {
-        if (heading.getBoundingClientRect().top > inset + 2) break;
-        current = heading.id;
+      const y = window.scrollY;
+      const next = offsets.findIndex(offset => offset > y);
+      const current = y >= bottom || next === -1 ? headings.length - 1 : next - 1;
+      const id = headings[current]?.id ?? '';
+      if (id !== activeId) {
+        activeId = id;
+        setActive(id);
       }
-      if (headings.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1) {
-        current = headings[headings.length - 1].id;
-      }
-      setActive(current);
     };
     const measure = () => {
       const headerHeight = header.getBoundingClientRect().height;
       const mobile = Boolean(index.querySelector('select')?.offsetHeight);
-      inset = headerHeight + (mobile ? index.offsetHeight : 0) + 12;
+      const inset = headerHeight + (mobile ? index.offsetHeight : 0) + 12;
       page.style.setProperty('--dossier-header', headerHeight + 'px');
       page.style.setProperty('--heading-inset', inset + 'px');
+      offsets = headings.map(heading => heading.getBoundingClientRect().top + window.scrollY - inset - 2);
+      bottom = document.documentElement.scrollHeight - window.innerHeight - 1;
       update();
     };
     measure();
@@ -50,6 +53,7 @@ export function WriteupSectionIndex({ article }: { article: RefObject<HTMLElemen
     bounds.observe(header);
     bounds.observe(index);
     bounds.observe(page);
+    window.addEventListener('resize', measure, { passive: true });
 
     // A direct visit can resolve the fragment before the lazy dossier has mounted.
     const target = headings.find(heading => '#' + heading.id === window.location.hash);
@@ -58,6 +62,7 @@ export function WriteupSectionIndex({ article }: { article: RefObject<HTMLElemen
     update();
     return () => {
       bounds.disconnect();
+      window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', update);
     };
   }, [article]);
@@ -74,7 +79,7 @@ export function WriteupSectionIndex({ article }: { article: RefObject<HTMLElemen
   return (
     <nav ref={nav} aria-label="Writeup sections" className="dossier-index sticky z-30 min-w-0 self-start bg-[#030303] px-6 py-2 font-mono lg:py-4">
       <h2 className="mb-3 hidden text-xs uppercase tracking-wider text-[#aaa] lg:block">In this writeup</h2>
-      <div data-lenis-prevent className="hidden max-h-[calc(100dvh-var(--dossier-header)-5rem)] overflow-y-auto overscroll-contain lg:grid">
+      <div className="hidden max-h-[calc(100dvh-var(--dossier-header)-5rem)] overflow-y-auto overscroll-contain lg:grid">
         {sections.map(heading => (
           <a key={heading.id} href={'#' + heading.id} aria-current={active === heading.id ? 'location' : undefined}
             className="border-l border-white/20 px-3 py-1.5 text-xs text-[#aaa] hover:text-white aria-[current=location]:border-lime aria-[current=location]:text-lime">

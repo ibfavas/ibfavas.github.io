@@ -3,6 +3,7 @@ import { initialProjects as projects } from '../data/portfolioData';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ArchiveCover } from '../components/ArchiveCover';
+import { projectsCover } from '../data/archiveArtwork';
 
 const categories = Array.from(new Set(projects.map(project => project.category)));
 
@@ -11,8 +12,7 @@ export function ProjectsPage() {
   const filtered = projects.filter(project => category === 'all' || project.category === category);
   return (
     <main className="archive-index">
-      <ArchiveCover title="Engineering projects" image="/assets/ui/projects-pyramid.webp"
-        imageClassName="projects-pyramid-plate"
+      <ArchiveCover title="Engineering projects" {...projectsCover}
         summary="Threat intelligence pipelines, Linux hardening labs, Go tools for JavaScript review and network diagnostics, and a local forensics CTF." />
       <div className="portfolio-wrap">
         <div className="catalog-filters" role="group" aria-label="Filter projects by discipline">
