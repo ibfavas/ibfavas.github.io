@@ -39,7 +39,7 @@ export const CatCaptionCard: React.FC<CatCaptionCardProps> = ({ catId, onClose }
     <aside
       role="dialog"
       aria-label={`${entry.name} caption`}
-      className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[280] w-[calc(100%-1.5rem)] max-w-sm nw-panel-surface border-l-2 border-l-practical p-3.5 md:p-4 flex items-center justify-between gap-3"
+      className="fixed bottom-20 md:bottom-16 left-1/2 -translate-x-1/2 z-[280] w-[calc(100%-1.5rem)] max-w-sm max-h-[calc(100dvh-9rem)] overflow-y-auto nw-panel-surface border-l-2 border-l-practical p-3.5 md:p-4 flex items-center justify-between gap-3"
     >
       <div>
         <span className="nw-hud-label text-practical block">{entry.name}</span>

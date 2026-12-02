@@ -7,11 +7,13 @@ import {
   FileText,
   HelpCircle,
   List,
+  Menu,
   Minus,
   Plus,
   User,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { profile, siteMeta } from '../data/archiveData';
 import type { PanelTarget } from '../types/nightWatch';
@@ -70,16 +72,25 @@ export const HudBar: React.FC<HudBarProps> = ({
   onExitInterior,
 }) => {
   const [workMenuOpen, setWorkMenuOpen] = useState(false);
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const phoneMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!workMenuOpen) return;
+    if (!workMenuOpen && !phoneMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setWorkMenuOpen(false);
+      if (e.key === 'Escape') {
+        setWorkMenuOpen(false);
+        setPhoneMenuOpen(false);
+      }
     };
     const onPointerDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (workMenuOpen && menuRef.current && !menuRef.current.contains(target)) {
         setWorkMenuOpen(false);
+      }
+      if (phoneMenuOpen && phoneMenuRef.current && !phoneMenuRef.current.contains(target)) {
+        setPhoneMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -88,22 +99,39 @@ export const HudBar: React.FC<HudBarProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('mousedown', onPointerDown);
     };
-  }, [workMenuOpen]);
+  }, [workMenuOpen, phoneMenuOpen]);
 
   const openFromMenu = (target: PanelTarget) => {
     setWorkMenuOpen(false);
+    setPhoneMenuOpen(false);
     onOpenPanel(target);
   };
+
+  const zoneBadge = classicView
+    ? 'Dawn Edition'
+    : inInterior
+    ? 'Case Room'
+    : isDawn
+    ? 'Dawn Watch'
+    : 'Night Watch';
+
+  const desktopZoneBadge = classicView
+    ? 'Classic view'
+    : inInterior
+    ? 'Case Room'
+    : isDawn
+    ? 'Dawn Watch'
+    : 'The Night Watch';
 
   return (
     <>
       <header
         className={`${
           classicView ? 'nw-dawn-hud nw-no-print sticky top-0' : 'nw-hud-bar fixed top-0 inset-x-0'
-        } z-[300] pointer-events-none px-3 py-3 md:px-6 md:py-4`}
+        } z-[300] pointer-events-none nw-safe-top py-2.5 md:py-4`}
       >
-        <div className="mx-auto max-w-[1440px] flex flex-wrap items-center justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-2">
+        <div className="mx-auto max-w-[1440px] flex items-center justify-between gap-2">
+          <div className="pointer-events-auto flex items-center gap-2 min-w-0">
             <a
               href="#top"
               onClick={(e) => {
@@ -115,34 +143,178 @@ export const HudBar: React.FC<HudBarProps> = ({
                 classicView
                   ? 'border border-rule bg-paper-2 rounded-card'
                   : 'nw-hud-glass'
-              } px-3 py-2 flex items-center gap-2.5 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus`}
+              } px-2.5 py-2 md:px-3 flex items-center gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus min-w-0`}
               aria-label="Mohammad Favas S, return to world center"
             >
-              <span className="font-display font-bold text-base tracking-tight text-ink">
+              <span className="font-display font-bold text-sm md:text-base tracking-tight text-ink truncate">
                 {profile.name}
               </span>
-              <span className="hidden sm:inline nw-hud-label text-practical">
-                {classicView
-                  ? 'Classic view'
-                  : inInterior
-                  ? 'Case Room'
-                  : isDawn
-                  ? 'Dawn Watch'
-                  : 'The Night Watch'}
+              <span className="md:hidden font-mono text-[11px] text-practical shrink-0">
+                {zoneBadge}
+              </span>
+              <span className="hidden md:inline nw-hud-label text-practical shrink-0">
+                {desktopZoneBadge}
               </span>
             </a>
             {!classicView && inInterior && (
               <button
                 type="button"
                 onClick={onExitInterior}
-                className="nw-btn nw-btn--practical"
+                className="nw-btn nw-btn--practical hidden md:inline-flex"
               >
                 Step outside
               </button>
             )}
           </div>
 
-          <nav aria-label="Primary portfolio shortcuts" className="pointer-events-auto flex flex-wrap items-center gap-1.5 md:gap-2">
+          {/* Phone compact menu trigger (below tablet breakpoint) */}
+          <div className="pointer-events-auto md:hidden relative shrink-0" ref={phoneMenuRef}>
+            <button
+              type="button"
+              onClick={() => setPhoneMenuOpen((prev) => !prev)}
+              aria-expanded={phoneMenuOpen}
+              aria-controls="phone-nav-sheet"
+              className="nw-btn px-3 min-h-[44px]"
+            >
+              {phoneMenuOpen ? (
+                <X className="w-4 h-4 text-accent" aria-hidden="true" />
+              ) : (
+                <Menu className="w-4 h-4 text-practical" aria-hidden="true" />
+              )}
+              <span>{phoneMenuOpen ? 'Close' : 'Menu'}</span>
+            </button>
+
+            {phoneMenuOpen && (
+              <nav
+                id="phone-nav-sheet"
+                aria-label="Mobile portfolio menu"
+                className={`fixed top-[4.25rem] left-3 right-3 z-[350] ${
+                  classicView ? 'bg-paper border border-rule rounded-card' : 'nw-panel-surface'
+                } max-h-[calc(100dvh-5.5rem)] overflow-y-auto divide-y divide-rule`}
+              >
+                <button
+                  type="button"
+                  onClick={() => openFromMenu({ kind: 'about' })}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <User className="w-4 h-4 text-practical" aria-hidden="true" />
+                    <span>About</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openFromMenu({ kind: 'work-directory', tab: 'cves' })}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span>CVEs</span>
+                  <span className="text-practical font-mono">2</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openFromMenu({ kind: 'work-directory', tab: 'projects' })}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span>Projects</span>
+                  <span className="text-practical font-mono">6</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openFromMenu({ kind: 'work-directory', tab: 'writeups' })}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span>Writeups</span>
+                  <span className="text-practical font-mono">7</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openFromMenu({ kind: 'credentials' })}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span>Credentials</span>
+                </button>
+                <a
+                  href={siteMeta.resumePath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setPhoneMenuOpen(false)}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-practical flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4" aria-hidden="true" />
+                    <span>Résumé (PDF)</span>
+                  </span>
+                </a>
+                {webglSupported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneMenuOpen(false);
+                      onToggleClassicView();
+                    }}
+                    className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      {classicView ? (
+                        <Compass className="w-4 h-4 text-accent" aria-hidden="true" />
+                      ) : (
+                        <List className="w-4 h-4 text-accent" aria-hidden="true" />
+                      )}
+                      <span>{classicView ? 'World view' : 'Classic view'}</span>
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleSound();
+                    setPhoneMenuOpen(false);
+                  }}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span className="flex items-center gap-2.5">
+                    {soundEnabled ? (
+                      <Volume2 className="w-4 h-4 text-accent" aria-hidden="true" />
+                    ) : (
+                      <VolumeX className="w-4 h-4 text-muted" aria-hidden="true" />
+                    )}
+                    <span>{soundEnabled ? 'Sound: On' : 'Sound: Muted'}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhoneMenuOpen(false);
+                    onOpenHelp();
+                  }}
+                  className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <HelpCircle className="w-4 h-4 text-practical" aria-hidden="true" />
+                    <span>Help &amp; Controls</span>
+                  </span>
+                </button>
+                {!classicView && inInterior && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneMenuOpen(false);
+                      onExitInterior();
+                    }}
+                    className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-practical flex items-center justify-between hover:bg-paper-3/60"
+                  >
+                    <span>Step outside</span>
+                  </button>
+                )}
+              </nav>
+            )}
+          </div>
+
+          {/* Desktop nav (untouched above tablet breakpoint) */}
+          <nav
+            aria-label="Primary portfolio shortcuts"
+            className="pointer-events-auto hidden md:flex flex-wrap items-center gap-2"
+          >
             <button
               type="button"
               onClick={() => onOpenPanel({ kind: 'about' })}
@@ -236,7 +408,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                 ) : (
                   <List className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
                 )}
-                <span className="hidden sm:inline">{classicView ? 'World view' : 'Classic view'}</span>
+                <span>{classicView ? 'World view' : 'Classic view'}</span>
               </button>
             )}
 
@@ -259,7 +431,7 @@ export const HudBar: React.FC<HudBarProps> = ({
       </header>
 
       {!classicView && (
-        <div className="nw-hud-bar nw-no-print fixed bottom-0 inset-x-0 z-[250] pointer-events-none px-3 py-3 md:px-6 md:py-4">
+        <div className="nw-hud-bar nw-no-print fixed bottom-0 inset-x-0 z-[250] pointer-events-none nw-safe-bottom py-2.5 md:py-4">
           {inInterior && nearbyStation && onOpenNearbyStation && (
             <div className="mx-auto max-w-[1440px] flex justify-center mb-2">
               <button
@@ -295,6 +467,15 @@ export const HudBar: React.FC<HudBarProps> = ({
                   <span className="font-mono text-xs">Watch complete</span>
                 </button>
               )}
+              {inInterior && (
+                <button
+                  type="button"
+                  onClick={onExitInterior}
+                  className="nw-btn nw-btn--practical md:hidden"
+                >
+                  Outside
+                </button>
+              )}
               {!inInterior && onSprintHoldChange && (
                 <button
                   type="button"
@@ -302,7 +483,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onPointerUp={() => onSprintHoldChange(false)}
                   onPointerLeave={() => onSprintHoldChange(false)}
                   onPointerCancel={() => onSprintHoldChange(false)}
-                  className="nw-btn"
+                  className="nw-btn hidden md:inline-flex"
                   title="Hold to sprint (or hold Shift)"
                   aria-label="Hold to sprint"
                 >
@@ -311,7 +492,7 @@ export const HudBar: React.FC<HudBarProps> = ({
               )}
             </div>
 
-            <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+            <div className="pointer-events-auto flex items-center justify-end gap-1.5">
               <button
                 type="button"
                 onClick={onCycleCameraAngle}
@@ -338,7 +519,7 @@ export const HudBar: React.FC<HudBarProps> = ({
               <button
                 type="button"
                 onClick={onBackToFavas}
-                className="nw-btn"
+                className="nw-btn hidden md:inline-flex"
               >
                 Back to Favas
               </button>
@@ -364,7 +545,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                 type="button"
                 onClick={onOpenHelp}
                 aria-label="Controls and help"
-                className="nw-btn px-2.5"
+                className="nw-btn px-2.5 hidden md:inline-flex"
               >
                 <HelpCircle className="w-4 h-4 text-practical" aria-hidden="true" />
               </button>

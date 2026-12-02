@@ -60,7 +60,7 @@ export const DialogueCard: React.FC<DialogueCardProps> = ({
     <aside
       role="dialog"
       aria-label={`${node.speaker} dialogue`}
-      className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[285] w-[calc(100%-1.5rem)] max-w-lg nw-panel-surface border-l-2 border-l-accent p-4 md:p-5 space-y-3"
+      className="fixed bottom-20 md:bottom-16 left-1/2 -translate-x-1/2 z-[285] w-[calc(100%-1.5rem)] max-w-lg max-h-[calc(100dvh-9rem)] overflow-y-auto nw-panel-surface border-l-2 border-l-accent p-4 md:p-5 space-y-3"
     >
       <div className="flex items-center justify-between gap-2 border-b border-rule pb-2">
         <div className="flex items-center gap-2">
