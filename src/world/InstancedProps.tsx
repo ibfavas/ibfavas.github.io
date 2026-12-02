@@ -53,7 +53,9 @@ const InstancedPart: React.FC<InstancedPartProps> = ({
   );
 };
 
-export const InstancedProps: React.FC = () => {
+export const InstancedProps: React.FC<{ dawnProgress?: number }> = ({
+  dawnProgress = 0,
+}) => {
   const { nodes } = useGLTF('/models/props.glb');
 
   const parts = useMemo(() => {
@@ -153,7 +155,7 @@ export const InstancedProps: React.FC = () => {
           <spriteMaterial
             map={glowTexture}
             transparent
-            opacity={0.75}
+            opacity={0.78 * (1 - dawnProgress * 0.78)}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />

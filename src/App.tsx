@@ -2,6 +2,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CatCaptionCard } from './components/CatCaptionCard';
 import { ClassicView } from './components/ClassicView';
+import { ClosingCard } from './components/ClosingCard';
 import { DialogueCard } from './components/DialogueCard';
 import { DossierModal } from './components/DossierModal';
 import { HelpModal } from './components/HelpModal';
@@ -18,6 +19,7 @@ import {
 } from './data/archiveData';
 import { getInayaEntryNodeId, getInayaNode } from './data/dialogueData';
 import { writeupsBySlug } from './data/writeupsData';
+import { soundEngine } from './lib/soundEngine';
 import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
 import type { DossierSlug, PanelTarget } from './types/nightWatch';
@@ -30,6 +32,15 @@ const NightWatchCanvas = React.lazy(() =>
 );
 
 const DOSSIER_STORAGE_KEY = 'nightwatch.dossiers.v1';
+const SOUND_STORAGE_KEY = 'nightwatch.sound.v1';
+
+function loadSoundPreference(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function loadCollectedDossiers(): DossierSlug[] {
   try {
@@ -59,11 +70,13 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const reducedMotion = useReducedMotion();
   const [webglSupported] = useState<boolean>(() => isWebGLAvailable());
   const [classicView, setClassicView] = useState<boolean>(() => !isWebGLAvailable());
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundPreference());
 
   const [collectedDossiers, setCollectedDossiers] = useState<DossierSlug[]>(() =>
     loadCollectedDossiers()
   );
+  const [closingCardOpen, setClosingCardOpen] = useState(false);
+  const prevDossierCountRef = useRef(collectedDossiers.length);
 
   const [panelTarget, setPanelTarget] = useState<PanelTarget | null>(() => {
     return resolveHashToTarget(window.location.hash) ?? initialTarget ?? null;
@@ -99,6 +112,84 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         : null,
     [inayaNodeId, collectedDossiers.length]
   );
+
+  const isDawn = collectedDossiers.length >= DOSSIER_SLUGS.length;
+
+  useEffect(() => {
+    soundEngine.setEnabled(soundEnabled, false);
+    if (!soundEnabled) return;
+    const onGesture = () => soundEngine.unlockFromGesture();
+    window.addEventListener('pointerdown', onGesture, { once: true });
+    window.addEventListener('keydown', onGesture, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+    };
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    soundEngine.setDucked(
+      Boolean(panelTarget || dossierModalOpen || helpOpen || closingCardOpen || inayaNodeId)
+    );
+  }, [panelTarget, dossierModalOpen, helpOpen, closingCardOpen, inayaNodeId]);
+
+  useEffect(() => {
+    soundEngine.setDawnLevel(isDawn ? 1 : 0);
+  }, [isDawn]);
+
+  useEffect(() => {
+    const prev = prevDossierCountRef.current;
+    const next = collectedDossiers.length;
+    prevDossierCountRef.current = next;
+    if (next > prev) {
+      soundEngine.playStampThock();
+      if (prev < DOSSIER_SLUGS.length && next >= DOSSIER_SLUGS.length) {
+        const timer = window.setTimeout(
+          () => {
+            setPanelTarget(null);
+            setDossierModalOpen(false);
+            if (window.location.hash || location.pathname !== '/') {
+              navigate('/', { replace: true });
+            }
+            setClosingCardOpen(true);
+          },
+          reducedMotion ? 140 : 950
+        );
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [collectedDossiers.length, location.pathname, navigate, reducedMotion]);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SOUND_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage restrictions cleanly.
+      }
+      soundEngine.setEnabled(next, next);
+      return next;
+    });
+  }, []);
+
+  const handleWalkAgain = useCallback(() => {
+    setClosingCardOpen(false);
+    setPanelTarget(null);
+    setActiveMemoryId(null);
+    setActiveCat(null);
+    setInayaNodeId(null);
+    prevDossierCountRef.current = 0;
+    setCollectedDossiers([]);
+    try {
+      window.localStorage.removeItem(DOSSIER_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors cleanly.
+    }
+    if (window.location.hash || location.pathname !== '/') {
+      navigate('/', { replace: true });
+    }
+  }, [location.pathname, navigate]);
 
   const recordDossierIfNeeded = useCallback((target: PanelTarget | null) => {
     if (target?.kind === 'writeup') {
@@ -271,14 +362,16 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         webglSupported={webglSupported}
         onToggleClassicView={() => setClassicView((prev) => !prev)}
         soundEnabled={soundEnabled}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+        onToggleSound={handleToggleSound}
         collectedCount={collectedDossiers.length}
         totalDossiers={DOSSIER_SLUGS.length}
         inInterior={inInterior}
+        isDawn={isDawn}
         nearbyStation={nearbyStation}
         onOpenNearbyStation={
           nearbyStation ? () => activateStation(nearbyStation) : undefined
         }
+        onOpenClosingCard={() => setClosingCardOpen(true)}
         onSprintHoldChange={(active) => {
           sprintHeldRef.current = active;
         }}
@@ -316,6 +409,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
           <NightWatchCanvas
             reducedMotion={reducedMotion}
             inInterior={inInterior}
+            dawnProgress={isDawn ? 1 : 0}
             nearbyStationId={nearbyStationId}
             sprintHeldRef={sprintHeldRef}
             cameraAngle={cameraAngle}
@@ -390,7 +484,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
               setInayaNodeId(null);
             } else if (picked.action === 'open-closing') {
               setInayaNodeId(null);
-              setDossierModalOpen(true);
+              setClosingCardOpen(true);
             } else if (picked.nextNodeId) {
               setInayaNodeId(picked.nextNodeId);
             }
@@ -414,6 +508,13 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       />
 
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+
+      <ClosingCard
+        open={closingCardOpen}
+        collected={collectedDossiers}
+        onWalkAgain={handleWalkAgain}
+        onDismiss={() => setClosingCardOpen(false)}
+      />
     </div>
   );
 };

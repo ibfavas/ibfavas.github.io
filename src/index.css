@@ -123,6 +123,37 @@
     color: var(--color-accent);
   }
 
+  .nw-stamp-anim {
+    animation: nw-stamp-in 320ms var(--ease-out) both;
+  }
+
+  .nw-counter-tick {
+    animation: nw-counter-pop 280ms var(--ease-out);
+  }
+
+  @keyframes nw-stamp-in {
+    from {
+      opacity: 0;
+      transform: scale(1.38) rotate(-4deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(-1.5deg);
+    }
+  }
+
+  @keyframes nw-counter-pop {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
   .nw-amber-rule {
     border-top: 2px solid color-mix(in oklab, var(--color-practical) 55%, transparent);
   }
@@ -176,5 +207,22 @@
   .nw-btn,
   .nw-drawer {
     transition: none !important;
+  }
+
+  .nw-stamp-anim {
+    animation: nw-stamp-fade 180ms ease-out both !important;
+  }
+
+  .nw-counter-tick {
+    animation: none !important;
+  }
+
+  @keyframes nw-stamp-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }

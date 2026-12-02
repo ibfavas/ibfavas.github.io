@@ -3,6 +3,7 @@ import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CameraAngle } from './CameraRig';
+import { soundEngine } from '../lib/soundEngine';
 import { WORLD_PINS, type WorldPin } from './worldLayout';
 
 interface WorldPinsProps {
@@ -72,11 +73,13 @@ const SinglePin: React.FC<{
         position={[pin.position[0], pin.position[1] + 1.05, pin.position[2]]}
         onClick={(e) => {
           e.stopPropagation();
+          soundEngine.playTick('open');
           onSelectPin(pin);
         }}
         onPointerOver={(e) => {
           e.stopPropagation();
           setHovered(true);
+          soundEngine.playTick('hover');
           document.body.style.cursor = 'pointer';
         }}
         onPointerOut={() => {

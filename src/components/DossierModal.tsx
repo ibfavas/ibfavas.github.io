@@ -61,7 +61,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
           >
             Dossiers collected: {collected.length} of {DOSSIER_SLUGS.length}
           </h2>
-          <span className="nw-case-stamp">
+          <span key={collected.length} className="nw-case-stamp nw-stamp-anim">
             {collected.length}/{DOSSIER_SLUGS.length} LOGGED
           </span>
         </div>

@@ -27,8 +27,10 @@ interface HudBarProps {
   collectedCount: number;
   totalDossiers: number;
   inInterior: boolean;
+  isDawn?: boolean;
   nearbyStation?: InteriorPin | null;
   onOpenNearbyStation?: () => void;
+  onOpenClosingCard?: () => void;
   onSprintHoldChange?: (active: boolean) => void;
   cameraAngle: CameraAngle;
   onCycleCameraAngle: () => void;
@@ -51,8 +53,10 @@ export const HudBar: React.FC<HudBarProps> = ({
   collectedCount,
   totalDossiers,
   inInterior,
+  isDawn = false,
   nearbyStation,
   onOpenNearbyStation,
+  onOpenClosingCard,
   onSprintHoldChange,
   cameraAngle,
   onCycleCameraAngle,
@@ -110,7 +114,13 @@ export const HudBar: React.FC<HudBarProps> = ({
                 {profile.name}
               </span>
               <span className="hidden sm:inline nw-hud-label text-practical">
-                {classicView ? 'Classic view' : inInterior ? 'Case Room' : 'The Night Watch'}
+                {classicView
+                  ? 'Classic view'
+                  : inInterior
+                  ? 'Case Room'
+                  : isDawn
+                  ? 'Dawn Watch'
+                  : 'The Night Watch'}
               </span>
             </a>
             {!classicView && inInterior && (
@@ -254,9 +264,10 @@ export const HudBar: React.FC<HudBarProps> = ({
         <div className="mx-auto max-w-[1440px] flex items-end justify-between gap-2">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
+              key={collectedCount}
               type="button"
               onClick={onOpenDossierModal}
-              className="nw-btn"
+              className={`nw-btn ${collectedCount > 0 ? 'nw-counter-tick' : ''}`}
               aria-label={`Dossiers collected: ${collectedCount} of ${totalDossiers}`}
             >
               <BookOpen className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
@@ -264,6 +275,15 @@ export const HudBar: React.FC<HudBarProps> = ({
                 Dossiers {collectedCount}/{totalDossiers}
               </span>
             </button>
+            {!classicView && isDawn && onOpenClosingCard && (
+              <button
+                type="button"
+                onClick={onOpenClosingCard}
+                className="nw-btn nw-btn--practical"
+              >
+                <span className="font-mono text-xs">Watch complete</span>
+              </button>
+            )}
             {!classicView && !inInterior && onSprintHoldChange && (
               <button
                 type="button"

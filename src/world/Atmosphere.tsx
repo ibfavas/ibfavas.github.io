@@ -137,23 +137,23 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     const d = dawnSmoothRef.current;
 
     if (bgColorRef.current) {
-      bgColorRef.current.set('#0c1e24').lerp(new THREE.Color('#3b4a52'), d);
+      bgColorRef.current.set('#0c1e24').lerp(new THREE.Color('#4a5c66'), d);
     }
     if (fogRef.current) {
-      fogRef.current.color.set('#0d2026').lerp(new THREE.Color('#6a6258'), d);
-      fogRef.current.density = THREE.MathUtils.lerp(0.0155, 0.0085, d);
+      fogRef.current.color.set('#0d2026').lerp(new THREE.Color('#7a6b5c'), d);
+      fogRef.current.density = THREE.MathUtils.lerp(0.0135, 0.008, d);
     }
     if (hemiRef.current) {
-      hemiRef.current.intensity = THREE.MathUtils.lerp(1.4, 2.05, d);
-      hemiRef.current.color.set('#6ea5b5').lerp(new THREE.Color('#e8c18d'), d);
+      hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.15, d);
+      hemiRef.current.color.set('#6ea5b5').lerp(new THREE.Color('#ecc48c'), d);
     }
     if (dirRef.current) {
-      dirRef.current.intensity = THREE.MathUtils.lerp(1.8, 2.35, d);
+      dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.45, d);
       dirRef.current.color.set('#9ed0e0').lerp(new THREE.Color('#ffd39b'), d);
     }
-    const baseIntensities = [20, 22, 26, 20, 14];
+    const baseIntensities = [24, 26, 32, 24, 18];
     pLightsRef.current.forEach((pl, idx) => {
-      if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(1.0, 0.25, d);
+      if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(1.0, 0.22, d);
     });
     if (rainMatRef.current) {
       rainMatRef.current.opacity = Math.max(0, 0.35 * (1 - d * 1.15));
@@ -210,13 +210,13 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   return (
     <group name="atmosphere">
       <color ref={bgColorRef} attach="background" args={['#0c1e24']} />
-      <fogExp2 ref={fogRef} attach="fog" args={['#0d2026', 0.0155]} />
+      <fogExp2 ref={fogRef} attach="fog" args={['#0d2026', 0.0135]} />
 
-      <hemisphereLight ref={hemiRef} args={['#6ea5b5', '#1d3238', 1.4]} />
+      <hemisphereLight ref={hemiRef} args={['#6ea5b5', '#1d3238', 1.55]} />
       <directionalLight
         ref={dirRef}
         position={[22, 28, 18]}
-        intensity={1.8}
+        intensity={2.05}
         color="#9ed0e0"
         castShadow
         shadow-mapSize={[1024, 1024]}
@@ -234,40 +234,40 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         ref={(el) => { pLightsRef.current[0] = el; }}
         position={[-17.5, 2.2, -2.5]}
         color="#f5ac49"
-        intensity={20}
-        distance={16}
+        intensity={24}
+        distance={18}
         decay={2}
       />
       <pointLight
         ref={(el) => { pLightsRef.current[1] = el; }}
         position={[0, 2.5, 3.2]}
         color="#f5ac49"
-        intensity={22}
-        distance={16}
+        intensity={26}
+        distance={18}
         decay={2}
       />
       <pointLight
         ref={(el) => { pLightsRef.current[2] = el; }}
         position={[17.5, 6.8, -16.0]}
         color="#f7b34c"
-        intensity={26}
-        distance={20}
+        intensity={32}
+        distance={22}
         decay={2}
       />
       <pointLight
         ref={(el) => { pLightsRef.current[3] = el; }}
         position={[16.8, 2.5, 8.5]}
         color="#f5ac49"
-        intensity={20}
-        distance={16}
+        intensity={24}
+        distance={18}
         decay={2}
       />
       <pointLight
         ref={(el) => { pLightsRef.current[4] = el; }}
         position={[-20.4, 2.0, 13.5]}
         color="#f5ac49"
-        intensity={14}
-        distance={14}
+        intensity={18}
+        distance={15}
         decay={2}
       />
 

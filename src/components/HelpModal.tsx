@@ -49,24 +49,40 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
 
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between gap-4 border-b border-rule pb-2">
-            <dt className="nw-hud-label text-ink">Walk</dt>
-            <dd className="text-ink-2 text-right">Click ground, tap, or WASD / Arrows</dd>
+            <dt className="nw-hud-label text-ink shrink-0">Walk &amp; sprint</dt>
+            <dd className="text-ink-2 text-right">
+              Click ground, tap, or WASD / Arrows · Hold Shift or Sprint
+            </dd>
           </div>
           <div className="flex justify-between gap-4 border-b border-rule pb-2">
-            <dt className="nw-hud-label text-ink">Camera</dt>
-            <dd className="text-ink-2 text-right">Drag to orbit, scroll or pinch to zoom, C to cycle angle</dd>
+            <dt className="nw-hud-label text-ink shrink-0">Open station</dt>
+            <dd className="text-ink-2 text-right">
+              Click pin, press E indoors, or tap OPEN
+            </dd>
           </div>
           <div className="flex justify-between gap-4 border-b border-rule pb-2">
-            <dt className="nw-hud-label text-ink">Close panel</dt>
-            <dd className="text-ink-2 text-right">Press Esc or click outside</dd>
+            <dt className="nw-hud-label text-ink shrink-0">Camera</dt>
+            <dd className="text-ink-2 text-right">
+              Drag to orbit, scroll or pinch to zoom, C to cycle angle
+            </dd>
           </div>
           <div className="flex justify-between gap-4 border-b border-rule pb-2">
-            <dt className="nw-hud-label text-ink">Dossiers (7)</dt>
-            <dd className="text-ink-2 text-right">Open both CVEs and five writeups</dd>
+            <dt className="nw-hud-label text-ink shrink-0">Inaya</dt>
+            <dd className="text-ink-2 text-right">
+              Bench under the Old Tree for a zone &amp; CVE guide
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 border-b border-rule pb-2">
+            <dt className="nw-hud-label text-ink shrink-0">Dawn goal (7/7)</dt>
+            <dd className="text-ink-2 text-right">
+              Collect both CVEs and five writeups to clear the monsoon
+            </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="nw-hud-label text-ink">List view</dt>
-            <dd className="text-ink-2 text-right">Toggle Classic view in the top bar</dd>
+            <dt className="nw-hud-label text-ink shrink-0">Sound &amp; list</dt>
+            <dd className="text-ink-2 text-right">
+              Mute/unmute rain or switch Classic view top-right · Esc closes
+            </dd>
           </div>
         </dl>
       </div>

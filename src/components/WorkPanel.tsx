@@ -707,7 +707,10 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                       <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
                         {entry.title}
                       </h1>
-                      <span className="nw-case-stamp nw-case-stamp--accent shrink-0">
+                      <span
+                        key={entry.slug}
+                        className="nw-case-stamp nw-case-stamp--accent nw-stamp-anim shrink-0"
+                      >
                         {cve ? cve.rating : 'LOGGED'}
                       </span>
                     </div>

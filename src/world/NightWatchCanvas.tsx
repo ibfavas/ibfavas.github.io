@@ -352,7 +352,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             reducedMotion={reducedMotion}
             onReady={() => setCoreReady(true)}
           />
-          <InstancedProps />
+          <InstancedProps dawnProgress={dawnProgress} />
           <FavasCharacter
             characterPosRef={characterPosRef}
             walkTargetRef={walkTargetRef}
