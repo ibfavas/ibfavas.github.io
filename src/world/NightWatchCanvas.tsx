@@ -3,22 +3,31 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Atmosphere } from './Atmosphere';
 import { CameraRig, type CameraAngle, type CameraCommand } from './CameraRig';
+import { CaseRoomInterior } from './CaseRoomInterior';
 import { FavasCharacter } from './FavasCharacter';
 import { InstancedProps } from './InstancedProps';
 import { CoreTerrainAndZones, StreamedZones } from './ProgressiveZones';
 import { WorldPins } from './WorldPins';
-import { clampToWalkable, getGroundHeight, type WorldPin } from './worldLayout';
+import {
+  clampToWalkable,
+  getGroundHeight,
+  INTERIOR_FLOOR_Y,
+  type InteriorPin,
+  type WorldPin,
+} from './worldLayout';
 import type { PanelTarget } from '../types/nightWatch';
 
 interface NightWatchCanvasProps {
   reducedMotion: boolean;
+  inInterior: boolean;
   cameraAngle: CameraAngle;
   cameraCommand: CameraCommand | null;
   onTriggerCommand: (cmd: CameraCommand) => void;
   onCycleAngle: () => void;
   onOpenPanel: (target: PanelTarget) => void;
-  onOpenMemory: (id: 'home' | 'old-tree') => void;
-  onOpenCaseRoomBoard: () => void;
+  onOpenMemory: (id: 'home' | 'old-tree' | 'window') => void;
+  onEnterInterior: () => void;
+  onExitInterior: () => void;
 }
 
 const STREAM_ORDER: Array<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'> = [
@@ -64,27 +73,34 @@ const PerfProbe: React.FC = () => {
 
 export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   reducedMotion,
+  inInterior,
   cameraAngle,
   cameraCommand,
   onTriggerCommand,
   onCycleAngle,
   onOpenPanel,
   onOpenMemory,
-  onOpenCaseRoomBoard,
+  onEnterInterior,
+  onExitInterior,
 }) => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [coreReady, setCoreReady] = useState(false);
   const [loadedZones, setLoadedZones] = useState<Set<string>>(() => new Set());
+  const [shouldLoadInterior, setShouldLoadInterior] = useState(false);
+  const [interiorReady, setInteriorReady] = useState(false);
   const [activePinId, setActivePinId] = useState<string | null>(null);
+  const [activeStationId, setActiveStationId] = useState<string | null>(null);
 
   const characterPosRef = useRef(new THREE.Vector3(0, 0.08, 5.4));
   const walkTargetRef = useRef<THREE.Vector3 | null>(null);
   const pendingPinRef = useRef<WorldPin | null>(null);
+  const pendingStationRef = useRef<InteriorPin | null>(null);
   const keysPressedRef = useRef<Set<string>>(new Set());
   const isUserPanningRef = useRef(false);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const prevInteriorRef = useRef(inInterior);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -92,7 +108,25 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Keyboard WASD / Arrow walking + C key camera angle cycling
+  // Place Favas inside/outside whenever `inInterior` flips (including HUD "Step outside")
+  useEffect(() => {
+    if (prevInteriorRef.current === inInterior) return;
+    prevInteriorRef.current = inInterior;
+    walkTargetRef.current = null;
+    pendingPinRef.current = null;
+    pendingStationRef.current = null;
+    isUserPanningRef.current = false;
+
+    if (inInterior) {
+      setShouldLoadInterior(true);
+      setActiveStationId(null);
+      characterPosRef.current.set(0.45, INTERIOR_FLOOR_Y, 1.35);
+    } else {
+      setActivePinId(null);
+      characterPosRef.current.set(0, 0.14, 4.4);
+    }
+  }, [inInterior]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -143,15 +177,21 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
 
   const loadingLine = useMemo(() => {
     if (!coreReady) return 'Loading Home & Case Room…';
+    if (shouldLoadInterior && !interiorReady) return 'Loading the Case Room…';
     for (const key of STREAM_ORDER) {
       if (!loadedZones.has(key)) return STREAM_LABELS[key];
     }
     return null;
-  }, [coreReady, loadedZones]);
+  }, [coreReady, loadedZones, shouldLoadInterior, interiorReady]);
 
   const triggerPinAction = useCallback(
     (pin: WorldPin) => {
       setActivePinId(pin.id);
+      if (pin.action.type === 'enter-interior') {
+        setShouldLoadInterior(true);
+        onEnterInterior();
+        return;
+      }
       onTriggerCommand({
         type: 'frame-zone',
         offset: pin.cameraOffset,
@@ -159,18 +199,17 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       });
       if (pin.action.type === 'memory') {
         onOpenMemory(pin.action.memoryId);
-      } else if (pin.action.type === 'case-room-board') {
-        onOpenCaseRoomBoard();
       } else {
         onOpenPanel(pin.action.target);
       }
     },
-    [onOpenCaseRoomBoard, onOpenMemory, onOpenPanel, onTriggerCommand]
+    [onEnterInterior, onOpenMemory, onOpenPanel, onTriggerCommand]
   );
 
   const handleSelectPin = useCallback(
     (pin: WorldPin) => {
       isUserPanningRef.current = false;
+      if (pin.id === 'office') setShouldLoadInterior(true);
       const dist = Math.hypot(
         characterPosRef.current.x - pin.walkStop[0],
         characterPosRef.current.z - pin.walkStop[1]
@@ -192,18 +231,62 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     [onTriggerCommand, triggerPinAction]
   );
 
+  const triggerStationAction = useCallback(
+    (pin: InteriorPin) => {
+      setActiveStationId(pin.id);
+      if (pin.action.type === 'exit-interior') {
+        onExitInterior();
+      } else if (pin.action.type === 'memory') {
+        onOpenMemory(pin.action.memoryId);
+      } else {
+        onOpenPanel(pin.action.target);
+      }
+    },
+    [onExitInterior, onOpenMemory, onOpenPanel]
+  );
+
+  const handleSelectStation = useCallback(
+    (pin: InteriorPin) => {
+      isUserPanningRef.current = false;
+      const dist = Math.hypot(
+        characterPosRef.current.x - pin.walkStop[0],
+        characterPosRef.current.z - pin.walkStop[1]
+      );
+      if (dist <= 0.75) {
+        walkTargetRef.current = null;
+        pendingStationRef.current = null;
+        triggerStationAction(pin);
+        return;
+      }
+      walkTargetRef.current = new THREE.Vector3(
+        pin.walkStop[0],
+        INTERIOR_FLOOR_Y,
+        pin.walkStop[1]
+      );
+      pendingStationRef.current = pin;
+    },
+    [triggerStationAction]
+  );
+
+  const handleWalkFloor = useCallback((x: number, z: number) => {
+    isUserPanningRef.current = false;
+    pendingStationRef.current = null;
+    walkTargetRef.current = new THREE.Vector3(x, INTERIOR_FLOOR_Y, z);
+  }, []);
+
   const handleWalkPlanePointerDown = (e: { nativeEvent: PointerEvent }) => {
     pointerDownPosRef.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
   };
 
   const handleWalkPlaneClick = (e: { point: THREE.Vector3; nativeEvent: MouseEvent }) => {
+    if (inInterior) return;
     const start = pointerDownPosRef.current;
     if (start) {
       const dragDist = Math.hypot(
         e.nativeEvent.clientX - start.x,
         e.nativeEvent.clientY - start.y
       );
-      if (dragDist > 8) return; // Ignore camera drag releases
+      if (dragDist > 8) return;
     }
     isUserPanningRef.current = false;
     pendingPinRef.current = null;
@@ -212,7 +295,10 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   };
 
   return (
-    <div className="relative h-[100dvh] w-full bg-paper overflow-hidden select-none">
+    <div
+      data-interior={inInterior ? 'true' : 'false'}
+      className="relative h-[100dvh] w-full bg-paper overflow-hidden select-none"
+    >
       <Canvas
         shadows="percentage"
         dpr={isMobile ? [1, 1.5] : [1, 2]}
@@ -222,32 +308,43 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         <PerfProbe />
         <Atmosphere isMobile={isMobile} reducedMotion={reducedMotion} />
 
-        {/* Invisible ground raycast plane for clean click/tap-to-walk */}
-        <mesh
-          position={[0, 0.06, -1]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          onPointerDown={handleWalkPlanePointerDown}
-          onClick={handleWalkPlaneClick}
-        >
-          <planeGeometry args={[48, 40]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
+        {/* Exterior invisible ground raycast plane */}
+        {!inInterior && (
+          <mesh
+            position={[0, 0.06, -1]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            onPointerDown={handleWalkPlanePointerDown}
+            onClick={handleWalkPlaneClick}
+          >
+            <planeGeometry args={[48, 40]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        )}
 
         <Suspense fallback={null}>
-          <CoreTerrainAndZones onReady={() => setCoreReady(true)} />
+          <CoreTerrainAndZones
+            inInterior={inInterior}
+            reducedMotion={reducedMotion}
+            onReady={() => setCoreReady(true)}
+          />
           <InstancedProps />
           <FavasCharacter
             characterPosRef={characterPosRef}
             walkTargetRef={walkTargetRef}
             pendingPinRef={pendingPinRef}
+            pendingStationRef={pendingStationRef}
             keysPressedRef={keysPressedRef}
             reducedMotion={reducedMotion}
+            inInterior={inInterior}
             onArrivePin={triggerPinAction}
+            onArriveStation={triggerStationAction}
+            onNearOfficeDoor={() => setShouldLoadInterior(true)}
             onUserWalkStart={() => {
               isUserPanningRef.current = false;
             }}
           />
           <WorldPins
+            visible={!inInterior}
             activePinId={activePinId}
             cameraAngle={cameraAngle}
             reducedMotion={reducedMotion}
@@ -255,6 +352,19 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             onSelectPin={handleSelectPin}
           />
         </Suspense>
+
+        {shouldLoadInterior && (
+          <Suspense fallback={null}>
+            <CaseRoomInterior
+              visible={inInterior}
+              reducedMotion={reducedMotion}
+              activeStationId={activeStationId}
+              onReady={() => setInteriorReady(true)}
+              onSelectStation={handleSelectStation}
+              onWalkFloor={handleWalkFloor}
+            />
+          </Suspense>
+        )}
 
         <StreamedZones
           tierReady={coreReady}
@@ -265,6 +375,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         <CameraRig
           characterPosRef={characterPosRef}
           angle={cameraAngle}
+          inInterior={inInterior}
           command={cameraCommand}
           reducedMotion={reducedMotion}
           isUserPanningRef={isUserPanningRef}

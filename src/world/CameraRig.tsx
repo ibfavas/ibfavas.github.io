@@ -16,51 +16,50 @@ export type CameraCommand =
 interface CameraRigProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   angle: CameraAngle;
+  inInterior: boolean;
   command: CameraCommand | null;
   reducedMotion: boolean;
   isUserPanningRef: React.MutableRefObject<boolean>;
 }
 
-// ~1/3 farther out than Stage 2 base so character, full building, and neighbors stay framed
 const FOLLOW_BASE_OFFSET = new THREE.Vector3(15.2, 14.2, 17.8);
 const WATCHTOWER_BASE_TARGET = new THREE.Vector3(0, 0.4, 0.8);
 const WATCHTOWER_BASE_OFFSET = new THREE.Vector3(21, 24.5, 27);
 const STREET_BASE_OFFSET = new THREE.Vector3(-7.4, 2.35, 8.6);
 
+const INT_FOLLOW_OFFSET = new THREE.Vector3(4.5, 4.1, 5.4);
+const INT_WATCHTOWER_TARGET = new THREE.Vector3(0, 1.15, 0);
+const INT_WATCHTOWER_OFFSET = new THREE.Vector3(5.8, 6.2, 6.6);
+const INT_STREET_OFFSET = new THREE.Vector3(-2.6, 1.35, 3.0);
+
 function getAspectScale(width: number, height: number): number {
   const aspect = width / Math.max(1, height);
   if (aspect >= 1) return 1;
-  // Pull back smoothly on portrait viewports so horizontal FOV frames buildings and neighbor pins
   return THREE.MathUtils.clamp(1 / Math.sqrt(aspect), 1.0, 1.48);
 }
 
-const ANGLE_LIMITS: Record<
+const EXT_LIMITS: Record<
   CameraAngle,
   { minDistance: number; maxDistance: number; minPolar: number; maxPolar: number }
 > = {
-  follow: {
-    minDistance: 8,
-    maxDistance: 58,
-    minPolar: Math.PI * 0.16,
-    maxPolar: Math.PI * 0.43,
-  },
-  watchtower: {
-    minDistance: 14,
-    maxDistance: 68,
-    minPolar: Math.PI * 0.12,
-    maxPolar: Math.PI * 0.39,
-  },
-  street: {
-    minDistance: 4.8,
-    maxDistance: 24,
-    minPolar: Math.PI * 0.28,
-    maxPolar: Math.PI * 0.485,
-  },
+  follow: { minDistance: 8, maxDistance: 58, minPolar: Math.PI * 0.16, maxPolar: Math.PI * 0.43 },
+  watchtower: { minDistance: 14, maxDistance: 68, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.39 },
+  street: { minDistance: 4.8, maxDistance: 24, minPolar: Math.PI * 0.28, maxPolar: Math.PI * 0.485 },
+};
+
+const INT_LIMITS: Record<
+  CameraAngle,
+  { minDistance: number; maxDistance: number; minPolar: number; maxPolar: number }
+> = {
+  follow: { minDistance: 3.0, maxDistance: 11.5, minPolar: Math.PI * 0.16, maxPolar: Math.PI * 0.43 },
+  watchtower: { minDistance: 4.2, maxDistance: 14.0, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.39 },
+  street: { minDistance: 2.2, maxDistance: 6.8, minPolar: Math.PI * 0.24, maxPolar: Math.PI * 0.47 },
 };
 
 export const CameraRig: React.FC<CameraRigProps> = ({
   characterPosRef,
   angle,
+  inInterior,
   command,
   reducedMotion,
   isUserPanningRef,
@@ -68,11 +67,11 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera, size } = useThree();
   const modeRef = useRef<CameraAngle>(angle);
+  const interiorRef = useRef<boolean>(inInterior);
   const prevTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.08, 5.4));
   const lastSeqRef = useRef<number>(-1);
   const initializedRef = useRef(false);
 
-  // Smooth 600ms transition state
   const transitionRef = useRef<{
     active: boolean;
     elapsed: number;
@@ -95,10 +94,34 @@ export const CameraRig: React.FC<CameraRigProps> = ({
 
   const computePreset = (
     targetAngle: CameraAngle,
+    interior: boolean,
     customOffset?: [number, number, number]
   ): { target: THREE.Vector3; pos: THREE.Vector3 } => {
     const scale = getAspectScale(size.width, size.height);
     const charPos = characterPosRef.current;
+
+    if (interior) {
+      const intScale = scale > 1.2 ? 1.2 : 1.0;
+      if (targetAngle === 'watchtower') {
+        const target = INT_WATCHTOWER_TARGET.clone();
+        return {
+          target,
+          pos: target.clone().add(INT_WATCHTOWER_OFFSET.clone().multiplyScalar(intScale)),
+        };
+      }
+      if (targetAngle === 'street') {
+        const target = new THREE.Vector3(charPos.x, charPos.y + 1.1, charPos.z);
+        return {
+          target,
+          pos: target.clone().add(INT_STREET_OFFSET.clone()),
+        };
+      }
+      const target = new THREE.Vector3(charPos.x * 0.5, 1.0, charPos.z * 0.5);
+      return {
+        target,
+        pos: target.clone().add(INT_FOLLOW_OFFSET.clone().multiplyScalar(intScale)),
+      };
+    }
 
     if (targetAngle === 'watchtower') {
       const target = WATCHTOWER_BASE_TARGET.clone();
@@ -112,7 +135,6 @@ export const CameraRig: React.FC<CameraRigProps> = ({
       return { target, pos: target.clone().add(offset) };
     }
 
-    // Follow angle
     const target = charPos.clone();
     const base = customOffset
       ? new THREE.Vector3(...customOffset)
@@ -120,24 +142,28 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     return { target, pos: target.clone().add(base.multiplyScalar(scale)) };
   };
 
-  // Initial aspect-aware camera framing on mount
   useEffect(() => {
     if (initializedRef.current) return;
     initializedRef.current = true;
     const controls = controlsRef.current;
     if (!controls) return;
-    const { target, pos } = computePreset(angle);
+    const { target, pos } = computePreset(angle, inInterior);
     controls.target.copy(target);
     camera.position.copy(pos);
     prevTargetRef.current.copy(target);
     controls.update();
-  }, [angle, camera, size.width, size.height]);
+  }, [angle, inInterior, camera, size.width, size.height]);
 
-  const startTransition = (targetAngle: CameraAngle, customOffset?: [number, number, number]) => {
+  const startTransition = (
+    targetAngle: CameraAngle,
+    interior: boolean,
+    customOffset?: [number, number, number]
+  ) => {
     const controls = controlsRef.current;
     if (!controls) return;
-    const { target, pos } = computePreset(targetAngle, customOffset);
+    const { target, pos } = computePreset(targetAngle, interior, customOffset);
     modeRef.current = targetAngle;
+    interiorRef.current = interior;
     isUserPanningRef.current = false;
 
     if (reducedMotion) {
@@ -159,15 +185,13 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     tr.endTarget.copy(target);
   };
 
-  // Trigger transition when angle prop changes
   useEffect(() => {
     if (!initializedRef.current) return;
-    if (modeRef.current !== angle) {
-      startTransition(angle);
+    if (modeRef.current !== angle || interiorRef.current !== inInterior) {
+      startTransition(angle, inInterior);
     }
-  }, [angle]);
+  }, [angle, inInterior]);
 
-  // Apply imperative HUD commands
   useEffect(() => {
     if (!command || command.seq === lastSeqRef.current) return;
     lastSeqRef.current = command.seq;
@@ -175,15 +199,17 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     if (!controls) return;
 
     if (command.type === 'set-angle') {
-      startTransition(command.angle);
+      startTransition(command.angle, interiorRef.current);
     } else if (command.type === 'follow-favas') {
-      startTransition('follow');
+      startTransition('follow', interiorRef.current);
     } else if (command.type === 'frame-zone') {
-      if (modeRef.current === 'follow') {
-        startTransition('follow', command.offset);
+      if (modeRef.current === 'follow' && !interiorRef.current) {
+        startTransition('follow', false, command.offset);
       }
     } else if (command.type === 'zoom-in' || command.type === 'zoom-out') {
-      const limits = ANGLE_LIMITS[modeRef.current];
+      const limits = interiorRef.current
+        ? INT_LIMITS[modeRef.current]
+        : EXT_LIMITS[modeRef.current];
       const dir = scratch.current.copy(camera.position).sub(controls.target);
       const factor = command.type === 'zoom-in' ? 0.8 : 1.25;
       const dist = THREE.MathUtils.clamp(
@@ -206,11 +232,9 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     if (tr.active) {
       tr.elapsed = Math.min(tr.duration, tr.elapsed + delta);
       const rawT = tr.elapsed / tr.duration;
-      // Cubic ease-in-out
       const easeT = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
 
-      // Update endTarget dynamically if following Favas while walking
-      if (modeRef.current !== 'watchtower') {
+      if (!interiorRef.current && modeRef.current !== 'watchtower') {
         const charPos = characterPosRef.current;
         const deltaTarget = scratch.current.copy(charPos).sub(tr.endTarget);
         if (modeRef.current === 'street') deltaTarget.y += 1.25;
@@ -234,10 +258,16 @@ export const CameraRig: React.FC<CameraRigProps> = ({
       return;
     }
 
-    // Continuous follow in 'follow' and 'street' modes
     const damp = reducedMotion ? 1 : 1 - Math.exp(-6.0 * delta);
-    const desiredTarget = scratch.current.copy(characterPosRef.current);
-    if (modeRef.current === 'street') {
+    const desiredTarget = interiorRef.current
+      ? scratch.current.set(
+          characterPosRef.current.x * 0.5,
+          modeRef.current === 'street' ? characterPosRef.current.y + 1.1 : 1.0,
+          characterPosRef.current.z * 0.5
+        )
+      : scratch.current.copy(characterPosRef.current);
+
+    if (!interiorRef.current && modeRef.current === 'street') {
       desiredTarget.y += 1.25;
     }
 
@@ -246,15 +276,15 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     camera.position.add(moveDelta);
     prevTargetRef.current.add(moveDelta);
 
-    // Keep camera safely above ground in street angle
-    if (camera.position.y < 1.15) {
-      camera.position.y = 1.15;
+    const floorMinY = interiorRef.current ? 0.9 : 1.15;
+    if (camera.position.y < floorMinY) {
+      camera.position.y = floorMinY;
     }
 
     controls.update();
   });
 
-  const limits = ANGLE_LIMITS[angle];
+  const limits = inInterior ? INT_LIMITS[angle] : EXT_LIMITS[angle];
 
   return (
     <OrbitControls

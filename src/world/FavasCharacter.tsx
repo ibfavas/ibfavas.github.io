@@ -3,30 +3,46 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { disposeObjectTree } from './ProgressiveZones';
-import { clampToWalkable, getGroundHeight, WORLD_PINS, type WorldPin } from './worldLayout';
+import {
+  clampToInterior,
+  clampToWalkable,
+  getGroundHeight,
+  INTERIOR_FLOOR_Y,
+  INTERIOR_PINS,
+  WORLD_PINS,
+  type InteriorPin,
+  type WorldPin,
+} from './worldLayout';
 
 interface FavasCharacterProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   walkTargetRef: React.MutableRefObject<THREE.Vector3 | null>;
   pendingPinRef: React.MutableRefObject<WorldPin | null>;
+  pendingStationRef: React.MutableRefObject<InteriorPin | null>;
   keysPressedRef: React.MutableRefObject<Set<string>>;
   reducedMotion: boolean;
-  lanternDimmed?: boolean;
+  inInterior: boolean;
   onArrivePin: (pin: WorldPin) => void;
+  onArriveStation: (pin: InteriorPin) => void;
+  onNearOfficeDoor: () => void;
   onUserWalkStart: () => void;
 }
 
-const WALK_SPEED = 4.2;
+const WALK_SPEED_EXT = 4.2;
+const WALK_SPEED_INT = 2.6;
 const TURN_SPEED = 9.0;
 
 export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   characterPosRef,
   walkTargetRef,
   pendingPinRef,
+  pendingStationRef,
   keysPressedRef,
   reducedMotion,
-  lanternDimmed = false,
+  inInterior,
   onArrivePin,
+  onArriveStation,
+  onNearOfficeDoor,
   onUserWalkStart,
 }) => {
   const { scene } = useGLTF('/models/character.glb');
@@ -34,8 +50,15 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   const walkPhaseRef = useRef(0);
   const yawRef = useRef(0);
   const lastTriggeredPinIdRef = useRef<string | null>(null);
+  const lastTriggeredStationIdRef = useRef<string | null>(null);
+  const nearDoorSentRef = useRef(false);
+
   const onArrivePinRef = useRef(onArrivePin);
   onArrivePinRef.current = onArrivePin;
+  const onArriveStationRef = useRef(onArriveStation);
+  onArriveStationRef.current = onArriveStation;
+  const onNearOfficeDoorRef = useRef(onNearOfficeDoor);
+  onNearOfficeDoorRef.current = onNearOfficeDoor;
 
   const model = useMemo(() => {
     const copy = scene.clone(true);
@@ -81,7 +104,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     const mat = new THREE.SpriteMaterial({
       map: lanternGlowTex,
       transparent: true,
-      opacity: lanternDimmed ? 0.3 : 0.72,
+      opacity: inInterior ? 0.26 : 0.72,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -102,9 +125,12 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     };
   }, [limbs.rightArm, lanternSprite]);
 
+  // Reset proximity guard on exterior/interior transition and dim lantern indoors
   useEffect(() => {
-    lanternSprite.material.opacity = lanternDimmed ? 0.28 : 0.72;
-  }, [lanternDimmed, lanternSprite]);
+    lanternSprite.material.opacity = inInterior ? 0.26 : 0.72;
+    lastTriggeredPinIdRef.current = inInterior ? null : 'office';
+    lastTriggeredStationIdRef.current = inInterior ? 'station-door' : null;
+  }, [inInterior, lanternSprite]);
 
   useEffect(() => {
     return () => {
@@ -116,6 +142,15 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
     const pos = characterPosRef.current;
+    const speed = inInterior ? WALK_SPEED_INT : WALK_SPEED_EXT;
+
+    if (!inInterior && !nearDoorSentRef.current) {
+      const distDoor = Math.hypot(pos.x - 0, pos.z - 3.6);
+      if (distDoor < 6.5) {
+        nearDoorSentRef.current = true;
+        onNearOfficeDoorRef.current();
+      }
+    }
 
     const keys = keysPressedRef.current;
     let kx = 0;
@@ -131,10 +166,11 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
 
     if (kx !== 0 || kz !== 0) {
       const len = Math.hypot(kx, kz);
-      moveDx = (kx / len) * WALK_SPEED * delta;
-      moveDz = (kz / len) * WALK_SPEED * delta;
+      moveDx = (kx / len) * speed * delta;
+      moveDz = (kz / len) * speed * delta;
       walkTargetRef.current = null;
       pendingPinRef.current = null;
+      pendingStationRef.current = null;
       onUserWalkStart();
       moving = true;
     } else if (walkTargetRef.current) {
@@ -142,16 +178,21 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       const dx = target.x - pos.x;
       const dz = target.z - pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist <= 0.16) {
+      if (dist <= 0.15) {
         walkTargetRef.current = null;
-        if (pendingPinRef.current) {
+        if (inInterior && pendingStationRef.current) {
+          const st = pendingStationRef.current;
+          pendingStationRef.current = null;
+          lastTriggeredStationIdRef.current = st.id;
+          onArriveStationRef.current(st);
+        } else if (!inInterior && pendingPinRef.current) {
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;
           lastTriggeredPinIdRef.current = pin.id;
           onArrivePinRef.current(pin);
         }
       } else {
-        const step = Math.min(dist, WALK_SPEED * delta);
+        const step = Math.min(dist, speed * delta);
         moveDx = (dx / dist) * step;
         moveDz = (dz / dist) * step;
         moving = true;
@@ -159,7 +200,9 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     }
 
     if (moving) {
-      const [clampedX, clampedZ] = clampToWalkable(pos.x + moveDx, pos.z + moveDz);
+      const [clampedX, clampedZ] = inInterior
+        ? clampToInterior(pos.x + moveDx, pos.z + moveDz)
+        : clampToWalkable(pos.x + moveDx, pos.z + moveDz);
       const actualDx = clampedX - pos.x;
       const actualDz = clampedZ - pos.z;
       pos.x = clampedX;
@@ -168,10 +211,15 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       if (
         walkTargetRef.current &&
         Math.hypot(actualDx, actualDz) < 0.002 &&
-        Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z) < 1.8
+        Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z) < 1.6
       ) {
         walkTargetRef.current = null;
-        if (pendingPinRef.current) {
+        if (inInterior && pendingStationRef.current) {
+          const st = pendingStationRef.current;
+          pendingStationRef.current = null;
+          lastTriggeredStationIdRef.current = st.id;
+          onArriveStationRef.current(st);
+        } else if (!inInterior && pendingPinRef.current) {
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;
           lastTriggeredPinIdRef.current = pin.id;
@@ -187,7 +235,22 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         yawRef.current += diff * Math.min(1, TURN_SPEED * delta);
       }
 
-      if (!pendingPinRef.current) {
+      if (inInterior && !pendingStationRef.current) {
+        let insideAny: string | null = null;
+        for (const st of INTERIOR_PINS) {
+          const d = Math.hypot(pos.x - st.walkStop[0], pos.z - st.walkStop[1]);
+          if (d < 0.55) {
+            insideAny = st.id;
+            if (lastTriggeredStationIdRef.current !== st.id) {
+              lastTriggeredStationIdRef.current = st.id;
+              walkTargetRef.current = null;
+              onArriveStationRef.current(st);
+            }
+            break;
+          }
+        }
+        if (!insideAny) lastTriggeredStationIdRef.current = null;
+      } else if (!inInterior && !pendingPinRef.current) {
         let insideAnyPin: string | null = null;
         for (const pin of WORLD_PINS) {
           const dPin = Math.hypot(pos.x - pin.position[0], pos.z - pin.position[2]);
@@ -207,7 +270,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       }
     }
 
-    const groundY = getGroundHeight(pos.x, pos.z);
+    const groundY = inInterior ? INTERIOR_FLOOR_Y : getGroundHeight(pos.x, pos.z);
     pos.y = THREE.MathUtils.lerp(pos.y, groundY, Math.min(1, delta * 12));
 
     if (groupRef.current) {
@@ -215,7 +278,6 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       groupRef.current.rotation.y = yawRef.current;
     }
 
-    // Hierarchical pivot animation
     if (reducedMotion) {
       if (limbs.leftLeg) limbs.leftLeg.rotation.x = 0;
       if (limbs.rightLeg) limbs.rightLeg.rotation.x = 0;
@@ -234,12 +296,11 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
 
     const t = state.clock.elapsedTime;
     if (moving) {
-      walkPhaseRef.current += delta * 9.5;
+      walkPhaseRef.current += delta * (inInterior ? 7.8 : 9.5);
       const swing = Math.sin(walkPhaseRef.current) * 0.52;
       if (limbs.leftLeg) limbs.leftLeg.rotation.x = swing;
       if (limbs.rightLeg) limbs.rightLeg.rotation.x = -swing;
       if (limbs.leftArm) limbs.leftArm.rotation.x = -swing * 0.78;
-      // Right arm holds the lantern steady with a gentle counter-swing
       if (limbs.rightArm) limbs.rightArm.rotation.x = swing * 0.25;
       if (limbs.torso) {
         limbs.torso.position.y = 0.78 + Math.abs(Math.cos(walkPhaseRef.current)) * 0.04;
@@ -264,7 +325,6 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         limbs.torso.rotation.x = THREE.MathUtils.lerp(limbs.torso.rotation.x, 0, relax);
       }
       if (limbs.head) {
-        // Gentle periodic watch look-around when standing idle
         const lookPhase = Math.sin(t * 0.45);
         const lookYaw = Math.abs(lookPhase) > 0.75 ? Math.sign(lookPhase) * (Math.abs(lookPhase) - 0.75) * 1.1 : 0;
         const lookPitch = Math.sin(t * 0.9) * 0.03;

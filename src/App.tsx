@@ -19,7 +19,6 @@ import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
 import type { DossierSlug, PanelTarget } from './types/nightWatch';
 import type { CameraAngle, CameraCommand } from './world/CameraRig';
-import { CaseRoomStationModal } from './world/CaseRoomStationModal';
 
 const NightWatchCanvas = React.lazy(() =>
   import('./world/NightWatchCanvas').then((m) => ({ default: m.NightWatchCanvas }))
@@ -70,9 +69,9 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     return !hasHash && !initialTarget && webglSupported;
   });
 
+  const [inInterior, setInInterior] = useState(false);
   const [cameraAngle, setCameraAngle] = useState<CameraAngle>('follow');
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
-  const [caseRoomBoardOpen, setCaseRoomBoardOpen] = useState(false);
   const [activeMemoryId, setActiveMemoryId] = useState<'home' | 'old-tree' | 'window' | null>(
     null
   );
@@ -136,7 +135,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     (target: PanelTarget) => {
       setShowWelcome(false);
       setActiveMemoryId(null);
-      setCaseRoomBoardOpen(false);
       setPanelTarget(target);
       recordDossierIfNeeded(target);
       const nextHash = targetToHash(target);
@@ -156,7 +154,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   const handleOpenMemory = useCallback((id: 'home' | 'old-tree' | 'window') => {
     setShowWelcome(false);
-    setCaseRoomBoardOpen(false);
     setActiveMemoryId(id);
   }, []);
 
@@ -195,7 +192,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
         collectedCount={collectedDossiers.length}
         totalDossiers={DOSSIER_SLUGS.length}
-        inInterior={false}
+        inInterior={inInterior}
         cameraAngle={cameraAngle}
         onCycleCameraAngle={cycleCameraAngle}
         onOpenPanel={openPanel}
@@ -211,7 +208,10 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
           setCameraAngle('follow');
           issueCameraCommand({ type: 'follow-favas', seq: nextSeq() });
         }}
-        onExitInterior={() => setCaseRoomBoardOpen(false)}
+        onExitInterior={() => {
+          setInInterior(false);
+          setActiveMemoryId(null);
+        }}
       />
 
       {!classicView && (
@@ -226,16 +226,21 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         >
           <NightWatchCanvas
             reducedMotion={reducedMotion}
+            inInterior={inInterior}
             cameraAngle={cameraAngle}
             cameraCommand={cameraCommand}
             onTriggerCommand={issueCameraCommand}
             onCycleAngle={cycleCameraAngle}
             onOpenPanel={openPanel}
             onOpenMemory={handleOpenMemory}
-            onOpenCaseRoomBoard={() => {
+            onEnterInterior={() => {
               setShowWelcome(false);
               setActiveMemoryId(null);
-              setCaseRoomBoardOpen(true);
+              setInInterior(true);
+            }}
+            onExitInterior={() => {
+              setActiveMemoryId(null);
+              setInInterior(false);
             }}
           />
         </Suspense>
@@ -255,14 +260,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
           onSkip={() => setShowWelcome(false)}
         />
       )}
-
-      <CaseRoomStationModal
-        open={caseRoomBoardOpen && !classicView}
-        onClose={() => setCaseRoomBoardOpen(false)}
-        onOpenPanel={openPanel}
-        onOpenMemory={handleOpenMemory}
-        onOpenDossierModal={() => setDossierModalOpen(true)}
-      />
 
       {activeMemoryId && !classicView && (
         <MemoryCard

@@ -18,8 +18,27 @@ export interface WorldPin {
   cameraOffset: [number, number, number];
   action:
     | { type: 'memory'; memoryId: 'home' | 'old-tree' }
-    | { type: 'case-room-board' }
+    | { type: 'enter-interior' }
     | { type: 'panel'; target: PanelTarget };
+}
+
+export interface InteriorPin {
+  id:
+    | 'station-desk'
+    | 'station-board'
+    | 'station-shelf'
+    | 'station-certs'
+    | 'station-window'
+    | 'station-door';
+  label: string;
+  sublabel: string;
+  position: [number, number, number];
+  labelHeightOffset: number;
+  walkStop: [number, number];
+  action:
+    | { type: 'panel'; target: PanelTarget }
+    | { type: 'memory'; memoryId: 'window' }
+    | { type: 'exit-interior' };
 }
 
 export interface BuildingCollider {
@@ -67,7 +86,7 @@ export const WORLD_PINS: WorldPin[] = [
     labelHeightOffset: 4.85,
     walkStop: [0, 3.85],
     cameraOffset: [12, 11, 14],
-    action: { type: 'case-room-board' },
+    action: { type: 'enter-interior' },
   },
   {
     id: 'watchtower',
@@ -130,6 +149,96 @@ export const WORLD_PINS: WorldPin[] = [
     action: { type: 'memory', memoryId: 'old-tree' },
   },
 ];
+
+export const INTERIOR_FLOOR_Y = 0.5;
+
+export const INTERIOR_PINS: InteriorPin[] = [
+  {
+    id: 'station-desk',
+    label: 'Desk & Monitors',
+    sublabel: '2 CVEs',
+    position: [-0.65, INTERIOR_FLOOR_Y, -0.35],
+    labelHeightOffset: 1.85,
+    walkStop: [-0.25, 0.15],
+    action: { type: 'panel', target: { kind: 'work-directory', tab: 'cves' } },
+  },
+  {
+    id: 'station-board',
+    label: 'Evidence Board',
+    sublabel: '6 Projects',
+    position: [-1.85, INTERIOR_FLOOR_Y, 0.35],
+    labelHeightOffset: 1.75,
+    walkStop: [-1.45, 0.65],
+    action: { type: 'panel', target: { kind: 'work-directory', tab: 'projects' } },
+  },
+  {
+    id: 'station-shelf',
+    label: 'Archive Shelf',
+    sublabel: '7 Writeups',
+    position: [1.55, INTERIOR_FLOOR_Y, -0.85],
+    labelHeightOffset: 1.9,
+    walkStop: [1.25, -0.65],
+    action: { type: 'panel', target: { kind: 'work-directory', tab: 'writeups' } },
+  },
+  {
+    id: 'station-certs',
+    label: 'Credentials Wall',
+    sublabel: 'Certs & Timeline',
+    position: [1.15, INTERIOR_FLOOR_Y, -1.6],
+    labelHeightOffset: 1.85,
+    walkStop: [1.05, -1.25],
+    action: { type: 'panel', target: { kind: 'credentials' } },
+  },
+  {
+    id: 'station-window',
+    label: 'Rain Window',
+    sublabel: 'Home Note',
+    position: [-0.7, INTERIOR_FLOOR_Y, -1.65],
+    labelHeightOffset: 1.85,
+    walkStop: [0.6, -1.35],
+    action: { type: 'memory', memoryId: 'window' },
+  },
+  {
+    id: 'station-door',
+    label: 'Exit Door',
+    sublabel: 'Step Outside',
+    position: [1.35, INTERIOR_FLOOR_Y, 1.72],
+    labelHeightOffset: 2.0,
+    walkStop: [1.35, 1.45],
+    action: { type: 'exit-interior' },
+  },
+];
+
+export function clampToInterior(x: number, z: number): [number, number] {
+  let nx = Math.max(-1.95, Math.min(1.62, x));
+  let nz = Math.max(-1.62, Math.min(1.72, z));
+
+  // Desk footprint collider: x in [-1.85, 0.55], z in [-1.62, -0.45]
+  if (nx < 0.55 && nz < -0.45) {
+    const pushOutX = 0.55 - nx;
+    const pushOutZ = -0.45 - nz;
+    if (pushOutX < pushOutZ) {
+      nx = 0.55;
+    } else {
+      nz = -0.45;
+    }
+  }
+
+  // Chair collider near (-0.7, 0.33)
+  const chairDx = nx - -0.7;
+  const chairDz = nz - 0.33;
+  const chairDist = Math.hypot(chairDx, chairDz);
+  if (chairDist < 0.48) {
+    if (chairDist < 0.001) {
+      nz = 0.33 + 0.48;
+    } else {
+      nx = -0.7 + (chairDx / chairDist) * 0.48;
+      nz = 0.33 + (chairDz / chairDist) * 0.48;
+    }
+  }
+
+  return [nx, nz];
+}
 
 export function getGroundHeight(x: number, z: number): number {
   // Watchtower mound (centred at x=11, z=-10)

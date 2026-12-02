@@ -6,6 +6,7 @@ import type { CameraAngle } from './CameraRig';
 import { WORLD_PINS, type WorldPin } from './worldLayout';
 
 interface WorldPinsProps {
+  visible: boolean;
   activePinId: string | null;
   cameraAngle: CameraAngle;
   reducedMotion: boolean;
@@ -127,6 +128,7 @@ const SinglePin: React.FC<{
 };
 
 export const WorldPins: React.FC<WorldPinsProps> = ({
+  visible,
   activePinId,
   cameraAngle,
   reducedMotion,
@@ -252,6 +254,8 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       ring.visible = false;
     }
   });
+
+  if (!visible) return null;
 
   return (
     <group name="world-pins">

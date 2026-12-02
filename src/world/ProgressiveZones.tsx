@@ -23,7 +23,7 @@ export function disposeObjectTree(root: THREE.Object3D) {
   });
 }
 
-function usePreparedGLB(url: string, onReady?: () => void) {
+function usePreparedGLB(url: string, onReady?: () => void, cloneMaterials = false) {
   const { scene } = useGLTF(url);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
@@ -31,13 +31,21 @@ function usePreparedGLB(url: string, onReady?: () => void) {
   const cloned = useMemo(() => {
     const copy = scene.clone(true);
     copy.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (cloneMaterials) {
+          if (Array.isArray(mesh.material)) {
+            mesh.material = mesh.material.map((m) => m.clone());
+          } else if (mesh.material) {
+            mesh.material = mesh.material.clone();
+          }
+        }
       }
     });
     return copy;
-  }, [scene]);
+  }, [scene, cloneMaterials]);
 
   useEffect(() => {
     onReadyRef.current?.();
@@ -49,15 +57,43 @@ function usePreparedGLB(url: string, onReady?: () => void) {
   return cloned;
 }
 
-export const CoreTerrainAndZones: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
+export const CoreTerrainAndZones: React.FC<{
+  inInterior: boolean;
+  reducedMotion: boolean;
+  onReady?: () => void;
+}> = ({ inInterior, reducedMotion, onReady }) => {
   const terrain = usePreparedGLB('/models/terrain.glb');
   const home = usePreparedGLB('/models/home.glb');
-  const office = usePreparedGLB('/models/office.glb', onReady);
+  const office = usePreparedGLB('/models/office.glb', onReady, true);
+  const officeRef = useRef<THREE.Group>(null);
+  const opacityRef = useRef(1);
+
+  useFrame((_, rawDelta) => {
+    const target = inInterior ? 0 : 1;
+    const step = reducedMotion ? 1 : Math.min(1, Math.min(rawDelta, 0.1) * 5.5);
+    opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, step);
+
+    if (officeRef.current) {
+      officeRef.current.visible = opacityRef.current > 0.02;
+      officeRef.current.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.material) return;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const mat of mats) {
+          mat.transparent = opacityRef.current < 0.99;
+          mat.opacity = opacityRef.current;
+          mat.depthWrite = opacityRef.current > 0.9;
+        }
+      });
+    }
+  });
 
   return (
     <group name="core-zones">
       <primitive object={terrain} position={[0, 0, 0]} />
-      <primitive object={office} position={[0, 0.11, 0]} />
+      <group ref={officeRef} position={[0, 0.11, 0]}>
+        <primitive object={office} />
+      </group>
       <primitive object={home} position={[-11, 0.11, -3]} />
     </group>
   );
