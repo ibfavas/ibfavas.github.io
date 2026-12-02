@@ -158,6 +158,7 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
   const isThreshold = popup.variant === 'threshold';
   const isDialogue = popup.variant === 'dialogue';
   const isCompanion = popup.variant === 'companion';
+  const isVehicle = popup.variant === 'vehicle';
 
   const cardSurfaceClass = isThreshold
     ? 'nw-panel-surface rounded-[8px] border-t-[3px] border-t-amber p-4 shadow-2xl pointer-events-auto'
@@ -165,6 +166,8 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
     ? 'nw-panel-surface rounded-[8px] p-4 shadow-2xl pointer-events-auto border-amber/35'
     : isCompanion
     ? 'nw-panel-surface rounded-[8px] p-4 shadow-2xl pointer-events-auto'
+    : isVehicle
+    ? 'nw-panel-surface rounded-[8px] border-l-[3px] border-l-accent p-4 shadow-2xl pointer-events-auto'
     : 'nw-panel-surface rounded-[8px] border-l-[3px] border-l-amber p-4 shadow-2xl pointer-events-auto';
 
   return (
@@ -199,6 +202,11 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
             {isCompanion && (
               <span className="w-6 h-6 rounded-full bg-accent/15 border border-accent/40 text-accent flex items-center justify-center shrink-0">
                 <Cat className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            )}
+            {isVehicle && (
+              <span className="w-6 h-6 rounded-card bg-accent/15 border border-accent/40 text-accent flex items-center justify-center shrink-0">
+                <Bike className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             )}
             {popup.variant === 'file' && (

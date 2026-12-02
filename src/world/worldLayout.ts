@@ -522,3 +522,20 @@ export const HIBISCUS_INSTANCES: PropTransform[] = [
   [-14.5, 0.11, -6.6, 5.2, 0.96],
   [-2.8, 0.11, 1.3, 1.3, 0.9],
 ];
+
+// Kerala roadster cycle initial parking spot beside Home veranda path
+export const CYCLE_DEFAULT_POS: [number, number, number] = [-13.4, 0.08, -2.0];
+export const CYCLE_OFFICE_PARK_POS: [number, number, number] = [2.25, 0.08, 4.4];
+
+export function isNearPaddyMud(x: number, z: number): boolean {
+  const margin = 1.15;
+  for (const [cx, cz, w, d] of PADDY_RECTS) {
+    if (
+      Math.abs(x - cx) <= w * 0.5 + margin &&
+      Math.abs(z - cz) <= d * 0.5 + margin
+    ) {
+      return true;
+    }
+  }
+  return false;
+}

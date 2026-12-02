@@ -5,6 +5,7 @@ import { Atmosphere } from './Atmosphere';
 import { CameraRig, type CameraAngle, type CameraCommand } from './CameraRig';
 import { CaseRoomInterior } from './CaseRoomInterior';
 import { CatsEntity, type CatId } from './CatsEntity';
+import { CycleEntity } from './CycleEntity';
 import { FavasCharacter } from './FavasCharacter';
 import { InayaEntity } from './InayaEntity';
 import { InstancedProps } from './InstancedProps';
@@ -13,10 +14,13 @@ import { WorldPins } from './WorldPins';
 import {
   CATS_WORLD_POS,
   clampToWalkable,
+  CYCLE_DEFAULT_POS,
+  CYCLE_OFFICE_PARK_POS,
   getGroundHeight,
   INAYA_WORLD_POS,
   INTERIOR_FLOOR_Y,
   INTERIOR_PINS,
+  isNearPaddyMud,
   WORLD_PINS,
   type InteriorPin,
   type WorldPin,
@@ -34,6 +38,7 @@ import {
 } from './proximityController';
 import {
   buildCatPopup,
+  buildCyclePopup,
   buildStationPopup,
   buildWorldPinPopup,
   type SpotPopupData,
@@ -47,7 +52,7 @@ interface NightWatchCanvasProps {
   dawnProgress?: number;
   collectedCount: number;
   totalDossiers: number;
-  sprintHeldRef: React.MutableRefObject<boolean>;
+  isRiding: boolean;
   cameraAngle: CameraAngle;
   cameraCommand: CameraCommand | null;
   activePopupId: string | null;
@@ -59,6 +64,9 @@ interface NightWatchCanvasProps {
   onExecutePopupAction: (popup: SpotPopupData) => void;
   onClearPopup: (clearDismissed?: boolean) => void;
   onPopupAnchorChange: (anchor: SpotPopupScreenAnchor | null) => void;
+  onMountCycle: () => void;
+  onDismountCycle: () => void;
+  onNearCycleChange: (near: boolean) => void;
   onExitInterior: () => void;
 }
 
@@ -78,8 +86,10 @@ const STREAM_LABELS: Record<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'
 
 const PerfProbe: React.FC<{
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
+  cycleSpeedRef: React.MutableRefObject<number>;
+  isRiding: boolean;
   inInterior: boolean;
-}> = ({ characterPosRef, inInterior }) => {
+}> = ({ characterPosRef, cycleSpeedRef, isRiding, inInterior }) => {
   const { gl, camera } = useThree();
   const framesRef = useRef(0);
   const elapsedRef = useRef(0);
@@ -106,6 +116,9 @@ const PerfProbe: React.FC<{
         camY: number;
         camZ: number;
         inInterior: boolean;
+        isRiding: boolean;
+        speed: number;
+        inMud: boolean;
       };
     };
     win.__nwPerf = {
@@ -119,6 +132,9 @@ const PerfProbe: React.FC<{
       camY: Number(camera.position.y.toFixed(3)),
       camZ: Number(camera.position.z.toFixed(3)),
       inInterior,
+      isRiding,
+      speed: Number(cycleSpeedRef.current.toFixed(2)),
+      inMud: isRiding && !inInterior && isNearPaddyMud(pos.x, pos.z),
     };
   });
 
@@ -133,11 +149,13 @@ interface PendingGoal {
 
 interface SpotAnchorSyncProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
+  cyclePosRef: React.MutableRefObject<THREE.Vector3>;
   walkTargetRef: React.MutableRefObject<THREE.Vector3 | null>;
   pendingGoalRef: React.MutableRefObject<PendingGoal | null>;
   timeoutHoldRef: React.MutableRefObject<{ id: string; x: number; z: number } | null>;
   pendingPinRef: React.MutableRefObject<WorldPin | null>;
   pendingCatRef: React.MutableRefObject<CatId | null>;
+  pendingCycleRef: React.MutableRefObject<boolean>;
   pendingStationRef: React.MutableRefObject<InteriorPin | null>;
   exteriorSpots: SpotNode[];
   interiorSpots: SpotNode[];
@@ -145,21 +163,25 @@ interface SpotAnchorSyncProps {
   dismissedPopupId: string | null;
   activePopupWorldPos: [number, number, number] | null;
   inInterior: boolean;
+  isRiding: boolean;
   uiBlocking: boolean;
   collectedCount: number;
   totalDossiers: number;
   onOpenPopup: (popup: SpotPopupData) => void;
   onClearPopup: (clearDismissed?: boolean) => void;
   onPopupAnchorChange: (anchor: SpotPopupScreenAnchor | null) => void;
+  onNearCycleChange: (near: boolean) => void;
 }
 
 const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
   characterPosRef,
+  cyclePosRef,
   walkTargetRef,
   pendingGoalRef,
   timeoutHoldRef,
   pendingPinRef,
   pendingCatRef,
+  pendingCycleRef,
   pendingStationRef,
   exteriorSpots,
   interiorSpots,
@@ -167,37 +189,44 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
   dismissedPopupId,
   activePopupWorldPos,
   inInterior,
+  isRiding,
   uiBlocking,
   collectedCount,
   totalDossiers,
   onOpenPopup,
   onClearPopup,
   onPopupAnchorChange,
+  onNearCycleChange,
 }) => {
   const { camera, size } = useThree();
   const pinVecRef = useRef(new THREE.Vector3());
   const charVecRef = useRef(new THREE.Vector3());
   const lastRef = useRef<{ pinX: number; pinY: number; charX: number; charY: number } | null>(null);
+  const lastNearCycleRef = useRef(false);
 
   const stateRef = useRef({
     activePopupId,
     dismissedPopupId,
     inInterior,
+    isRiding,
     uiBlocking,
     collectedCount,
     totalDossiers,
     onOpenPopup,
     onClearPopup,
+    onNearCycleChange,
   });
   stateRef.current = {
     activePopupId,
     dismissedPopupId,
     inInterior,
+    isRiding,
     uiBlocking,
     collectedCount,
     totalDossiers,
     onOpenPopup,
     onClearPopup,
+    onNearCycleChange,
   };
 
   useEffect(() => {
@@ -211,12 +240,24 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     const st = stateRef.current;
     const pos = characterPosRef.current;
 
+    // Report proximity to parked cycle for contextual HUD button
+    const cPos = cyclePosRef.current;
+    const nearCycleNow =
+      !st.inInterior &&
+      !st.isRiding &&
+      (pos.x - cPos.x) * (pos.x - cPos.x) + (pos.z - cPos.z) * (pos.z - cPos.z) <= EXT_EXIT_RADIUS_SQ;
+    if (nearCycleNow !== lastNearCycleRef.current) {
+      lastNearCycleRef.current = nearCycleNow;
+      st.onNearCycleChange(nearCycleNow);
+    }
+
     // 6-second fallback timeout for long or blocked pin-click walks
     if (pendingGoalRef.current && performance.now() - pendingGoalRef.current.startedAt >= PIN_CLICK_TIMEOUT_MS) {
       const goal = pendingGoalRef.current;
       pendingGoalRef.current = null;
       pendingPinRef.current = null;
       pendingCatRef.current = null;
+      pendingCycleRef.current = false;
       pendingStationRef.current = null;
       walkTargetRef.current = null;
       timeoutHoldRef.current = { id: goal.id, x: pos.x, z: pos.z };
@@ -235,7 +276,21 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     }
 
     if (!st.uiBlocking) {
-      const spots = st.inInterior ? interiorSpots : exteriorSpots;
+      let spots = st.inInterior ? interiorSpots : exteriorSpots;
+      if (!st.inInterior && !st.isRiding) {
+        spots = [
+          ...exteriorSpots,
+          {
+            id: 'cycle',
+            ax: cPos.x,
+            az: cPos.z,
+            wx: cPos.x,
+            wz: cPos.z,
+            buildPopup: () => buildCyclePopup([cPos.x, cPos.y, cPos.z]),
+          },
+        ];
+      }
+
       const enterRSq = st.inInterior ? INT_ENTER_RADIUS_SQ : EXT_ENTER_RADIUS_SQ;
       const exitRSq = st.inInterior ? INT_EXIT_RADIUS_SQ : EXT_EXIT_RADIUS_SQ;
 
@@ -306,7 +361,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   dawnProgress = 0,
   collectedCount,
   totalDossiers,
-  sprintHeldRef,
+  isRiding,
   cameraAngle,
   cameraCommand,
   activePopupId,
@@ -318,6 +373,9 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   onExecutePopupAction,
   onClearPopup,
   onPopupAnchorChange,
+  onMountCycle,
+  onDismountCycle,
+  onNearCycleChange,
 }) => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -334,11 +392,16 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const interiorSpots = useMemo(() => getInteriorSpotNodes(), []);
 
   const characterPosRef = useRef(new THREE.Vector3(0, 0.08, 5.4));
+  const cyclePosRef = useRef(new THREE.Vector3(...CYCLE_DEFAULT_POS));
+  const cycleYawRef = useRef(0.65);
+  const cycleSteerRef = useRef(0);
+  const cycleSpeedRef = useRef(0);
   const walkTargetRef = useRef<THREE.Vector3 | null>(null);
   const pendingGoalRef = useRef<PendingGoal | null>(null);
   const timeoutHoldRef = useRef<{ id: string; x: number; z: number } | null>(null);
   const pendingPinRef = useRef<WorldPin | null>(null);
   const pendingCatRef = useRef<CatId | null>(null);
+  const pendingCycleRef = useRef<boolean>(false);
   const pendingStationRef = useRef<InteriorPin | null>(null);
   const keysPressedRef = useRef<Set<string>>(new Set());
   const isUserPanningRef = useRef(false);
@@ -359,6 +422,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     pendingGoalRef.current = null;
     pendingPinRef.current = null;
     pendingCatRef.current = null;
+    pendingCycleRef.current = false;
     pendingStationRef.current = null;
     isUserPanningRef.current = false;
     onClearPopup(true);
@@ -366,12 +430,18 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     if (inInterior) {
       setShouldLoadInterior(true);
       setActiveStationId(null);
+      if (isRiding) {
+        cyclePosRef.current.set(...CYCLE_OFFICE_PARK_POS);
+        cycleYawRef.current = -0.35;
+        cycleSpeedRef.current = 0;
+        onDismountCycle();
+      }
       characterPosRef.current.set(0.45, INTERIOR_FLOOR_Y, 1.85);
     } else {
       setActivePinId(null);
       characterPosRef.current.set(0, 0.14, 4.6);
     }
-  }, [inInterior, onClearPopup]);
+  }, [inInterior, isRiding, onClearPopup, onDismountCycle]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -379,6 +449,23 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'KeyC' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
         onCycleAngle();
+        return;
+      }
+      if (e.code === 'KeyR' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && isRiding && !uiBlocking) {
+        onDismountCycle();
+        return;
+      }
+      if (
+        e.code === 'KeyE' &&
+        !e.repeat &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        isRiding &&
+        !activePopupId &&
+        !uiBlocking
+      ) {
+        onDismountCycle();
         return;
       }
       if (
@@ -389,9 +476,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         e.code === 'ArrowUp' ||
         e.code === 'ArrowDown' ||
         e.code === 'ArrowLeft' ||
-        e.code === 'ArrowRight' ||
-        e.code === 'ShiftLeft' ||
-        e.code === 'ShiftRight'
+        e.code === 'ArrowRight'
       ) {
         keysPressedRef.current.add(e.code);
       }
@@ -409,7 +494,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [onCycleAngle]);
+  }, [activePopupId, isRiding, onCycleAngle, onDismountCycle, uiBlocking]);
 
   const handleZoneLoaded = useCallback(
     (zoneKey: 'watchtower' | 'workshop' | 'houseboat' | 'old-tree') => {
@@ -613,10 +698,78 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     [activePopupId, dismissedPopupId, onClearPopup, onExecutePopupAction, openStationPopup]
   );
 
+  const openCyclePopup = useCallback(() => {
+    pendingGoalRef.current = null;
+    const p = cyclePosRef.current;
+    onOpenPopup(buildCyclePopup([p.x, p.y, p.z]));
+  }, [onOpenPopup]);
+
+  const handleSelectCycle = useCallback(() => {
+    if (isRiding || inInterior) return;
+    isUserPanningRef.current = false;
+    pendingPinRef.current = null;
+    pendingCatRef.current = null;
+    pendingGoalRef.current = null;
+
+    const p = cyclePosRef.current;
+    const popup = buildCyclePopup([p.x, p.y, p.z]);
+    if (activePopupId === popup.id) {
+      onMountCycle();
+      return;
+    }
+    if (dismissedPopupId === popup.id) {
+      onClearPopup(true);
+    }
+
+    const dist = Math.hypot(characterPosRef.current.x - p.x, characterPosRef.current.z - p.z);
+    if (dist <= 2.2) {
+      walkTargetRef.current = null;
+      pendingCycleRef.current = false;
+      openCyclePopup();
+      return;
+    }
+
+    const [cx, cz] = clampToWalkable(p.x, p.z);
+    walkTargetRef.current = new THREE.Vector3(cx, getGroundHeight(cx, cz), cz);
+    pendingCycleRef.current = true;
+    pendingGoalRef.current = {
+      id: popup.id,
+      startedAt: performance.now(),
+      fire: () => openCyclePopup(),
+    };
+    onTriggerCommand({
+      type: 'follow-favas',
+      seq: Date.now() + Math.random(),
+    });
+  }, [
+    activePopupId,
+    dismissedPopupId,
+    inInterior,
+    isRiding,
+    onClearPopup,
+    onMountCycle,
+    onTriggerCommand,
+    openCyclePopup,
+  ]);
+
   const handleWalkArrival = useCallback(
     (px: number, pz: number) => {
       if (uiBlocking) return;
-      const spots = inInterior ? interiorSpots : exteriorSpots;
+      let spots = inInterior ? interiorSpots : exteriorSpots;
+      if (!inInterior && !isRiding) {
+        const cPos = cyclePosRef.current;
+        spots = [
+          ...exteriorSpots,
+          {
+            id: 'cycle',
+            ax: cPos.x,
+            az: cPos.z,
+            wx: cPos.x,
+            wz: cPos.z,
+            buildPopup: () => buildCyclePopup([cPos.x, cPos.y, cPos.z]),
+          },
+        ];
+      }
       const enterRSq = inInterior ? INT_ENTER_RADIUS_SQ : EXT_ENTER_RADIUS_SQ;
       const exitRSq = inInterior ? INT_EXIT_RADIUS_SQ : EXT_EXIT_RADIUS_SQ;
       const res = evaluateSpotProximity({
@@ -639,6 +792,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       exteriorSpots,
       inInterior,
       interiorSpots,
+      isRiding,
       onOpenPopup,
       totalDossiers,
       uiBlocking,
@@ -652,6 +806,10 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
 
   const activePopupWorldPos = useMemo<[number, number, number] | null>(() => {
     if (!activePopupId) return null;
+    if (activePopupId === 'cycle') {
+      const p = cyclePosRef.current;
+      return [p.x, p.y, p.z];
+    }
     if (activePopupId === 'cat-appu') {
       return [CATS_WORLD_POS[0] - 0.2, CATS_WORLD_POS[1], CATS_WORLD_POS[2]];
     }
@@ -718,7 +876,12 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           toneMappingExposure: 1.08,
         }}
       >
-        <PerfProbe characterPosRef={characterPosRef} inInterior={inInterior} />
+        <PerfProbe
+          characterPosRef={characterPosRef}
+          cycleSpeedRef={cycleSpeedRef}
+          isRiding={isRiding}
+          inInterior={inInterior}
+        />
         <Atmosphere
           isMobile={isMobile}
           reducedMotion={reducedMotion}
@@ -745,18 +908,36 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             onReady={() => setCoreReady(true)}
           />
           <InstancedProps dawnProgress={dawnProgress} reducedMotion={reducedMotion} />
+          <CycleEntity
+            cyclePosRef={cyclePosRef}
+            cycleYawRef={cycleYawRef}
+            cycleSteerRef={cycleSteerRef}
+            cycleSpeedRef={cycleSpeedRef}
+            characterPosRef={characterPosRef}
+            isRiding={isRiding}
+            isActivePopup={activePopupId === 'cycle'}
+            inInterior={inInterior}
+            paused={paused}
+            reducedMotion={reducedMotion}
+            onSelectCycle={handleSelectCycle}
+          />
           <FavasCharacter
             characterPosRef={characterPosRef}
             walkTargetRef={walkTargetRef}
             pendingPinRef={pendingPinRef}
             pendingCatRef={pendingCatRef}
+            pendingCycleRef={pendingCycleRef}
             pendingStationRef={pendingStationRef}
             keysPressedRef={keysPressedRef}
-            sprintHeldRef={sprintHeldRef}
+            isRiding={isRiding}
+            cycleYawRef={cycleYawRef}
+            cycleSteerRef={cycleSteerRef}
+            cycleSpeedRef={cycleSpeedRef}
             reducedMotion={reducedMotion}
             inInterior={inInterior}
             onArrivePin={openPinPopup}
             onArriveCat={openCatPopup}
+            onArriveCycle={openCyclePopup}
             onArriveStation={openStationPopup}
             onWalkArrival={handleWalkArrival}
             onNearbyStationChange={setNearbyStationId}
@@ -778,11 +959,13 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
 
         <SpotAnchorSync
           characterPosRef={characterPosRef}
+          cyclePosRef={cyclePosRef}
           walkTargetRef={walkTargetRef}
           pendingGoalRef={pendingGoalRef}
           timeoutHoldRef={timeoutHoldRef}
           pendingPinRef={pendingPinRef}
           pendingCatRef={pendingCatRef}
+          pendingCycleRef={pendingCycleRef}
           pendingStationRef={pendingStationRef}
           exteriorSpots={exteriorSpots}
           interiorSpots={interiorSpots}
@@ -790,12 +973,14 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           dismissedPopupId={dismissedPopupId}
           activePopupWorldPos={activePopupWorldPos}
           inInterior={inInterior}
+          isRiding={isRiding}
           uiBlocking={uiBlocking}
           collectedCount={collectedCount}
           totalDossiers={totalDossiers}
           onOpenPopup={onOpenPopup}
           onClearPopup={onClearPopup}
           onPopupAnchorChange={onPopupAnchorChange}
+          onNearCycleChange={onNearCycleChange}
         />
 
         {coreReady && (

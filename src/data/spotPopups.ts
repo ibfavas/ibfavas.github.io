@@ -23,7 +23,8 @@ export type SpotActionTarget =
   | { kind: 'panel'; target: PanelTarget; dossierSlug?: DossierSlug }
   | { kind: 'enter-interior' }
   | { kind: 'exit-interior' }
-  | { kind: 'inaya'; entryNodeId?: string };
+  | { kind: 'inaya'; entryNodeId?: string }
+  | { kind: 'mount-cycle' };
 
 export interface SpotPopupData {
   id: string;
@@ -341,5 +342,22 @@ export function buildCatPopup(
     worldPos,
     isInterior: false,
     action: { kind: 'inaya', entryNodeId: 'cats' },
+  };
+}
+
+export function buildCyclePopup(worldPos: [number, number, number]): SpotPopupData {
+  return {
+    id: 'cycle',
+    variant: 'vehicle',
+    fileTab: 'TRANSPORT · ROADSTER',
+    title: 'Kerala Roadster Cycle',
+    lines: [
+      'Cast-iron frame parked beside the path with front brass headlamp and rear parcel rack.',
+      'Ride across paths and the footbridge at 2.2x speed; muddy verges near paddy fields slow the wheels.',
+    ],
+    actionLabel: 'RIDE',
+    worldPos,
+    isInterior: false,
+    action: { kind: 'mount-cycle' },
   };
 }

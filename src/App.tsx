@@ -94,7 +94,8 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [dossierModalOpen, setDossierModalOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [dawnWashActive, setDawnWashActive] = useState(false);
-  const sprintHeldRef = useRef(false);
+  const [isRiding, setIsRiding] = useState(false);
+  const [nearCycle, setNearCycle] = useState(false);
   const washTimerRef = useRef<number | null>(null);
 
   const inayaNode = useMemo(
@@ -290,7 +291,14 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       if (popup.action.kind === 'enter-interior') {
         setShowWelcome(false);
         setInayaNodeId(null);
+        setIsRiding(false);
         setInInterior(true);
+        return;
+      }
+      if (popup.action.kind === 'mount-cycle') {
+        setShowWelcome(false);
+        setInayaNodeId(null);
+        setIsRiding(true);
         return;
       }
       if (popup.action.kind === 'exit-interior') {
@@ -402,9 +410,16 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         totalDossiers={DOSSIER_SLUGS.length}
         inInterior={inInterior}
         isDawn={isDawn}
+        isRiding={isRiding}
+        nearCycle={nearCycle}
         onOpenClosingCard={() => setClosingCardOpen(true)}
-        onSprintHoldChange={(active) => {
-          sprintHeldRef.current = active;
+        onToggleCycle={() => {
+          if (isRiding) {
+            setIsRiding(false);
+          } else if (nearCycle) {
+            setActivePopup(null);
+            setIsRiding(true);
+          }
         }}
         cameraAngle={cameraAngle}
         onCycleCameraAngle={cycleCameraAngle}
@@ -447,7 +462,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             dawnProgress={isDawn ? 1 : 0}
             collectedCount={collectedDossiers.length}
             totalDossiers={DOSSIER_SLUGS.length}
-            sprintHeldRef={sprintHeldRef}
+            isRiding={isRiding}
             cameraAngle={cameraAngle}
             cameraCommand={cameraCommand}
             activePopupId={activePopup?.id ?? null}
@@ -461,6 +476,12 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             onExecutePopupAction={handleExecutePopupAction}
             onClearPopup={handleClearPopup}
             onPopupAnchorChange={setPopupAnchor}
+            onMountCycle={() => {
+              setActivePopup(null);
+              setIsRiding(true);
+            }}
+            onDismountCycle={() => setIsRiding(false)}
+            onNearCycleChange={setNearCycle}
             onExitInterior={() => {
               setActivePopup(null);
               setDismissedPopupId(null);

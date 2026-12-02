@@ -49,15 +49,15 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
 
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between gap-4 border-b border-rule pb-2">
-            <dt className="nw-hud-label text-ink shrink-0">Walk &amp; sprint</dt>
+            <dt className="nw-hud-label text-ink shrink-0">Walk &amp; cycle</dt>
             <dd className="text-ink-2 text-right">
-              Click ground, tap, or WASD / Arrows · Hold Shift or Sprint
+              Click ground, tap, or WASD / Arrows · Ride the roadster cycle at 2.2x speed (E or RIDE / Park with R)
             </dd>
           </div>
           <div className="flex justify-between gap-4 border-b border-rule pb-2">
-            <dt className="nw-hud-label text-ink shrink-0">Open station</dt>
+            <dt className="nw-hud-label text-ink shrink-0">Open spot</dt>
             <dd className="text-ink-2 text-right">
-              Click pin, press E indoors, or tap OPEN
+              Approach or click pin, then press E or click the popup button
             </dd>
           </div>
           <div className="flex justify-between gap-4 border-b border-rule pb-2">

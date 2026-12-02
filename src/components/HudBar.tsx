@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
+  Bike,
   BookOpen,
   BookText,
   Camera,
@@ -35,8 +36,10 @@ interface HudBarProps {
   totalDossiers: number;
   inInterior: boolean;
   isDawn?: boolean;
+  isRiding?: boolean;
+  nearCycle?: boolean;
   onOpenClosingCard?: () => void;
-  onSprintHoldChange?: (active: boolean) => void;
+  onToggleCycle?: () => void;
   cameraAngle: CameraAngle;
   onCycleCameraAngle: () => void;
   onOpenPanel: (target: PanelTarget) => void;
@@ -119,8 +122,10 @@ export const HudBar: React.FC<HudBarProps> = ({
   totalDossiers,
   inInterior,
   isDawn = false,
+  isRiding = false,
+  nearCycle = false,
   onOpenClosingCard,
-  onSprintHoldChange,
+  onToggleCycle,
   cameraAngle,
   onCycleCameraAngle,
   onOpenPanel,
@@ -532,9 +537,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                 className={`nw-btn ${collectedCount > 0 ? 'nw-counter-tick' : ''}`}
                 aria-label={`Dossiers collected: ${collectedCount} of ${totalDossiers}`}
               >
-                <BookOpen className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                <BookOpen className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
                 <span className="num">
-                  Dossiers {collectedCount}/{totalDossiers}
+                  <span className="hidden sm:inline">Dossiers </span>
+                  {collectedCount}/{totalDossiers}
                 </span>
               </button>
               {isDawn && onOpenClosingCard && (
@@ -555,23 +561,23 @@ export const HudBar: React.FC<HudBarProps> = ({
                   Outside
                 </button>
               )}
-              {!inInterior && onSprintHoldChange && (
-                <button
-                  type="button"
-                  onPointerDown={() => onSprintHoldChange(true)}
-                  onPointerUp={() => onSprintHoldChange(false)}
-                  onPointerLeave={() => onSprintHoldChange(false)}
-                  onPointerCancel={() => onSprintHoldChange(false)}
-                  className="nw-btn hidden md:inline-flex"
-                  title="Hold to sprint (or hold Shift)"
-                  aria-label="Hold to sprint"
-                >
-                  <span className="font-mono text-xs text-practical">Sprint</span>
-                </button>
-              )}
             </div>
 
             <div className="pointer-events-auto flex items-center justify-end gap-1.5">
+              {!inInterior && (isRiding || nearCycle) && onToggleCycle && (
+                <button
+                  type="button"
+                  data-cycle-hud-toggle
+                  onClick={onToggleCycle}
+                  aria-pressed={isRiding}
+                  aria-label={isRiding ? 'Park cycle' : 'Ride cycle'}
+                  className={isRiding ? 'nw-btn nw-btn--practical' : 'nw-btn'}
+                  title={isRiding ? 'Park cycle (R)' : 'Ride roadster cycle'}
+                >
+                  <Bike className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+                  <span>{isRiding ? 'Park' : 'Ride'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onCycleCameraAngle}

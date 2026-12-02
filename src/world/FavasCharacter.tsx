@@ -10,6 +10,7 @@ import {
   getGroundHeight,
   INTERIOR_FLOOR_Y,
   INTERIOR_PINS,
+  isNearPaddyMud,
   type InteriorPin,
   type WorldPin,
 } from './worldLayout';
@@ -19,13 +20,18 @@ interface FavasCharacterProps {
   walkTargetRef: React.MutableRefObject<THREE.Vector3 | null>;
   pendingPinRef: React.MutableRefObject<WorldPin | null>;
   pendingCatRef: React.MutableRefObject<CatId | null>;
+  pendingCycleRef: React.MutableRefObject<boolean>;
   pendingStationRef: React.MutableRefObject<InteriorPin | null>;
   keysPressedRef: React.MutableRefObject<Set<string>>;
-  sprintHeldRef: React.MutableRefObject<boolean>;
+  isRiding: boolean;
+  cycleYawRef: React.MutableRefObject<number>;
+  cycleSteerRef: React.MutableRefObject<number>;
+  cycleSpeedRef: React.MutableRefObject<number>;
   reducedMotion: boolean;
   inInterior: boolean;
   onArrivePin: (pin: WorldPin) => void;
   onArriveCat: (catId: CatId) => void;
+  onArriveCycle: () => void;
   onArriveStation: (pin: InteriorPin) => void;
   onWalkArrival: (x: number, z: number) => void;
   onNearbyStationChange: (stationId: InteriorPin['id'] | null) => void;
@@ -35,21 +41,29 @@ interface FavasCharacterProps {
 
 const WALK_SPEED_EXT = 4.85;
 const WALK_SPEED_INT = 2.8;
-const SPRINT_MULTIPLIER = 1.6;
+const CYCLE_SPEED_MULT = 2.2;
+const CYCLE_ACCEL = 18.0;
+const CYCLE_BRAKE = 24.0;
 const TURN_SPEED = 9.0;
+const TURN_SPEED_CYCLE = 4.6;
 
 export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   characterPosRef,
   walkTargetRef,
   pendingPinRef,
   pendingCatRef,
+  pendingCycleRef,
   pendingStationRef,
   keysPressedRef,
-  sprintHeldRef,
+  isRiding,
+  cycleYawRef,
+  cycleSteerRef,
+  cycleSpeedRef,
   reducedMotion,
   inInterior,
   onArrivePin,
   onArriveCat,
+  onArriveCycle,
   onArriveStation,
   onWalkArrival,
   onNearbyStationChange,
@@ -87,10 +101,14 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   onArrivePinRef.current = onArrivePin;
   const onArriveCatRef = useRef(onArriveCat);
   onArriveCatRef.current = onArriveCat;
+  const onArriveCycleRef = useRef(onArriveCycle);
+  onArriveCycleRef.current = onArriveCycle;
   const onArriveStationRef = useRef(onArriveStation);
   onArriveStationRef.current = onArriveStation;
   const onWalkArrivalRef = useRef(onWalkArrival);
   onWalkArrivalRef.current = onWalkArrival;
+  const riderLeanRef = useRef(0);
+  const pedalPhaseRef = useRef(0);
   const onNearbyStationRef = useRef(onNearbyStationChange);
   onNearbyStationRef.current = onNearbyStationChange;
   const onNearOfficeDoorRef = useRef(onNearOfficeDoor);
@@ -161,12 +179,13 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     };
   }, [limbs.rightArm, lanternSprite]);
 
-  // Reset proximity state on exterior/interior transition and dim lantern indoors
+  // Reset proximity state on exterior/interior transition and dim lantern indoors or when headlamp is active
   useEffect(() => {
+    lanternSprite.visible = !isRiding;
     lanternSprite.material.opacity = inInterior ? 0.26 : 0.72;
     lastNearbyStationRef.current = null;
     onNearbyStationRef.current(null);
-  }, [inInterior, lanternSprite]);
+  }, [inInterior, isRiding, lanternSprite]);
 
   useEffect(() => {
     return () => {
@@ -181,12 +200,13 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     const delta = Math.min(rawDelta, 0.1);
     const pos = characterPosRef.current;
     const keys = keysPressedRef.current;
-    const isSprinting =
-      !inInterior &&
-      (sprintHeldRef.current || keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const speed =
-      (inInterior ? WALK_SPEED_INT : WALK_SPEED_EXT) *
-      (isSprinting ? SPRINT_MULTIPLIER : 1.0);
+    const ridingActive = isRiding && !inInterior;
+    const inMud = ridingActive && isNearPaddyMud(pos.x, pos.z);
+    const maxSpeed = inInterior
+      ? WALK_SPEED_INT
+      : ridingActive
+      ? WALK_SPEED_EXT * (inMud ? 1.0 : CYCLE_SPEED_MULT)
+      : WALK_SPEED_EXT;
 
     if (!inInterior && !nearDoorSentRef.current) {
       const distDoor = Math.hypot(pos.x - 0, pos.z - 3.8);
@@ -204,16 +224,19 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     if (keys.has('KeyD') || keys.has('ArrowRight')) kx += 1;
 
     let moving = false;
+    let inputDirX = 0;
+    let inputDirZ = 0;
     let moveDx = 0;
     let moveDz = 0;
 
     if (kx !== 0 || kz !== 0) {
       const len = Math.hypot(kx, kz);
-      moveDx = (kx / len) * speed * delta;
-      moveDz = (kz / len) * speed * delta;
+      inputDirX = kx / len;
+      inputDirZ = kz / len;
       walkTargetRef.current = null;
       pendingPinRef.current = null;
       pendingCatRef.current = null;
+      pendingCycleRef.current = false;
       pendingStationRef.current = null;
       stallElapsedRef.current = 0;
       onUserWalkStart();
@@ -230,6 +253,9 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
           const st = pendingStationRef.current;
           pendingStationRef.current = null;
           onArriveStationRef.current(st);
+        } else if (!inInterior && pendingCycleRef.current) {
+          pendingCycleRef.current = false;
+          onArriveCycleRef.current();
         } else if (!inInterior && pendingCatRef.current) {
           const cat = pendingCatRef.current;
           pendingCatRef.current = null;
@@ -242,10 +268,45 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
           onWalkArrivalRef.current(pos.x, pos.z);
         }
       } else {
-        const step = Math.min(dist, speed * delta);
-        moveDx = (dx / dist) * step;
-        moveDz = (dz / dist) * step;
+        inputDirX = dx / dist;
+        inputDirZ = dz / dist;
         moving = true;
+      }
+    }
+
+    if (ridingActive) {
+      const targetSpd = moving ? maxSpeed : 0;
+      const accel = targetSpd > cycleSpeedRef.current ? CYCLE_ACCEL : CYCLE_BRAKE;
+      const diffSpd = targetSpd - cycleSpeedRef.current;
+      const stepSpd = Math.sign(diffSpd) * Math.min(Math.abs(diffSpd), accel * delta);
+      cycleSpeedRef.current = Math.max(0, Math.min(maxSpeed, cycleSpeedRef.current + stepSpd));
+
+      if (moving) {
+        const stepDist = Math.min(
+          walkTargetRef.current ? Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z) : 99,
+          cycleSpeedRef.current * delta
+        );
+        moveDx = inputDirX * stepDist;
+        moveDz = inputDirZ * stepDist;
+      } else if (cycleSpeedRef.current > 0.05) {
+        // Gentle coasting along current heading while braking
+        moveDx = Math.sin(yawRef.current) * cycleSpeedRef.current * delta;
+        moveDz = Math.cos(yawRef.current) * cycleSpeedRef.current * delta;
+        moving = true;
+      }
+    } else {
+      cycleSpeedRef.current = 0;
+      cycleSteerRef.current = 0;
+      if (moving) {
+        const stepDist =
+          walkTargetRef.current && kx === 0 && kz === 0
+            ? Math.min(
+                Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z),
+                maxSpeed * delta
+              )
+            : maxSpeed * delta;
+        moveDx = inputDirX * stepDist;
+        moveDz = inputDirZ * stepDist;
       }
     }
 
@@ -257,9 +318,10 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       let actualDz = clampedZ - pos.z;
 
       // Tangent slide around circular building colliders during click-to-walk
-      if (walkTargetRef.current && Math.hypot(actualDx, actualDz) < speed * delta * 0.28) {
+      const activeStepSpeed = ridingActive ? Math.max(2.0, cycleSpeedRef.current) : maxSpeed;
+      if (walkTargetRef.current && Math.hypot(actualDx, actualDz) < activeStepSpeed * delta * 0.28) {
         const target = walkTargetRef.current;
-        const stepLen = speed * delta;
+        const stepLen = activeStepSpeed * delta;
         const dirLen = Math.max(0.001, Math.hypot(moveDx, moveDz));
         const ux = moveDx / dirLen;
         const uz = moveDz / dirLen;
@@ -297,6 +359,9 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
             const st = pendingStationRef.current;
             pendingStationRef.current = null;
             onArriveStationRef.current(st);
+          } else if (!inInterior && pendingCycleRef.current) {
+            pendingCycleRef.current = false;
+            onArriveCycleRef.current();
           } else if (!inInterior && pendingCatRef.current) {
             const cat = pendingCatRef.current;
             pendingCatRef.current = null;
@@ -311,19 +376,30 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         }
       }
 
+      const steerRate = ridingActive ? TURN_SPEED_CYCLE : TURN_SPEED;
       if (Math.hypot(actualDx, actualDz) > 0.0005) {
         const targetYaw = Math.atan2(actualDx, actualDz);
         let diff = targetYaw - yawRef.current;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        yawRef.current += diff * Math.min(1, TURN_SPEED * delta);
+        yawRef.current += diff * Math.min(1, steerRate * delta);
+        if (ridingActive) cycleSteerRef.current = THREE.MathUtils.clamp(diff, -0.6, 0.6);
       } else if (Math.hypot(moveDx, moveDz) > 0.0005) {
         const targetYaw = Math.atan2(moveDx, moveDz);
         let diff = targetYaw - yawRef.current;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        yawRef.current += diff * Math.min(1, TURN_SPEED * delta);
+        yawRef.current += diff * Math.min(1, steerRate * delta);
+        if (ridingActive) cycleSteerRef.current = THREE.MathUtils.clamp(diff, -0.6, 0.6);
+      } else if (ridingActive) {
+        cycleSteerRef.current = THREE.MathUtils.lerp(cycleSteerRef.current, 0, Math.min(1, delta * 8));
       }
+    } else if (ridingActive) {
+      cycleSteerRef.current = THREE.MathUtils.lerp(cycleSteerRef.current, 0, Math.min(1, delta * 8));
+    }
+
+    if (ridingActive) {
+      cycleYawRef.current = yawRef.current;
     }
 
     // Deliberate Case Room activation: walking near a station ONLY highlights it + prompts OPEN; never auto-opens
@@ -347,8 +423,43 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     pos.y = THREE.MathUtils.lerp(pos.y, groundY, Math.min(1, delta * 12));
 
     if (groupRef.current) {
-      groupRef.current.position.copy(pos);
-      groupRef.current.rotation.y = yawRef.current;
+      if (ridingActive) {
+        // Seat Favas cleanly on roadster saddle slightly back from handlebar axis
+        const targetLean = reducedMotion
+          ? 0
+          : THREE.MathUtils.clamp(-cycleSteerRef.current * 0.24, -0.14, 0.14);
+        riderLeanRef.current = THREE.MathUtils.lerp(riderLeanRef.current, targetLean, Math.min(1, delta * 8));
+        groupRef.current.position.set(
+          pos.x - Math.sin(yawRef.current) * 0.14,
+          pos.y + 0.14,
+          pos.z - Math.cos(yawRef.current) * 0.14
+        );
+        groupRef.current.rotation.set(0, yawRef.current, riderLeanRef.current);
+      } else {
+        riderLeanRef.current = 0;
+        groupRef.current.position.copy(pos);
+        groupRef.current.rotation.set(0, yawRef.current, 0);
+      }
+    }
+
+    if (ridingActive) {
+      const spd = cycleSpeedRef.current;
+      pedalPhaseRef.current += spd * delta * (reducedMotion ? 0.9 : 2.1);
+      const pedAmp = reducedMotion ? 0.18 : 0.42;
+      const pedSwing = Math.sin(pedalPhaseRef.current) * pedAmp;
+      if (limbs.leftLeg) limbs.leftLeg.rotation.x = -0.58 + pedSwing;
+      if (limbs.rightLeg) limbs.rightLeg.rotation.x = -0.58 - pedSwing;
+      if (limbs.leftArm) limbs.leftArm.rotation.x = -0.72;
+      if (limbs.rightArm) limbs.rightArm.rotation.x = -0.72;
+      if (limbs.torso) {
+        limbs.torso.position.y = 0.78;
+        limbs.torso.rotation.x = 0.24;
+      }
+      if (limbs.head) {
+        limbs.head.rotation.y = 0;
+        limbs.head.rotation.x = -0.12;
+      }
+      return;
     }
 
     if (reducedMotion) {
