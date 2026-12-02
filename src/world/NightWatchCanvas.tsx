@@ -696,7 +696,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       className="relative h-[100dvh] w-full bg-paper overflow-hidden select-none"
     >
       <Canvas
-        shadows="percentage"
+        shadows="soft"
         dpr={isMobile ? [1, 1.5] : [1, 2]}
         camera={{ position: [16.0, 14.8, 24.2], fov: 42, near: 0.5, far: 180 }}
         gl={{

@@ -630,11 +630,12 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={4}
         shadow-camera-far={90}
-        shadow-camera-left={-38}
-        shadow-camera-right={38}
-        shadow-camera-top={36}
-        shadow-camera-bottom={-36}
-        shadow-bias={-0.0005}
+        shadow-camera-left={-34}
+        shadow-camera-right={34}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
+        shadow-bias={-0.0012}
+        shadow-normalBias={0.045}
       />
 
       {/* Key amber practical lights at enlarged zone positions */}

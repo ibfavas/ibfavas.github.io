@@ -29,9 +29,9 @@ def build():
         for sy in (-2.18, 2.18):
             c.add_box(f"pilaster_{sx}_{sy}", (0.24, 0.24, 2.66), (sx, sy, 1.65), m_trim)
 
-    # Front door (Blender -Y -> Three +Z)
-    c.add_box("door", (1.15, 0.14, 2.0), (0.0, -2.21, 1.32), m_wood)
-    c.add_box("door_frame", (1.35, 0.18, 2.1), (0.0, -2.19, 1.36), m_trim)
+    # Front door recessed cleanly inside stone trim frame (Blender -Y -> Three +Z)
+    c.add_box("door", (1.15, 0.12, 2.0), (0.0, -2.21, 1.32), m_wood)
+    c.add_box("door_frame", (1.35, 0.22, 2.1), (0.0, -2.20, 1.36), m_trim)
     # Small door light indicator
     c.add_box("door_lantern", (0.22, 0.22, 0.30), (0.85, -2.35, 2.05), m_amber)
     c.add_box("door_plate", (0.26, 0.06, 0.14), (-0.85, -2.26, 1.65), m_lime)
