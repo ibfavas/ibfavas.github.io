@@ -1,31 +1,28 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CatCaptionCard } from './components/CatCaptionCard';
 import { ClassicView } from './components/ClassicView';
 import { ClosingCard } from './components/ClosingCard';
 import { DialogueCard } from './components/DialogueCard';
 import { DossierModal } from './components/DossierModal';
 import { HelpModal } from './components/HelpModal';
 import { HudBar } from './components/HudBar';
-import { MemoryCard } from './components/MemoryCard';
+import { SpotPopupCard, type SpotPopupScreenAnchor } from './components/SpotPopupCard';
 import { WelcomeCard } from './components/WelcomeCard';
 import { WorkPanel } from './components/WorkPanel';
 import {
   DOSSIER_SLUGS,
-  memoryCards,
   resolveHashToTarget,
   siteMeta,
   targetToHash,
 } from './data/archiveData';
 import { getInayaEntryNodeId, getInayaNode } from './data/dialogueData';
+import type { SpotPopupData } from './data/spotPopups';
 import { writeupsBySlug } from './data/writeupsData';
 import { soundEngine } from './lib/soundEngine';
 import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
 import type { DossierSlug, PanelTarget } from './types/nightWatch';
 import type { CameraAngle, CameraCommand } from './world/CameraRig';
-import type { CatId } from './world/CatsEntity';
-import { INTERIOR_PINS, type InteriorPin } from './world/worldLayout';
 
 const NightWatchCanvas = React.lazy(() =>
   import('./world/NightWatchCanvas').then((m) => ({ default: m.NightWatchCanvas }))
@@ -88,22 +85,15 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   });
 
   const [inInterior, setInInterior] = useState(false);
-  const [nearbyStationId, setNearbyStationId] = useState<InteriorPin['id'] | null>(null);
   const [cameraAngle, setCameraAngle] = useState<CameraAngle>('follow');
   const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
-  const [activeMemoryId, setActiveMemoryId] = useState<'home' | 'old-tree' | 'window' | null>(
-    null
-  );
-  const [activeCat, setActiveCat] = useState<CatId | null>(null);
+  const [activePopup, setActivePopup] = useState<SpotPopupData | null>(null);
+  const [popupAnchor, setPopupAnchor] = useState<SpotPopupScreenAnchor | null>(null);
+  const [dismissedPopupId, setDismissedPopupId] = useState<string | null>(null);
   const [inayaNodeId, setInayaNodeId] = useState<string | null>(null);
   const [dossierModalOpen, setDossierModalOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const sprintHeldRef = useRef(false);
-
-  const nearbyStation = useMemo(
-    () => (nearbyStationId ? INTERIOR_PINS.find((p) => p.id === nearbyStationId) ?? null : null),
-    [nearbyStationId]
-  );
 
   const inayaNode = useMemo(
     () =>
@@ -176,8 +166,8 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const handleWalkAgain = useCallback(() => {
     setClosingCardOpen(false);
     setPanelTarget(null);
-    setActiveMemoryId(null);
-    setActiveCat(null);
+    setActivePopup(null);
+    setDismissedPopupId(null);
     setInayaNodeId(null);
     prevDossierCountRef.current = 0;
     setCollectedDossiers([]);
@@ -247,8 +237,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const openPanel = useCallback(
     (target: PanelTarget) => {
       setShowWelcome(false);
-      setActiveMemoryId(null);
-      setActiveCat(null);
+      setActivePopup(null);
       setInayaNodeId(null);
       setPanelTarget(target);
       recordDossierIfNeeded(target);
@@ -267,45 +256,75 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     }
   }, [location.pathname, navigate]);
 
-  const handleOpenMemory = useCallback((id: 'home' | 'old-tree' | 'window') => {
-    setShowWelcome(false);
-    setActiveCat(null);
-    setInayaNodeId(null);
-    setActiveMemoryId(id);
-  }, []);
-
-  const handleOpenCat = useCallback((cat: CatId) => {
-    setShowWelcome(false);
-    setActiveMemoryId(null);
-    setInayaNodeId(null);
-    setActiveCat(cat);
-  }, []);
-
-  const handleOpenInaya = useCallback(() => {
-    setShowWelcome(false);
-    setActiveMemoryId(null);
-    setActiveCat(null);
-    setInayaNodeId(getInayaEntryNodeId(collectedDossiers.length, DOSSIER_SLUGS.length));
-  }, [collectedDossiers.length]);
-
-  const activateStation = useCallback(
-    (station: InteriorPin) => {
-      if (station.action.type === 'exit-interior') {
-        setInInterior(false);
-        setActiveMemoryId(null);
-        setNearbyStationId(null);
-      } else if (station.action.type === 'memory') {
-        handleOpenMemory(station.action.memoryId);
-      } else {
-        openPanel(station.action.target);
-      }
+  const handleOpenInaya = useCallback(
+    (entryNodeId?: string) => {
+      setShowWelcome(false);
+      setActivePopup(null);
+      setInayaNodeId(
+        entryNodeId ?? getInayaEntryNodeId(collectedDossiers.length, DOSSIER_SLUGS.length)
+      );
     },
-    [handleOpenMemory, openPanel]
+    [collectedDossiers.length]
   );
 
+  const handleOpenPopup = useCallback((popup: SpotPopupData) => {
+    setShowWelcome(false);
+    setActivePopup((prev) => (prev?.id === popup.id ? prev : popup));
+  }, []);
+
+  const handleClosePopup = useCallback((popupId?: string) => {
+    setActivePopup((prev) => {
+      const idToDismiss = popupId ?? prev?.id ?? null;
+      if (idToDismiss) {
+        setDismissedPopupId(idToDismiss);
+      }
+      return null;
+    });
+  }, []);
+
+  const handleExecutePopupAction = useCallback(
+    (popup: SpotPopupData) => {
+      setActivePopup(null);
+      if (popup.action.kind === 'enter-interior') {
+        setShowWelcome(false);
+        setInayaNodeId(null);
+        setInInterior(true);
+        return;
+      }
+      if (popup.action.kind === 'exit-interior') {
+        setInayaNodeId(null);
+        setDismissedPopupId(null);
+        setInInterior(false);
+        return;
+      }
+      if (popup.action.kind === 'inaya') {
+        handleOpenInaya(popup.action.entryNodeId);
+        return;
+      }
+      if (popup.action.kind === 'panel') {
+        const dossierSlug = popup.action.dossierSlug;
+        if (dossierSlug) {
+          setCollectedDossiers((prev) => {
+            if (prev.includes(dossierSlug)) return prev;
+            return [...prev, dossierSlug];
+          });
+        }
+        openPanel(popup.action.target);
+      }
+    },
+    [handleOpenInaya, openPanel]
+  );
+
+  const handleClearPopup = useCallback((clearDismissed = false) => {
+    setActivePopup(null);
+    if (clearDismissed) {
+      setDismissedPopupId(null);
+    }
+  }, []);
+
   useEffect(() => {
-    if (!inInterior || !nearbyStation) return;
-    if (panelTarget || activeMemoryId || activeCat || inayaNodeId || dossierModalOpen || helpOpen) {
+    if (!activePopup) return;
+    if (panelTarget || inayaNodeId || dossierModalOpen || helpOpen || closingCardOpen || classicView) {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -313,21 +332,20 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'KeyE' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
-        activateStation(nearbyStation);
+        handleExecutePopupAction(activePopup);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    inInterior,
-    nearbyStation,
+    activePopup,
     panelTarget,
-    activeMemoryId,
-    activeCat,
     inayaNodeId,
     dossierModalOpen,
     helpOpen,
-    activateStation,
+    closingCardOpen,
+    classicView,
+    handleExecutePopupAction,
   ]);
 
   const issueCameraCommand = useCallback((cmd: CameraCommand) => {
@@ -367,10 +385,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         totalDossiers={DOSSIER_SLUGS.length}
         inInterior={inInterior}
         isDawn={isDawn}
-        nearbyStation={nearbyStation}
-        onOpenNearbyStation={
-          nearbyStation ? () => activateStation(nearbyStation) : undefined
-        }
+        nearbyStation={null}
         onOpenClosingCard={() => setClosingCardOpen(true)}
         onSprintHoldChange={(active) => {
           sprintHeldRef.current = active;
@@ -392,7 +407,8 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         }}
         onExitInterior={() => {
           setInInterior(false);
-          setActiveMemoryId(null);
+          setActivePopup(null);
+          setDismissedPopupId(null);
         }}
       />
 
@@ -410,32 +426,25 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             reducedMotion={reducedMotion}
             inInterior={inInterior}
             dawnProgress={isDawn ? 1 : 0}
-            nearbyStationId={nearbyStationId}
+            collectedCount={collectedDossiers.length}
+            totalDossiers={DOSSIER_SLUGS.length}
             sprintHeldRef={sprintHeldRef}
             cameraAngle={cameraAngle}
             cameraCommand={cameraCommand}
+            activePopupId={activePopup?.id ?? null}
+            dismissedPopupId={dismissedPopupId}
+            uiBlocking={Boolean(
+              panelTarget || showWelcome || inayaNodeId || dossierModalOpen || helpOpen || closingCardOpen || classicView
+            )}
             onTriggerCommand={issueCameraCommand}
             onCycleAngle={cycleCameraAngle}
-            onOpenPanel={openPanel}
-            onOpenMemory={handleOpenMemory}
-            onOpenCat={handleOpenCat}
-            onOpenInaya={handleOpenInaya}
-            onNearInaya={() => {
-              if (!panelTarget && !showWelcome && !activeMemoryId && !activeCat && !inayaNodeId) {
-                handleOpenInaya();
-              }
-            }}
-            onNearbyStationChange={setNearbyStationId}
-            onEnterInterior={() => {
-              setShowWelcome(false);
-              setActiveMemoryId(null);
-              setActiveCat(null);
-              setInayaNodeId(null);
-              setInInterior(true);
-            }}
+            onOpenPopup={handleOpenPopup}
+            onExecutePopupAction={handleExecutePopupAction}
+            onClearPopup={handleClearPopup}
+            onPopupAnchorChange={setPopupAnchor}
             onExitInterior={() => {
-              setActiveMemoryId(null);
-              setNearbyStationId(null);
+              setActivePopup(null);
+              setDismissedPopupId(null);
               setInInterior(false);
             }}
           />
@@ -457,19 +466,13 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         />
       )}
 
-      {activeMemoryId && !classicView && (
-        <MemoryCard
-          card={memoryCards[activeMemoryId]}
-          onClose={() => setActiveMemoryId(null)}
-          onOpenTarget={(target) => {
-            setActiveMemoryId(null);
-            openPanel(target);
-          }}
+      {activePopup && !classicView && !panelTarget && !inayaNodeId && !dossierModalOpen && !helpOpen && !closingCardOpen && (
+        <SpotPopupCard
+          popup={activePopup}
+          screenAnchor={popupAnchor}
+          onAction={handleExecutePopupAction}
+          onClose={() => handleClosePopup(activePopup.id)}
         />
-      )}
-
-      {activeCat && !classicView && (
-        <CatCaptionCard catId={activeCat} onClose={() => setActiveCat(null)} />
       )}
 
       {inayaNode && !classicView && (

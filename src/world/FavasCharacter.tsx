@@ -3,6 +3,7 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { disposeObjectTree } from './ProgressiveZones';
+import type { CatId } from './CatsEntity';
 import {
   clampToInterior,
   clampToWalkable,
@@ -17,12 +18,14 @@ interface FavasCharacterProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   walkTargetRef: React.MutableRefObject<THREE.Vector3 | null>;
   pendingPinRef: React.MutableRefObject<WorldPin | null>;
+  pendingCatRef: React.MutableRefObject<CatId | null>;
   pendingStationRef: React.MutableRefObject<InteriorPin | null>;
   keysPressedRef: React.MutableRefObject<Set<string>>;
   sprintHeldRef: React.MutableRefObject<boolean>;
   reducedMotion: boolean;
   inInterior: boolean;
   onArrivePin: (pin: WorldPin) => void;
+  onArriveCat: (catId: CatId) => void;
   onArriveStation: (pin: InteriorPin) => void;
   onNearbyStationChange: (stationId: InteriorPin['id'] | null) => void;
   onNearOfficeDoor: () => void;
@@ -38,12 +41,14 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   characterPosRef,
   walkTargetRef,
   pendingPinRef,
+  pendingCatRef,
   pendingStationRef,
   keysPressedRef,
   sprintHeldRef,
   reducedMotion,
   inInterior,
   onArrivePin,
+  onArriveCat,
   onArriveStation,
   onNearbyStationChange,
   onNearOfficeDoor,
@@ -77,6 +82,8 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
 
   const onArrivePinRef = useRef(onArrivePin);
   onArrivePinRef.current = onArrivePin;
+  const onArriveCatRef = useRef(onArriveCat);
+  onArriveCatRef.current = onArriveCat;
   const onArriveStationRef = useRef(onArriveStation);
   onArriveStationRef.current = onArriveStation;
   const onNearbyStationRef = useRef(onNearbyStationChange);
@@ -201,6 +208,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       moveDz = (kz / len) * speed * delta;
       walkTargetRef.current = null;
       pendingPinRef.current = null;
+      pendingCatRef.current = null;
       pendingStationRef.current = null;
       onUserWalkStart();
       moving = true;
@@ -209,12 +217,16 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       const dx = target.x - pos.x;
       const dz = target.z - pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist <= 0.16) {
+      if (dist <= 0.3) {
         walkTargetRef.current = null;
         if (inInterior && pendingStationRef.current) {
           const st = pendingStationRef.current;
           pendingStationRef.current = null;
           onArriveStationRef.current(st);
+        } else if (!inInterior && pendingCatRef.current) {
+          const cat = pendingCatRef.current;
+          pendingCatRef.current = null;
+          onArriveCatRef.current(cat);
         } else if (!inInterior && pendingPinRef.current) {
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;
@@ -247,6 +259,10 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
           const st = pendingStationRef.current;
           pendingStationRef.current = null;
           onArriveStationRef.current(st);
+        } else if (!inInterior && pendingCatRef.current) {
+          const cat = pendingCatRef.current;
+          pendingCatRef.current = null;
+          onArriveCatRef.current(cat);
         } else if (!inInterior && pendingPinRef.current) {
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;

@@ -11,32 +11,43 @@ import { InstancedProps } from './InstancedProps';
 import { CoreTerrainAndZones, StreamedZones } from './ProgressiveZones';
 import { WorldPins } from './WorldPins';
 import {
+  CATS_WORLD_POS,
   clampToWalkable,
   getGroundHeight,
+  INAYA_WORLD_POS,
   INTERIOR_FLOOR_Y,
+  INTERIOR_PINS,
+  WORLD_PINS,
   type InteriorPin,
   type WorldPin,
 } from './worldLayout';
-import type { PanelTarget } from '../types/nightWatch';
+import {
+  buildCatPopup,
+  buildStationPopup,
+  buildWorldPinPopup,
+  type SpotPopupData,
+} from '../data/spotPopups';
+import type { SpotPopupScreenAnchor } from '../components/SpotPopupCard';
 
 interface NightWatchCanvasProps {
   reducedMotion: boolean;
   inInterior: boolean;
   dawnProgress?: number;
-  nearbyStationId: InteriorPin['id'] | null;
+  collectedCount: number;
+  totalDossiers: number;
   sprintHeldRef: React.MutableRefObject<boolean>;
   cameraAngle: CameraAngle;
   cameraCommand: CameraCommand | null;
+  activePopupId: string | null;
+  dismissedPopupId: string | null;
+  uiBlocking: boolean;
   onTriggerCommand: (cmd: CameraCommand) => void;
   onCycleAngle: () => void;
-  onOpenPanel: (target: PanelTarget) => void;
-  onOpenMemory: (id: 'home' | 'old-tree' | 'window') => void;
-  onOpenCat: (cat: CatId) => void;
-  onOpenInaya: () => void;
-  onNearInaya: () => void;
-  onEnterInterior: () => void;
+  onOpenPopup: (popup: SpotPopupData) => void;
+  onExecutePopupAction: (popup: SpotPopupData) => void;
+  onClearPopup: (clearDismissed?: boolean) => void;
+  onPopupAnchorChange: (anchor: SpotPopupScreenAnchor | null) => void;
   onExitInterior: () => void;
-  onNearbyStationChange: (id: InteriorPin['id'] | null) => void;
 }
 
 const STREAM_ORDER: Array<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'> = [
@@ -80,24 +91,225 @@ const PerfProbe: React.FC = () => {
   return null;
 };
 
+interface SpotAnchorSyncProps {
+  characterPosRef: React.MutableRefObject<THREE.Vector3>;
+  activePopupId: string | null;
+  dismissedPopupId: string | null;
+  activePopupWorldPos: [number, number, number] | null;
+  inInterior: boolean;
+  uiBlocking: boolean;
+  collectedCount: number;
+  totalDossiers: number;
+  onOpenPopup: (popup: SpotPopupData) => void;
+  onClearPopup: (clearDismissed?: boolean) => void;
+  onPopupAnchorChange: (anchor: SpotPopupScreenAnchor | null) => void;
+}
+
+const EXT_ENTER_R_SQ = 2.2 * 2.2;
+const EXT_EXIT_R_SQ = 3.0 * 3.0;
+const INT_ENTER_R_SQ = 1.35 * 1.35;
+const INT_EXIT_R_SQ = 2.0 * 2.0;
+
+interface SpotCandidate {
+  id: string;
+  x: number;
+  z: number;
+  build: () => SpotPopupData;
+}
+
+const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
+  characterPosRef,
+  activePopupId,
+  dismissedPopupId,
+  activePopupWorldPos,
+  inInterior,
+  uiBlocking,
+  collectedCount,
+  totalDossiers,
+  onOpenPopup,
+  onClearPopup,
+  onPopupAnchorChange,
+}) => {
+  const { camera, size } = useThree();
+  const pinVecRef = useRef(new THREE.Vector3());
+  const charVecRef = useRef(new THREE.Vector3());
+  const lastRef = useRef<{ pinX: number; pinY: number; charX: number; charY: number } | null>(null);
+
+  const stateRef = useRef({
+    activePopupId,
+    dismissedPopupId,
+    inInterior,
+    uiBlocking,
+    collectedCount,
+    totalDossiers,
+    onOpenPopup,
+    onClearPopup,
+  });
+  stateRef.current = {
+    activePopupId,
+    dismissedPopupId,
+    inInterior,
+    uiBlocking,
+    collectedCount,
+    totalDossiers,
+    onOpenPopup,
+    onClearPopup,
+  };
+
+  useEffect(() => {
+    if (!activePopupWorldPos) {
+      lastRef.current = null;
+      onPopupAnchorChange(null);
+    }
+  }, [activePopupWorldPos, onPopupAnchorChange]);
+
+  useFrame(() => {
+    const st = stateRef.current;
+    const pos = characterPosRef.current;
+
+    if (!st.uiBlocking) {
+      const enterRSq = st.inInterior ? INT_ENTER_R_SQ : EXT_ENTER_R_SQ;
+      const exitRSq = st.inInterior ? INT_EXIT_R_SQ : EXT_EXIT_R_SQ;
+
+      const candidates: SpotCandidate[] = st.inInterior
+        ? INTERIOR_PINS.map((pin) => ({
+            id: pin.id,
+            x: pin.walkStop[0],
+            z: pin.walkStop[1],
+            build: () => buildStationPopup(pin),
+          }))
+        : [
+            ...WORLD_PINS.map((pin) => ({
+              id: pin.id,
+              x: pin.walkStop[0],
+              z: pin.walkStop[1],
+              build: () => buildWorldPinPopup(pin, st.collectedCount, st.totalDossiers),
+            })),
+            {
+              id: 'cat-appu',
+              x: -17.75,
+              z: -3.15,
+              build: () =>
+                buildCatPopup('appu', [
+                  CATS_WORLD_POS[0] - 0.2,
+                  CATS_WORLD_POS[1],
+                  CATS_WORLD_POS[2],
+                ]),
+            },
+            {
+              id: 'cat-kingini',
+              x: -17.55,
+              z: -3.4,
+              build: () =>
+                buildCatPopup('kingini', [
+                  CATS_WORLD_POS[0] + 0.25,
+                  CATS_WORLD_POS[1],
+                  CATS_WORLD_POS[2],
+                ]),
+            },
+          ];
+
+      if (st.dismissedPopupId) {
+        const dismissedSpot = candidates.find((c) => c.id === st.dismissedPopupId);
+        if (!dismissedSpot) {
+          st.onClearPopup(true);
+        } else {
+          const dx = pos.x - dismissedSpot.x;
+          const dz = pos.z - dismissedSpot.z;
+          if (dx * dx + dz * dz > exitRSq) {
+            st.onClearPopup(true);
+          }
+        }
+      }
+
+      let nearest: SpotCandidate | null = null;
+      let nearestDistSq = enterRSq;
+      for (const c of candidates) {
+        const dx = pos.x - c.x;
+        const dz = pos.z - c.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq <= nearestDistSq) {
+          nearestDistSq = dSq;
+          nearest = c;
+        }
+      }
+
+      if (st.activePopupId) {
+        const activeSpot = candidates.find((c) => c.id === st.activePopupId);
+        if (!activeSpot) {
+          st.onClearPopup(false);
+        } else {
+          const adx = pos.x - activeSpot.x;
+          const adz = pos.z - activeSpot.z;
+          const activeDistSq = adx * adx + adz * adz;
+          if (activeDistSq > exitRSq) {
+            st.onClearPopup(false);
+          } else if (
+            nearest &&
+            nearest.id !== st.activePopupId &&
+            nearest.id !== st.dismissedPopupId &&
+            Math.sqrt(nearestDistSq) + 0.15 < Math.sqrt(activeDistSq)
+          ) {
+            st.onOpenPopup(nearest.build());
+          }
+        }
+      } else if (nearest && nearest.id !== st.dismissedPopupId) {
+        st.onOpenPopup(nearest.build());
+      }
+    }
+
+    if (!activePopupWorldPos) return;
+    pinVecRef.current
+      .set(activePopupWorldPos[0], activePopupWorldPos[1] + 1.15, activePopupWorldPos[2])
+      .project(camera);
+    charVecRef.current.copy(pos).add(new THREE.Vector3(0, 1.0, 0)).project(camera);
+
+    const pinX = (pinVecRef.current.x * 0.5 + 0.5) * size.width;
+    const pinY = (-pinVecRef.current.y * 0.5 + 0.5) * size.height;
+    const charX = (charVecRef.current.x * 0.5 + 0.5) * size.width;
+    const charY = (-charVecRef.current.y * 0.5 + 0.5) * size.height;
+
+    const prev = lastRef.current;
+    if (
+      !prev ||
+      Math.abs(prev.pinX - pinX) >= 2 ||
+      Math.abs(prev.pinY - pinY) >= 2 ||
+      Math.abs(prev.charX - charX) >= 2 ||
+      Math.abs(prev.charY - charY) >= 2
+    ) {
+      lastRef.current = { pinX, pinY, charX, charY };
+      onPopupAnchorChange({
+        pinX,
+        pinY,
+        charX,
+        charY,
+        viewportW: size.width,
+        viewportH: size.height,
+      });
+    }
+  });
+
+  return null;
+};
+
 export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   reducedMotion,
   inInterior,
   dawnProgress = 0,
-  nearbyStationId,
+  collectedCount,
+  totalDossiers,
   sprintHeldRef,
   cameraAngle,
   cameraCommand,
+  activePopupId,
+  dismissedPopupId,
+  uiBlocking,
   onTriggerCommand,
   onCycleAngle,
-  onOpenPanel,
-  onOpenMemory,
-  onOpenCat,
-  onOpenInaya,
-  onNearInaya,
-  onEnterInterior,
-  onExitInterior,
-  onNearbyStationChange,
+  onOpenPopup,
+  onExecutePopupAction,
+  onClearPopup,
+  onPopupAnchorChange,
 }) => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -108,10 +320,12 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const [interiorReady, setInteriorReady] = useState(false);
   const [activePinId, setActivePinId] = useState<string | null>(null);
   const [activeStationId, setActiveStationId] = useState<string | null>(null);
+  const [nearbyStationId, setNearbyStationId] = useState<InteriorPin['id'] | null>(null);
 
   const characterPosRef = useRef(new THREE.Vector3(0, 0.08, 5.4));
   const walkTargetRef = useRef<THREE.Vector3 | null>(null);
   const pendingPinRef = useRef<WorldPin | null>(null);
+  const pendingCatRef = useRef<CatId | null>(null);
   const pendingStationRef = useRef<InteriorPin | null>(null);
   const keysPressedRef = useRef<Set<string>>(new Set());
   const isUserPanningRef = useRef(false);
@@ -124,14 +338,16 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Place Favas inside/outside whenever `inInterior` flips (including HUD "Step outside")
+  // Reset transient walk/popup targets when transitioning exterior <-> interior
   useEffect(() => {
     if (prevInteriorRef.current === inInterior) return;
     prevInteriorRef.current = inInterior;
     walkTargetRef.current = null;
     pendingPinRef.current = null;
+    pendingCatRef.current = null;
     pendingStationRef.current = null;
     isUserPanningRef.current = false;
+    onClearPopup(true);
 
     if (inInterior) {
       setShouldLoadInterior(true);
@@ -141,7 +357,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       setActivePinId(null);
       characterPosRef.current.set(0, 0.14, 4.6);
     }
-  }, [inInterior]);
+  }, [inInterior, onClearPopup]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -202,44 +418,43 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     return null;
   }, [coreReady, loadedZones, shouldLoadInterior, interiorReady]);
 
-  const triggerPinAction = useCallback(
+  const openPinPopup = useCallback(
     (pin: WorldPin) => {
       setActivePinId(pin.id);
-      if (pin.action.type === 'enter-interior') {
-        setShouldLoadInterior(true);
-        onEnterInterior();
-        return;
-      }
+      if (pin.id === 'office') setShouldLoadInterior(true);
       onTriggerCommand({
         type: 'frame-zone',
         offset: pin.cameraOffset,
         seq: Date.now() + Math.random(),
       });
-      if (pin.action.type === 'memory') {
-        onOpenMemory(pin.action.memoryId);
-      } else if (pin.action.type === 'dialogue') {
-        onOpenInaya();
-      } else {
-        onOpenPanel(pin.action.target);
-      }
+      onOpenPopup(buildWorldPinPopup(pin, collectedCount, totalDossiers));
     },
-    [onEnterInterior, onOpenInaya, onOpenMemory, onOpenPanel, onTriggerCommand]
+    [collectedCount, onOpenPopup, onTriggerCommand, totalDossiers]
   );
 
   const handleSelectPin = useCallback(
     (pin: WorldPin) => {
       isUserPanningRef.current = false;
+      pendingCatRef.current = null;
       if (pin.id === 'office') setShouldLoadInterior(true);
+
+      const popup = buildWorldPinPopup(pin, collectedCount, totalDossiers);
+      if (activePopupId === popup.id) {
+        onExecutePopupAction(popup);
+        return;
+      }
+
       const dist = Math.hypot(
         characterPosRef.current.x - pin.walkStop[0],
         characterPosRef.current.z - pin.walkStop[1]
       );
-      if (dist <= 1.45) {
+      if (dist <= 1.8) {
         walkTargetRef.current = null;
         pendingPinRef.current = null;
-        triggerPinAction(pin);
+        openPinPopup(pin);
         return;
       }
+
       const [cx, cz] = clampToWalkable(pin.walkStop[0], pin.walkStop[1]);
       walkTargetRef.current = new THREE.Vector3(cx, getGroundHeight(cx, cz), cz);
       pendingPinRef.current = pin;
@@ -248,36 +463,92 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         seq: Date.now() + Math.random(),
       });
     },
-    [onTriggerCommand, triggerPinAction]
+    [
+      activePopupId,
+      collectedCount,
+      onExecutePopupAction,
+      onTriggerCommand,
+      openPinPopup,
+      totalDossiers,
+    ]
   );
 
-  const triggerStationAction = useCallback(
+  const openCatPopup = useCallback(
+    (catId: CatId) => {
+      const catPos: [number, number, number] = [
+        CATS_WORLD_POS[0] + (catId === 'appu' ? -0.2 : 0.25),
+        CATS_WORLD_POS[1],
+        CATS_WORLD_POS[2],
+      ];
+      onOpenPopup(buildCatPopup(catId, catPos));
+    },
+    [onOpenPopup]
+  );
+
+  const handleSelectCat = useCallback(
+    (catId: CatId) => {
+      isUserPanningRef.current = false;
+      pendingPinRef.current = null;
+      const catPos: [number, number, number] = [
+        CATS_WORLD_POS[0] + (catId === 'appu' ? -0.2 : 0.25),
+        CATS_WORLD_POS[1],
+        CATS_WORLD_POS[2],
+      ];
+      const popup = buildCatPopup(catId, catPos);
+      if (activePopupId === popup.id) {
+        onExecutePopupAction(popup);
+        return;
+      }
+
+      const stopX = -17.65;
+      const stopZ = -3.15;
+      const dist = Math.hypot(characterPosRef.current.x - stopX, characterPosRef.current.z - stopZ);
+      if (dist <= 2.1) {
+        walkTargetRef.current = null;
+        pendingCatRef.current = null;
+        openCatPopup(catId);
+        return;
+      }
+
+      const [cx, cz] = clampToWalkable(stopX, stopZ);
+      walkTargetRef.current = new THREE.Vector3(cx, getGroundHeight(cx, cz), cz);
+      pendingCatRef.current = catId;
+      onTriggerCommand({
+        type: 'follow-favas',
+        seq: Date.now() + Math.random(),
+      });
+    },
+    [activePopupId, onExecutePopupAction, onTriggerCommand, openCatPopup]
+  );
+
+  const openStationPopup = useCallback(
     (pin: InteriorPin) => {
       setActiveStationId(pin.id);
-      if (pin.action.type === 'exit-interior') {
-        onExitInterior();
-      } else if (pin.action.type === 'memory') {
-        onOpenMemory(pin.action.memoryId);
-      } else {
-        onOpenPanel(pin.action.target);
-      }
+      onOpenPopup(buildStationPopup(pin));
     },
-    [onExitInterior, onOpenMemory, onOpenPanel]
+    [onOpenPopup]
   );
 
   const handleSelectStation = useCallback(
     (pin: InteriorPin) => {
       isUserPanningRef.current = false;
+      const popup = buildStationPopup(pin);
+      if (activePopupId === popup.id) {
+        onExecutePopupAction(popup);
+        return;
+      }
+
       const dist = Math.hypot(
         characterPosRef.current.x - pin.walkStop[0],
         characterPosRef.current.z - pin.walkStop[1]
       );
-      if (dist <= 0.75) {
+      if (dist <= 1.2) {
         walkTargetRef.current = null;
         pendingStationRef.current = null;
-        triggerStationAction(pin);
+        openStationPopup(pin);
         return;
       }
+
       walkTargetRef.current = new THREE.Vector3(
         pin.walkStop[0],
         INTERIOR_FLOOR_Y,
@@ -285,8 +556,31 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       );
       pendingStationRef.current = pin;
     },
-    [triggerStationAction]
+    [activePopupId, onExecutePopupAction, openStationPopup]
   );
+
+  const inayaPin = useMemo(
+    () => WORLD_PINS.find((p) => p.id === 'inaya') ?? null,
+    []
+  );
+
+  const activePopupWorldPos = useMemo<[number, number, number] | null>(() => {
+    if (!activePopupId) return null;
+    if (activePopupId === 'cat-appu') {
+      return [CATS_WORLD_POS[0] - 0.2, CATS_WORLD_POS[1], CATS_WORLD_POS[2]];
+    }
+    if (activePopupId === 'cat-kingini') {
+      return [CATS_WORLD_POS[0] + 0.25, CATS_WORLD_POS[1], CATS_WORLD_POS[2]];
+    }
+    if (activePopupId === 'inaya') {
+      return INAYA_WORLD_POS;
+    }
+    const worldMatch = WORLD_PINS.find((p) => p.id === activePopupId);
+    if (worldMatch) return worldMatch.position;
+    const stationMatch = INTERIOR_PINS.find((p) => p.id === activePopupId);
+    if (stationMatch) return stationMatch.position;
+    return null;
+  }, [activePopupId]);
 
   const handleWalkFloor = useCallback((x: number, z: number) => {
     isUserPanningRef.current = false;
@@ -310,6 +604,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     }
     isUserPanningRef.current = false;
     pendingPinRef.current = null;
+    pendingCatRef.current = null;
     const [cx, cz] = clampToWalkable(e.point.x, e.point.z);
     walkTargetRef.current = new THREE.Vector3(cx, getGroundHeight(cx, cz), cz);
   };
@@ -362,14 +657,16 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             characterPosRef={characterPosRef}
             walkTargetRef={walkTargetRef}
             pendingPinRef={pendingPinRef}
+            pendingCatRef={pendingCatRef}
             pendingStationRef={pendingStationRef}
             keysPressedRef={keysPressedRef}
             sprintHeldRef={sprintHeldRef}
             reducedMotion={reducedMotion}
             inInterior={inInterior}
-            onArrivePin={triggerPinAction}
-            onArriveStation={triggerStationAction}
-            onNearbyStationChange={onNearbyStationChange}
+            onArrivePin={openPinPopup}
+            onArriveCat={openCatPopup}
+            onArriveStation={openStationPopup}
+            onNearbyStationChange={setNearbyStationId}
             onNearOfficeDoor={() => setShouldLoadInterior(true)}
             onUserWalkStart={() => {
               isUserPanningRef.current = false;
@@ -377,7 +674,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           />
           <WorldPins
             visible={!inInterior}
-            activePinId={activePinId}
+            activePinId={activePopupId ?? activePinId}
             cameraAngle={cameraAngle}
             reducedMotion={reducedMotion}
             walkTargetRef={walkTargetRef}
@@ -385,19 +682,34 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           />
         </Suspense>
 
+        <SpotAnchorSync
+          characterPosRef={characterPosRef}
+          activePopupId={activePopupId}
+          dismissedPopupId={dismissedPopupId}
+          activePopupWorldPos={activePopupWorldPos}
+          inInterior={inInterior}
+          uiBlocking={uiBlocking}
+          collectedCount={collectedCount}
+          totalDossiers={totalDossiers}
+          onOpenPopup={onOpenPopup}
+          onClearPopup={onClearPopup}
+          onPopupAnchorChange={onPopupAnchorChange}
+        />
+
         {coreReady && (
           <Suspense fallback={null}>
             <CatsEntity
               characterPosRef={characterPosRef}
               reducedMotion={reducedMotion}
               isDawn={dawnProgress > 0.5}
-              onSelectCat={onOpenCat}
+              onSelectCat={handleSelectCat}
             />
             <InayaEntity
               characterPosRef={characterPosRef}
               reducedMotion={reducedMotion}
-              onSelectInaya={onOpenInaya}
-              onNearInaya={onNearInaya}
+              onSelectInaya={() => {
+                if (inayaPin) handleSelectPin(inayaPin);
+              }}
             />
           </Suspense>
         )}
@@ -407,7 +719,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             <CaseRoomInterior
               visible={inInterior}
               reducedMotion={reducedMotion}
-              activeStationId={activeStationId}
+              activeStationId={activePopupId ?? activeStationId}
               nearbyStationId={nearbyStationId}
               onReady={() => setInteriorReady(true)}
               onSelectStation={handleSelectStation}
