@@ -76,6 +76,40 @@ export const cves: CveEntry[] = [
       { date: '26 Jun 2026', event: 'Upstream fix merged (PR nltk/nltk#3625)' },
       { date: '7 Aug 2026', event: 'CVE-2026-12261 record published, public disclosure' },
     ],
+    phases: [
+      {
+        step: 'Phase 01',
+        title: 'Map ownership',
+        discipline: 'Surface enumeration',
+        summary:
+          'Start with the downloader contract. A data package has an ID and a shared installation directory. Which paths belong to that package?',
+        deliverables: ['Package ID', 'Shared directory', 'Expected owner'],
+      },
+      {
+        step: 'Phase 02',
+        title: 'Trace the checks',
+        discipline: 'Root-cause discovery',
+        summary:
+          'Trace the order of the checks. The old downloader could make files available before it verified the archive, and did not enforce ownership of each member.',
+        deliverables: ['Integrity check', 'Installation order', 'Member ownership'],
+      },
+      {
+        step: 'Phase 03',
+        title: 'Establish impact',
+        discipline: 'Integrity impact',
+        summary:
+          "Record the integrity impact. An ordinary NLTK API could read another package's changed data after installation, including after an interpreter restart.",
+        deliverables: ['Changed resource', 'Affected API', 'Persistence on disk'],
+      },
+      {
+        step: 'Phase 04',
+        title: 'Inspect the fix',
+        discipline: 'Upstream repair',
+        summary:
+          'Review PR #3625. The downloader verifies the staged archive and checks member ownership while preserving the directory layout. NLTK 3.10.0 includes the change.',
+        deliverables: ['Merged patch', 'Regression checks', 'Released version'],
+      },
+    ],
   },
   {
     id: 'cve-2',
@@ -490,6 +524,12 @@ export function resolveHashToTarget(hash: string): PanelTarget | null {
   if (clean === 'projects') return { kind: 'work-directory', tab: 'projects' };
   if (clean === 'writeups') return { kind: 'work-directory', tab: 'writeups' };
   if (clean === 'cves') return { kind: 'work-directory', tab: 'cves' };
+  if (clean === 'case-cve-2026-12261' || clean === 'case-cve-2026-81723') {
+    return {
+      kind: 'cve',
+      slug: clean.replace('case-', '') as 'cve-2026-12261' | 'cve-2026-81723',
+    };
+  }
   if (clean === 'cve-2026-12261' || clean === 'cve-2026-81723') {
     return { kind: 'writeup', slug: clean };
   }
@@ -502,8 +542,11 @@ export function resolveHashToTarget(hash: string): PanelTarget | null {
   ) {
     return { kind: 'writeup', slug: clean };
   }
-  if (clean === 'palm-leaf-curse') {
-    return { kind: 'project', slug: 'palm-leaf-curse' };
+  if (clean === 'palm-leaf-curse' || clean.startsWith('project-')) {
+    const slug = clean === 'palm-leaf-curse' ? 'palm-leaf-curse' : clean.replace(/^project-/, '');
+    if (projects.some((p) => p.slug === slug)) {
+      return { kind: 'project', slug: slug as ProjectEntry['slug'] };
+    }
   }
   return null;
 }
@@ -520,8 +563,10 @@ export function targetToHash(target: PanelTarget | null): string {
     case 'work-directory':
       return `#${target.tab ?? 'cves'}`;
     case 'cve':
-    case 'writeup':
+      return `#case-${target.slug}`;
     case 'project':
+      return `#project-${target.slug}`;
+    case 'writeup':
       return `#${target.slug}`;
   }
   return '';

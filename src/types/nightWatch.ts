@@ -46,6 +46,14 @@ export interface CveTimelineEvent {
   event: string;
 }
 
+export interface CvePhaseItem {
+  step: string;
+  title: string;
+  discipline: string;
+  summary: string;
+  deliverables: string[];
+}
+
 export interface CveEntry {
   id: 'cve-1' | 'cve-2';
   slug: 'cve-2026-12261' | 'cve-2026-81723';
@@ -60,6 +68,7 @@ export interface CveEntry {
   advisoryLink: string;
   rating: string;
   timeline: CveTimelineEvent[];
+  phases?: CvePhaseItem[];
 }
 
 export interface ProjectEntry {

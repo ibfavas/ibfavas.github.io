@@ -401,6 +401,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       <WorkPanel
         target={panelTarget}
         collectedDossiers={collectedDossiers}
+        reducedMotion={reducedMotion}
         onClose={closePanel}
         onSelectTarget={openPanel}
       />

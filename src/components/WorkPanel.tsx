@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -27,6 +27,7 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 interface WorkPanelProps {
   target: PanelTarget | null;
   collectedDossiers: DossierSlug[];
+  reducedMotion?: boolean;
   onClose: () => void;
   onSelectTarget: (target: PanelTarget) => void;
 }
@@ -34,38 +35,31 @@ interface WorkPanelProps {
 function getFileTabLabel(target: PanelTarget): string {
   switch (target.kind) {
     case 'about':
-      return 'DOSSIER / ABOUT';
+      return 'FILE 01 / ABOUT';
     case 'credentials':
-      return 'DOSSIER / CREDENTIALS';
+      return 'FILE 04 / CREDENTIALS';
     case 'contact':
-      return 'DOSSIER / CONTACT';
+      return 'FILE 05 / CONTACT';
     case 'work-directory':
       return `ARCHIVE / ${(target.tab ?? 'cves').toUpperCase()}`;
     case 'cve':
       return `CASE ${target.slug.toUpperCase()}`;
-    case 'project': {
-      const p = projects.find((item) => item.slug === target.slug);
-      const num = p ? String(p.displayOrder).padStart(2, '0') : '00';
-      return `PROJECT ${num} / ${p?.zoneLabel.toUpperCase() ?? 'FIELD'}`;
-    }
-    case 'writeup': {
-      const idx = DOSSIER_SLUGS.indexOf(target.slug);
-      const num = String(idx + 1).padStart(2, '0');
-      if (target.slug.startsWith('cve-')) {
-        return `FILE ${num} / ${target.slug.toUpperCase()}`;
-      }
-      return `FILE ${num} / WRITEUP`;
-    }
+    case 'project':
+      return 'FILE 02 / PROJECT';
+    case 'writeup':
+      return 'FILE 03 / WRITEUP';
   }
 }
 
 export const WorkPanel: React.FC<WorkPanelProps> = ({
   target,
   collectedDossiers,
+  reducedMotion = false,
   onClose,
   onSelectTarget,
 }) => {
   const [copiedHash, setCopiedHash] = useState(false);
+  const [readProgress, setReadProgress] = useState(0);
   const [activeDirectoryTab, setActiveDirectoryTab] = useState<'cves' | 'projects' | 'writeups'>(
     'cves'
   );
@@ -73,6 +67,25 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
     title: string;
     src: string;
   } | null>(null);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const prevTargetRef = useRef<PanelTarget | null>(null);
+
+  useEffect(() => {
+    const wasClosed = prevTargetRef.current === null;
+    prevTargetRef.current = target;
+    if (target && wasClosed) {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+    } else if (!target && openerRef.current) {
+      const toRestore = openerRef.current;
+      openerRef.current = null;
+      if (toRestore.isConnected) {
+        window.setTimeout(() => toRestore.focus(), 0);
+      }
+    }
+  }, [target]);
 
   useEffect(() => {
     if (target?.kind === 'work-directory' && target.tab) {
@@ -80,6 +93,10 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
     }
     setCopiedHash(false);
     setExpandedCertImage(null);
+    setReadProgress(0);
+    if (scrollBodyRef.current) {
+      scrollBodyRef.current.scrollTop = 0;
+    }
   }, [target]);
 
   useEffect(() => {
@@ -158,38 +175,9 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
         className="nw-drawer nw-case-drawer relative w-full md:max-w-2xl h-full flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Case-file index header bar */}
+        {/* Case-file index header bar (tab never clipped; Prev/Next sit cleanly in sub-bar) */}
         <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="nw-hud-label text-practical border-r border-rule pr-3 truncate">
-              {fileTab}
-            </span>
-            {prevTarget && nextTarget && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => onSelectTarget(prevTarget!)}
-                  aria-label="Previous item"
-                  className="nw-btn min-h-[34px] px-2.5"
-                >
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">Previous</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectTarget(nextTarget!)}
-                  aria-label="Next item"
-                  className="nw-btn min-h-[34px] px-2.5"
-                >
-                  <span className="hidden sm:inline">Next</span>
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <span className="nw-hud-label text-muted ml-1 num hidden sm:inline">
-                  {navPositionLabel}
-                </span>
-              </div>
-            )}
-          </div>
+          <span className="nw-hud-label text-practical shrink-0">{fileTab}</span>
 
           <div className="flex items-center gap-1.5 shrink-0">
             {currentHash && (
@@ -213,18 +201,72 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               </button>
             )}
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
-              aria-label="Close panel"
+              aria-label="CLOSE FILE"
               className="nw-btn min-h-[34px] px-2.5"
             >
+              <span className="font-mono text-xs">CLOSE FILE</span>
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
+        {prevTarget && nextTarget && (
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-7 border-b border-rule bg-paper/60">
+            <button
+              type="button"
+              onClick={() => onSelectTarget(prevTarget!)}
+              aria-label={`PREVIOUS FILE: ${getFileTabLabel(prevTarget)}`}
+              className="nw-btn min-h-[32px] px-2.5"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>PREVIOUS FILE</span>
+              <span className="hidden sm:inline text-muted font-mono">
+                {getFileTabLabel(prevTarget)}
+              </span>
+            </button>
+            <span className="nw-hud-label text-muted num">{navPositionLabel}</span>
+            <button
+              type="button"
+              onClick={() => onSelectTarget(nextTarget!)}
+              aria-label={`NEXT FILE: ${getFileTabLabel(nextTarget)}`}
+              className="nw-btn min-h-[32px] px-2.5"
+            >
+              <span className="hidden sm:inline text-muted font-mono">
+                {getFileTabLabel(nextTarget)}
+              </span>
+              <span>NEXT FILE</span>
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* Writeup reading-progress line (GPU transform-only, reduced-motion safe) */}
+        {target.kind === 'writeup' && (
+          <div className="shrink-0 h-[2px] w-full bg-paper-2 overflow-hidden" aria-hidden="true">
+            <div
+              data-testid="writeup-progress"
+              className={`h-full bg-practical origin-left ${
+                reducedMotion ? '' : 'transition-transform duration-75'
+              }`}
+              style={{ transform: `scaleX(${Math.max(0.02, readProgress)})` }}
+            />
+          </div>
+        )}
+
         {/* Scrollable case-file manuscript body */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 md:px-10 md:py-8 space-y-6">
+        <div
+          ref={scrollBodyRef}
+          onScroll={(e) => {
+            if (target.kind !== 'writeup') return;
+            const el = e.currentTarget;
+            const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+            setReadProgress(Math.min(1, Math.max(0, el.scrollTop / maxScroll)));
+          }}
+          className="flex-1 overflow-y-auto px-6 py-6 md:px-10 md:py-8 space-y-6"
+        >
           {target.kind === 'work-directory' && (
             <div className="space-y-6">
               <header className="space-y-3 pb-5 border-b border-rule">
@@ -311,8 +353,15 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
-                          onClick={() => onSelectTarget({ kind: 'writeup', slug: cve.slug })}
+                          onClick={() => onSelectTarget({ kind: 'cve', slug: cve.slug })}
                           className="nw-btn nw-btn--primary"
+                        >
+                          Open case file
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectTarget({ kind: 'writeup', slug: cve.slug })}
+                          className="nw-btn"
                         >
                           Read CVE dossier
                         </button>
@@ -488,6 +537,64 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     </ol>
                   </section>
 
+                  {cve.phases && cve.phases.length > 0 && (
+                    <section className="space-y-3 border-t border-rule pt-4" aria-label="Investigation phases">
+                      <h2 className="text-base font-bold text-ink font-display">
+                        Case phases
+                      </h2>
+                      <ol className="border-l-2 border-accent pl-4 space-y-4">
+                        {cve.phases.map((ph) => (
+                          <li key={ph.step} className="space-y-1.5">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <h3 className="text-sm font-bold text-ink font-display">
+                                <span className="font-mono text-practical mr-2">{ph.step}</span>
+                                {ph.title}
+                              </h3>
+                              <span className="nw-hud-label text-muted">{ph.discipline}</span>
+                            </div>
+                            <p className="text-sm text-ink-2 leading-relaxed">{ph.summary}</p>
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {ph.deliverables.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="font-mono text-xs px-2 py-0.5 bg-paper-2 text-ink-2"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+                  )}
+
+                  {prevTarget && nextTarget && (
+                    <nav
+                      aria-label="Adjacent case files"
+                      className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-rule"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectTarget(prevTarget!)}
+                        className="nw-btn"
+                      >
+                        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                        <span>PREVIOUS FILE</span>
+                        <span className="font-mono text-xs text-muted">{getFileTabLabel(prevTarget)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectTarget(nextTarget!)}
+                        className="nw-btn"
+                      >
+                        <span className="font-mono text-xs text-muted">{getFileTabLabel(nextTarget)}</span>
+                        <span>NEXT FILE</span>
+                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </nav>
+                  )}
+
                   <div className="flex flex-wrap gap-2 pt-3 border-t border-rule">
                     <button
                       type="button"
@@ -527,7 +634,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               return (
                 <div className="space-y-6">
                   <header
-                    className={`space-y-3 pb-5 border-b border-rule pl-4 border-l-2 ${
+                    className={`space-y-3 p-4 rounded-card bg-paper-2 border-l-4 ${
                       isAccent ? 'border-l-accent' : 'border-l-practical'
                     }`}
                   >
@@ -716,6 +823,43 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                   </figure>
 
                   <MarkdownRenderer content={entry.body} />
+
+                  <footer className="pt-6 border-t border-rule space-y-4">
+                    <div className="flex items-center gap-3">
+                      <span className="h-px flex-1 bg-rule" aria-hidden="true" />
+                      <span className="nw-hud-label text-practical">END OF FILE</span>
+                      <span className="h-px flex-1 bg-rule" aria-hidden="true" />
+                    </div>
+                    {prevTarget && nextTarget && (
+                      <nav
+                        aria-label="Adjacent dossier files"
+                        className="flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onSelectTarget(prevTarget!)}
+                          className="nw-btn"
+                        >
+                          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                          <span>PREVIOUS FILE</span>
+                          <span className="font-mono text-xs text-muted">
+                            {getFileTabLabel(prevTarget)}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectTarget(nextTarget!)}
+                          className="nw-btn"
+                        >
+                          <span className="font-mono text-xs text-muted">
+                            {getFileTabLabel(nextTarget)}
+                          </span>
+                          <span>NEXT FILE</span>
+                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </nav>
+                    )}
+                  </footer>
                 </article>
               );
             })()}
