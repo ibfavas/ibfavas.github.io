@@ -385,7 +385,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         totalDossiers={DOSSIER_SLUGS.length}
         inInterior={inInterior}
         isDawn={isDawn}
-        nearbyStation={null}
         onOpenClosingCard={() => setClosingCardOpen(true)}
         onSprintHoldChange={(active) => {
           sprintHeldRef.current = active;

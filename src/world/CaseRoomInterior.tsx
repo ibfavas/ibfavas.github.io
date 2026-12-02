@@ -116,7 +116,7 @@ const SingleStationPin: React.FC<{
             e.stopPropagation();
             onSelectStation(pin);
           }}
-          className={`px-2 py-0.5 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
+          className={`px-2 py-1 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
             highlight
               ? 'bg-accent text-accent-ink border-accent font-bold'
               : 'bg-paper/95 text-ink border-rule hover:border-accent'
@@ -126,11 +126,6 @@ const SingleStationPin: React.FC<{
           <span className={highlight ? 'ml-1.5 opacity-80' : 'ml-1.5 text-practical'}>
             {pin.sublabel}
           </span>
-          {isNearby && (
-            <span className="ml-1.5 px-1 py-0.5 rounded-sm bg-paper text-accent text-[10px] font-bold">
-              OPEN
-            </span>
-          )}
         </button>
       </Html>
     </group>

@@ -1,15 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   BookOpen,
+  BookText,
   Camera,
   ChevronDown,
   Compass,
   FileText,
+  FolderKanban,
   HelpCircle,
   List,
+  LogOut,
   Menu,
   Minus,
   Plus,
+  ShieldAlert,
   User,
   Volume2,
   VolumeX,
@@ -18,7 +23,6 @@ import {
 import { profile, siteMeta } from '../data/archiveData';
 import type { PanelTarget } from '../types/nightWatch';
 import type { CameraAngle } from '../world/CameraRig';
-import type { InteriorPin } from '../world/worldLayout';
 
 interface HudBarProps {
   classicView: boolean;
@@ -30,8 +34,6 @@ interface HudBarProps {
   totalDossiers: number;
   inInterior: boolean;
   isDawn?: boolean;
-  nearbyStation?: InteriorPin | null;
-  onOpenNearbyStation?: () => void;
   onOpenClosingCard?: () => void;
   onSprintHoldChange?: (active: boolean) => void;
   cameraAngle: CameraAngle;
@@ -56,8 +58,6 @@ export const HudBar: React.FC<HudBarProps> = ({
   totalDossiers,
   inInterior,
   isDawn = false,
-  nearbyStation,
-  onOpenNearbyStation,
   onOpenClosingCard,
   onSprintHoldChange,
   cameraAngle,
@@ -143,7 +143,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                 classicView
                   ? 'border border-rule bg-paper-2 rounded-card'
                   : 'nw-hud-glass'
-              } px-2.5 py-2 md:px-3 flex items-center gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus min-w-0`}
+              } min-h-[40px] px-3 py-1.5 flex items-center gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus min-w-0`}
               aria-label="Mohammad Favas S, return to world center"
             >
               <span className="font-display font-bold text-sm md:text-base tracking-tight text-ink truncate">
@@ -189,7 +189,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                 id="phone-nav-sheet"
                 aria-label="Mobile portfolio menu"
                 className={`fixed top-[4.25rem] left-3 right-3 z-[350] ${
-                  classicView ? 'bg-paper border border-rule rounded-card' : 'nw-panel-surface'
+                  classicView ? 'bg-paper border border-rule rounded-card' : 'nw-panel-surface rounded-card'
                 } max-h-[calc(100dvh-5.5rem)] overflow-y-auto divide-y divide-rule`}
               >
                 <button
@@ -197,8 +197,8 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onClick={() => openFromMenu({ kind: 'about' })}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span className="flex items-center gap-2.5">
-                    <User className="w-4 h-4 text-practical" aria-hidden="true" />
+                  <span className="flex items-center gap-3">
+                    <User className="w-4 h-4 text-practical shrink-0" aria-hidden="true" />
                     <span>About</span>
                   </span>
                 </button>
@@ -207,7 +207,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onClick={() => openFromMenu({ kind: 'work-directory', tab: 'cves' })}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span>CVEs</span>
+                  <span className="flex items-center gap-3">
+                    <ShieldAlert className="w-4 h-4 text-amber shrink-0" aria-hidden="true" />
+                    <span>CVEs</span>
+                  </span>
                   <span className="text-practical font-mono">2</span>
                 </button>
                 <button
@@ -215,7 +218,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onClick={() => openFromMenu({ kind: 'work-directory', tab: 'projects' })}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span>Projects</span>
+                  <span className="flex items-center gap-3">
+                    <FolderKanban className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+                    <span>Projects</span>
+                  </span>
                   <span className="text-practical font-mono">6</span>
                 </button>
                 <button
@@ -223,7 +229,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onClick={() => openFromMenu({ kind: 'work-directory', tab: 'writeups' })}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span>Writeups</span>
+                  <span className="flex items-center gap-3">
+                    <BookText className="w-4 h-4 text-practical shrink-0" aria-hidden="true" />
+                    <span>Writeups</span>
+                  </span>
                   <span className="text-practical font-mono">7</span>
                 </button>
                 <button
@@ -231,7 +240,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onClick={() => openFromMenu({ kind: 'credentials' })}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span>Credentials</span>
+                  <span className="flex items-center gap-3">
+                    <Award className="w-4 h-4 text-practical shrink-0" aria-hidden="true" />
+                    <span>Credentials</span>
+                  </span>
                 </button>
                 <a
                   href={siteMeta.resumePath}
@@ -240,8 +252,8 @@ export const HudBar: React.FC<HudBarProps> = ({
                   onClick={() => setPhoneMenuOpen(false)}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-practical flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span className="flex items-center gap-2.5">
-                    <FileText className="w-4 h-4" aria-hidden="true" />
+                  <span className="flex items-center gap-3">
+                    <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Résumé (PDF)</span>
                   </span>
                 </a>
@@ -254,11 +266,11 @@ export const HudBar: React.FC<HudBarProps> = ({
                     }}
                     className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                   >
-                    <span className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-3">
                       {classicView ? (
-                        <Compass className="w-4 h-4 text-accent" aria-hidden="true" />
+                        <Compass className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                       ) : (
-                        <List className="w-4 h-4 text-accent" aria-hidden="true" />
+                        <List className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                       )}
                       <span>{classicView ? 'World view' : 'Classic view'}</span>
                     </span>
@@ -272,11 +284,11 @@ export const HudBar: React.FC<HudBarProps> = ({
                   }}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-3">
                     {soundEnabled ? (
-                      <Volume2 className="w-4 h-4 text-accent" aria-hidden="true" />
+                      <Volume2 className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                     ) : (
-                      <VolumeX className="w-4 h-4 text-muted" aria-hidden="true" />
+                      <VolumeX className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                     )}
                     <span>{soundEnabled ? 'Sound: On' : 'Sound: Muted'}</span>
                   </span>
@@ -289,8 +301,8 @@ export const HudBar: React.FC<HudBarProps> = ({
                   }}
                   className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-ink flex items-center justify-between hover:bg-paper-3/60"
                 >
-                  <span className="flex items-center gap-2.5">
-                    <HelpCircle className="w-4 h-4 text-practical" aria-hidden="true" />
+                  <span className="flex items-center gap-3">
+                    <HelpCircle className="w-4 h-4 text-practical shrink-0" aria-hidden="true" />
                     <span>Help &amp; Controls</span>
                   </span>
                 </button>
@@ -303,7 +315,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                     }}
                     className="w-full min-h-[48px] px-4 py-3 text-left nw-hud-label text-practical flex items-center justify-between hover:bg-paper-3/60"
                   >
-                    <span>Step outside</span>
+                    <span className="flex items-center gap-3">
+                      <LogOut className="w-4 h-4 text-practical shrink-0" aria-hidden="true" />
+                      <span>Step outside</span>
+                    </span>
                   </button>
                 )}
               </nav>
@@ -432,18 +447,6 @@ export const HudBar: React.FC<HudBarProps> = ({
 
       {!classicView && (
         <div className="nw-hud-bar nw-no-print fixed bottom-0 inset-x-0 z-[250] pointer-events-none nw-safe-bottom py-2.5 md:py-4">
-          {inInterior && nearbyStation && onOpenNearbyStation && (
-            <div className="mx-auto max-w-[1440px] flex justify-center mb-2">
-              <button
-                type="button"
-                onClick={onOpenNearbyStation}
-                className="pointer-events-auto nw-btn nw-btn--primary"
-              >
-                <span>{nearbyStation.label}</span>
-                <span className="font-mono text-xs ml-1.5 opacity-90">[E] OPEN</span>
-              </button>
-            </div>
-          )}
           <div className="mx-auto max-w-[1440px] flex items-end justify-between gap-2">
             <div className="pointer-events-auto flex items-center gap-1.5">
               <button

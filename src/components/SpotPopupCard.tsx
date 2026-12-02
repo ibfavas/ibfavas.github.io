@@ -160,12 +160,12 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
   const isCompanion = popup.variant === 'companion';
 
   const cardSurfaceClass = isThreshold
-    ? 'nw-panel-surface rounded-[14px] border-t-[3px] border-t-amber px-4 py-3.5 shadow-2xl pointer-events-auto'
+    ? 'nw-panel-surface rounded-[8px] border-t-[3px] border-t-amber p-4 shadow-2xl pointer-events-auto'
     : isDialogue
-    ? 'nw-panel-surface rounded-[16px] px-4 py-3.5 shadow-2xl pointer-events-auto border-amber/35'
+    ? 'nw-panel-surface rounded-[8px] p-4 shadow-2xl pointer-events-auto border-amber/35'
     : isCompanion
-    ? 'nw-panel-surface rounded-[16px] px-4 py-3.5 shadow-2xl pointer-events-auto'
-    : 'nw-panel-surface rounded-[14px] border-l-[3px] border-l-amber px-4 py-3.5 shadow-2xl pointer-events-auto';
+    ? 'nw-panel-surface rounded-[8px] p-4 shadow-2xl pointer-events-auto'
+    : 'nw-panel-surface rounded-[8px] border-l-[3px] border-l-amber p-4 shadow-2xl pointer-events-auto';
 
   return (
     <div
@@ -177,10 +177,10 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
       data-spot-variant={popup.variant}
     >
       <div className={cardSurfaceClass}>
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 pt-0.5 min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
             {isThreshold && (
-              <span className="w-6 h-6 rounded-md bg-amber/15 border border-amber/40 text-amber flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-card bg-amber/15 border border-amber/40 text-amber flex items-center justify-center shrink-0">
                 {popup.actionLabel === 'EXIT OFFICE' ? (
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
@@ -214,20 +214,20 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
             onClick={onClose}
             aria-label="Close popup"
             data-spot-popup-close
-            className="w-11 h-11 md:w-9 md:h-9 -mr-2 -mt-1.5 rounded-lg flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-2 transition-colors shrink-0"
+            className="w-11 h-11 md:w-9 md:h-9 rounded-card flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-2 transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <h3 className="text-[17px] font-bold text-ink font-display leading-snug mt-0.5">
+        <h3 className="text-[17px] font-bold text-ink font-display leading-snug mt-1.5">
           {popup.title}
         </h3>
 
         {isDialogue ? (
           <div className="mt-2 space-y-1.5">
             {popup.lines[0] && (
-              <p className="text-[13px] leading-relaxed text-ink bg-surface-2/60 border border-border rounded-lg px-3 py-2 italic">
+              <p className="text-[13px] leading-relaxed text-ink bg-surface-2/60 border border-border rounded-card px-3 py-2 italic">
                 {popup.lines[0]}
               </p>
             )}
@@ -254,7 +254,7 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
             <span>{popup.actionLabel}</span>
           </button>
           <span className="hidden md:inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
-            <kbd className="px-1.5 py-0.5 rounded bg-surface-2 border border-border text-ink-2">
+            <kbd className="px-1.5 py-0.5 rounded-card bg-surface-2 border border-border text-ink-2">
               E
             </kbd>
             <span>or click pin</span>

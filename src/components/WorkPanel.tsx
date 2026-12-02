@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   Check,
   ChevronLeft,
   ChevronRight,
+  Code2,
   Copy,
   ExternalLink,
   FileText,
+  Globe,
   Mail,
+  Shield,
   X,
 } from 'lucide-react';
 import {
@@ -62,6 +66,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
   onSelectTarget,
 }) => {
   const [copiedHash, setCopiedHash] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
   const [activeDirectoryTab, setActiveDirectoryTab] = useState<'cves' | 'projects' | 'writeups'>(
     'cves'
@@ -195,7 +200,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               <button
                 type="button"
                 onClick={handleCopyDeepLink}
-                className="nw-btn min-h-[34px] px-2.5 min-w-0"
+                className="nw-btn min-h-[36px] px-3 min-w-0"
                 title={`Copy link ${currentHash}`}
               >
                 {copiedHash ? (
@@ -218,7 +223,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               type="button"
               onClick={onClose}
               aria-label="CLOSE FILE"
-              className="nw-btn min-h-[34px] px-2.5 shrink-0"
+              className="nw-btn min-h-[36px] px-3 shrink-0"
             >
               <span className="font-mono text-xs whitespace-nowrap">CLOSE FILE</span>
               <X className="w-4 h-4" aria-hidden="true" />
@@ -232,7 +237,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               type="button"
               onClick={() => onSelectTarget(prevTarget!)}
               aria-label={`PREVIOUS FILE: ${getFileTabLabel(prevTarget)}`}
-              className="nw-btn min-h-[32px] px-2.5 shrink-0"
+              className="nw-btn min-h-[36px] px-3 shrink-0"
             >
               <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>PREVIOUS FILE</span>
@@ -245,7 +250,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               type="button"
               onClick={() => onSelectTarget(nextTarget!)}
               aria-label={`NEXT FILE: ${getFileTabLabel(nextTarget)}`}
-              className="nw-btn min-h-[32px] px-2.5 shrink-0"
+              className="nw-btn min-h-[36px] px-3 shrink-0"
             >
               <span className="hidden sm:inline text-muted font-mono truncate max-w-[110px] md:max-w-[150px]">
                 {getFileTabLabel(nextTarget)}
@@ -918,43 +923,195 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               </section>
 
               <section className="space-y-3 pt-2">
-                <h2 className="text-xl font-bold text-ink font-display">Contact &amp; links</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xl font-bold text-ink font-display">Contact &amp; links</h2>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-amber">
+                    LEDGER // DIRECT
+                  </span>
+                </div>
                 <p className="text-sm text-ink-2 nw-prose">{profile.contactIntro}</p>
-                <div className="flex flex-wrap gap-2">
-                  <a href={`mailto:${profile.contact.email}`} className="nw-btn nw-btn--primary">
-                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{profile.contact.email}</span>
-                  </a>
-                  <a
-                    href={profile.contact.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="nw-btn"
+
+                <div
+                  className="border border-rule rounded-card divide-y divide-rule bg-paper-2/40"
+                  role="list"
+                  aria-label="Contact channels and links"
+                >
+                  <div
+                    role="listitem"
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
-                    LinkedIn
-                  </a>
-                  <a
-                    href={profile.contact.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="nw-btn"
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-amber">
+                        <Mail className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                          Email
+                        </div>
+                        <div className="text-sm font-mono text-ink truncate">
+                          {profile.contact.email}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 ml-auto">
+                      <button
+                        type="button"
+                        data-copy-email
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(profile.contact.email);
+                          } catch {
+                            // Clipboard permission unavailable; still surface brief confirmation if copied via fallback
+                          }
+                          setCopiedEmail(true);
+                          window.setTimeout(() => setCopiedEmail(false), 2000);
+                        }}
+                        className="nw-btn min-h-[44px] md:min-h-[36px] px-3"
+                        aria-label="Copy email address"
+                      >
+                        {copiedEmail ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                      <a
+                        href={`mailto:${profile.contact.email}`}
+                        className="nw-btn nw-btn--primary min-h-[44px] md:min-h-[36px] px-3"
+                      >
+                        <span>Email</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div
+                    role="listitem"
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
-                    GitHub
-                  </a>
-                  <a
-                    href={profile.contact.tryhackme}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="nw-btn"
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-practical">
+                        <Globe className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                          LinkedIn
+                        </div>
+                        <div className="text-sm font-mono text-ink truncate">
+                          {profile.contact.linkedin.replace(/^https?:\/\/(www\.)?/, '')}
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href={profile.contact.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nw-btn min-h-[44px] md:min-h-[36px] px-3 shrink-0 ml-auto"
+                    >
+                      <span>Profile</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  </div>
+
+                  <div
+                    role="listitem"
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
-                    TryHackMe
-                  </a>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-accent">
+                        <Code2 className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                          GitHub
+                        </div>
+                        <div className="text-sm font-mono text-ink truncate">
+                          {profile.contact.github.replace(/^https?:\/\/(www\.)?/, '')}
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href={profile.contact.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nw-btn min-h-[44px] md:min-h-[36px] px-3 shrink-0 ml-auto"
+                    >
+                      <span>Repos</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  </div>
+
+                  <div
+                    role="listitem"
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-amber">
+                        <Shield className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                          TryHackMe
+                        </div>
+                        <div className="text-sm font-mono text-ink truncate">
+                          {profile.contact.tryhackme.replace(/^https?:\/\/(www\.)?/, '')}
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href={profile.contact.tryhackme}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nw-btn min-h-[44px] md:min-h-[36px] px-3 shrink-0 ml-auto"
+                    >
+                      <span>Labs</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  </div>
+
+                  <div
+                    role="listitem"
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-practical">
+                        <FileText className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                          Résumé PDF
+                        </div>
+                        <div className="text-sm font-mono text-ink truncate">
+                          Curriculum Vitae (PDF)
+                        </div>
+                      </div>
+                    </div>
+                    <a
+                      href={siteMeta.resumePath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nw-btn nw-btn--practical min-h-[44px] md:min-h-[36px] px-3 shrink-0 ml-auto"
+                    >
+                      <span>Open PDF</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+
+                <div className="pt-1">
                   <button
                     type="button"
                     onClick={() => onSelectTarget({ kind: 'credentials' })}
-                    className="nw-btn whitespace-nowrap"
+                    className="nw-btn min-h-[44px] md:min-h-[36px] px-3"
                   >
-                    Credentials
+                    <Award className="w-3.5 h-3.5 text-practical shrink-0" aria-hidden="true" />
+                    <span>View Credentials &amp; Timeline</span>
                   </button>
                 </div>
               </section>

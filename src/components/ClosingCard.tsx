@@ -47,7 +47,7 @@ export const ClosingCard: React.FC<ClosingCardProps> = ({
       onClick={onDismiss}
     >
       <div
-        className="nw-panel-surface border-t-2 border-t-practical max-w-lg w-full p-5 md:p-6 space-y-4 max-h-[88dvh] overflow-y-auto"
+        className="nw-panel-surface rounded-[8px] border-t-2 border-t-practical max-w-lg w-full p-5 md:p-6 space-y-4 max-h-[88dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b border-rule pb-2">
@@ -56,7 +56,7 @@ export const ClosingCard: React.FC<ClosingCardProps> = ({
             type="button"
             onClick={onDismiss}
             aria-label="CLOSE FILE"
-            className="nw-btn nw-btn--quiet px-2.5 min-h-[32px]"
+            className="nw-btn nw-btn--quiet px-2.5 min-h-[36px]"
           >
             <span className="font-mono text-xs">CLOSE FILE</span>
             <X className="w-4 h-4" aria-hidden="true" />
