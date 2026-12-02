@@ -1,0 +1,177 @@
+import React, { Suspense, useEffect, useMemo, useRef } from 'react';
+import { useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+
+export function disposeObjectTree(root: THREE.Object3D) {
+  root.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (mesh.geometry) {
+      mesh.geometry.dispose();
+    }
+    if (mesh.material) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        for (const value of Object.values(mat)) {
+          if (value && (value as THREE.Texture).isTexture) {
+            (value as THREE.Texture).dispose();
+          }
+        }
+        mat.dispose();
+      }
+    }
+  });
+}
+
+function usePreparedGLB(url: string, onReady?: () => void) {
+  const { scene } = useGLTF(url);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+
+  const cloned = useMemo(() => {
+    const copy = scene.clone(true);
+    copy.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    return copy;
+  }, [scene]);
+
+  useEffect(() => {
+    onReadyRef.current?.();
+    return () => {
+      disposeObjectTree(cloned);
+    };
+  }, [cloned]);
+
+  return cloned;
+}
+
+export const CoreTerrainAndZones: React.FC<{ onReady?: () => void }> = ({ onReady }) => {
+  const terrain = usePreparedGLB('/models/terrain.glb');
+  const home = usePreparedGLB('/models/home.glb');
+  const office = usePreparedGLB('/models/office.glb', onReady);
+
+  return (
+    <group name="core-zones">
+      <primitive object={terrain} position={[0, 0, 0]} />
+      <primitive object={office} position={[0, 0.11, 0]} />
+      <primitive object={home} position={[-11, 0.11, -3]} />
+    </group>
+  );
+};
+
+const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> = ({
+  reducedMotion,
+  onReady,
+}) => {
+  const watchtower = usePreparedGLB('/models/watchtower.glb', onReady);
+  const beaconRef = useRef<THREE.Group>(null);
+  const beaconMesh = useMemo(() => watchtower.getObjectByName('beacon_head'), [watchtower]);
+
+  useFrame((_, delta) => {
+    if (reducedMotion) return;
+    if (beaconRef.current) {
+      beaconRef.current.rotation.y += delta * 0.65;
+    }
+    if (beaconMesh) {
+      beaconMesh.rotation.y += delta * 0.65;
+    }
+  });
+
+  return (
+    <group position={[11, 1.3, -10]}>
+      <primitive object={watchtower} />
+      <group ref={beaconRef} position={[0, 5.2, 0]}>
+        <mesh position={[0, -0.3, 6.2]} rotation={[Math.PI * 0.52, 0, 0]} raycast={() => null}>
+          <coneGeometry args={[2.6, 12.5, 16, 1, true]} />
+          <meshBasicMaterial
+            color="#f5ac49"
+            transparent
+            opacity={0.075}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+            blending={THREE.AdditiveBlending}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+const WorkshopZone: React.FC<{ onReady: () => void }> = ({ onReady }) => {
+  const workshop = usePreparedGLB('/models/workshop.glb', onReady);
+  return <primitive object={workshop} position={[10.5, 0.11, 5]} />;
+};
+
+const HouseboatZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> = ({
+  reducedMotion,
+  onReady,
+}) => {
+  const houseboat = usePreparedGLB('/models/houseboat.glb', onReady);
+  const boatRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    if (reducedMotion || !boatRef.current) return;
+    const t = clock.elapsedTime;
+    boatRef.current.position.y = -0.06 + Math.sin(t * 1.1) * 0.04;
+    boatRef.current.rotation.z = Math.sin(t * 0.85) * 0.018;
+  });
+
+  return (
+    <group ref={boatRef} position={[-2, -0.06, 13.8]}>
+      <primitive object={houseboat} />
+    </group>
+  );
+};
+
+const OldTreeZone: React.FC<{ onReady: () => void }> = ({ onReady }) => {
+  const oldTree = usePreparedGLB('/models/old_tree.glb', onReady);
+  return <primitive object={oldTree} position={[-14.5, 0.28, 7.5]} />;
+};
+
+interface StreamedZonesProps {
+  tierReady: boolean;
+  reducedMotion: boolean;
+  onZoneLoaded: (zoneKey: 'watchtower' | 'workshop' | 'houseboat' | 'old-tree') => void;
+}
+
+export const StreamedZones: React.FC<StreamedZonesProps> = ({
+  tierReady,
+  reducedMotion,
+  onZoneLoaded,
+}) => {
+  if (!tierReady) return null;
+
+  return (
+    <group name="streamed-zones">
+      <Suspense fallback={null}>
+        <WatchtowerZone
+          reducedMotion={reducedMotion}
+          onReady={() => onZoneLoaded('watchtower')}
+        />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WorkshopZone onReady={() => onZoneLoaded('workshop')} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HouseboatZone
+          reducedMotion={reducedMotion}
+          onReady={() => onZoneLoaded('houseboat')}
+        />
+      </Suspense>
+      <Suspense fallback={null}>
+        <OldTreeZone onReady={() => onZoneLoaded('old-tree')} />
+      </Suspense>
+    </group>
+  );
+};
+
+// Preload core playable slice immediately
+useGLTF.preload('/models/terrain.glb');
+useGLTF.preload('/models/office.glb');
+useGLTF.preload('/models/home.glb');
+useGLTF.preload('/models/character.glb');
+useGLTF.preload('/models/props.glb');

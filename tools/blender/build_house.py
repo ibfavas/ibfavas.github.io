@@ -1,0 +1,54 @@
+"""Build Kerala Home zone (warm windows, veranda, clay-tile roof) -> home.glb."""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import nw_common as c
+
+
+def build():
+    c.reset_scene()
+
+    m_plaster = c.make_clay_material("home_plaster", "#7c8882", roughness=0.9)
+    m_laterite = c.make_clay_material("home_laterite", "#5a4035", roughness=0.92)
+    m_roof = c.make_clay_material("home_roof", "#6c372b", roughness=0.86)
+    m_wood = c.make_clay_material("home_wood", "#3b281e", roughness=0.82)
+    m_amber = c.make_clay_material("home_window_amber", "#f2a649", roughness=0.3, emission_hex="#f2a649", emission_strength=2.6)
+
+    # Plinth & steps (origin at ground centre)
+    c.add_box("plinth", (4.8, 3.8, 0.35), (0.0, 0.0, 0.175), m_laterite)
+    c.add_box("steps", (1.6, 0.7, 0.18), (0.0, -2.15, 0.09), m_laterite)
+
+    # Main cottage walls
+    c.add_box("walls", (4.2, 3.1, 2.3), (0.0, 0.1, 1.5), m_plaster)
+
+    # Veranda posts (front side -Y in Blender -> +Z in Three.js)
+    for px in (-1.9, -0.75, 0.75, 1.9):
+        c.add_cylinder(f"veranda_pillar_{px}", 0.11, 0.12, 2.25, 8, (px, -1.65, 1.47), m_wood)
+
+    # Front door & warm glowing windows
+    c.add_box("door", (0.95, 0.12, 1.75), (0.0, -1.46, 1.22), m_wood)
+    c.add_box("window_front_l", (0.75, 0.12, 0.75), (-1.25, -1.46, 1.45), m_amber)
+    c.add_box("window_front_r", (0.75, 0.12, 0.75), (1.25, -1.46, 1.45), m_amber)
+    c.add_box("window_side_e", (0.12, 0.85, 0.75), (2.11, 0.15, 1.45), m_amber)
+    c.add_box("window_side_w", (0.12, 0.85, 0.75), (-2.11, 0.15, 1.45), m_amber)
+
+    # Window frames
+    for wx, wy, sx, sy in [
+        (-1.25, -1.5, 0.85, 0.08),
+        (1.25, -1.5, 0.85, 0.08),
+    ]:
+        c.add_box(f"win_sill_{wx}", (sx, sy, 0.08), (wx, wy, 1.05), m_wood)
+
+    # Pitched Kerala clay-tile gable roof with veranda overhang
+    c.add_gable_roof("roof", width=4.4, depth=3.7, height=1.45, overhang=0.45, base_z=2.62, mat=m_roof)
+
+    # Small porch lantern
+    c.add_box("porch_lantern", (0.24, 0.24, 0.32), (0.75, -1.78, 2.25), m_amber)
+
+    c.export_glb("home.glb")
+
+
+if __name__ == "__main__":
+    build()

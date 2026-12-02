@@ -1,0 +1,983 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  FileText,
+  Mail,
+  X,
+} from 'lucide-react';
+import {
+  certifications,
+  cves,
+  DOSSIER_SLUGS,
+  profile,
+  projects,
+  siteMeta,
+  skills,
+  targetToHash,
+  timeline,
+} from '../data/archiveData';
+import { writeups, writeupsBySlug } from '../data/writeupsData';
+import type { DossierSlug, PanelTarget, ProjectSlug } from '../types/nightWatch';
+import { MarkdownRenderer } from './MarkdownRenderer';
+
+interface WorkPanelProps {
+  target: PanelTarget | null;
+  collectedDossiers: DossierSlug[];
+  onClose: () => void;
+  onSelectTarget: (target: PanelTarget) => void;
+}
+
+function getFileTabLabel(target: PanelTarget): string {
+  switch (target.kind) {
+    case 'about':
+      return 'DOSSIER / ABOUT';
+    case 'credentials':
+      return 'DOSSIER / CREDENTIALS';
+    case 'contact':
+      return 'DOSSIER / CONTACT';
+    case 'work-directory':
+      return `ARCHIVE / ${(target.tab ?? 'cves').toUpperCase()}`;
+    case 'cve':
+      return `CASE ${target.slug.toUpperCase()}`;
+    case 'project': {
+      const p = projects.find((item) => item.slug === target.slug);
+      const num = p ? String(p.displayOrder).padStart(2, '0') : '00';
+      return `PROJECT ${num} / ${p?.zoneLabel.toUpperCase() ?? 'FIELD'}`;
+    }
+    case 'writeup': {
+      const idx = DOSSIER_SLUGS.indexOf(target.slug);
+      const num = String(idx + 1).padStart(2, '0');
+      if (target.slug.startsWith('cve-')) {
+        return `FILE ${num} / ${target.slug.toUpperCase()}`;
+      }
+      return `FILE ${num} / WRITEUP`;
+    }
+  }
+}
+
+export const WorkPanel: React.FC<WorkPanelProps> = ({
+  target,
+  collectedDossiers,
+  onClose,
+  onSelectTarget,
+}) => {
+  const [copiedHash, setCopiedHash] = useState(false);
+  const [activeDirectoryTab, setActiveDirectoryTab] = useState<'cves' | 'projects' | 'writeups'>(
+    'cves'
+  );
+  const [expandedCertImage, setExpandedCertImage] = useState<{
+    title: string;
+    src: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (target?.kind === 'work-directory' && target.tab) {
+      setActiveDirectoryTab(target.tab);
+    }
+    setCopiedHash(false);
+    setExpandedCertImage(null);
+  }, [target]);
+
+  useEffect(() => {
+    if (!target) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (expandedCertImage) {
+          setExpandedCertImage(null);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [target, expandedCertImage, onClose]);
+
+  if (!target) return null;
+
+  const collectedSet = new Set(collectedDossiers);
+  const currentHash = targetToHash(target);
+  const fileTab = getFileTabLabel(target);
+
+  const handleCopyDeepLink = async () => {
+    if (!currentHash) return;
+    const url = `${window.location.origin}/${currentHash}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedHash(true);
+      window.setTimeout(() => setCopiedHash(false), 2000);
+    } catch {
+      setCopiedHash(false);
+    }
+  };
+
+  let prevTarget: PanelTarget | null = null;
+  let nextTarget: PanelTarget | null = null;
+  let navPositionLabel = '';
+
+  if (target.kind === 'writeup') {
+    const idx = DOSSIER_SLUGS.indexOf(target.slug);
+    if (idx !== -1) {
+      const prevSlug = DOSSIER_SLUGS[(idx - 1 + DOSSIER_SLUGS.length) % DOSSIER_SLUGS.length];
+      const nextSlug = DOSSIER_SLUGS[(idx + 1) % DOSSIER_SLUGS.length];
+      prevTarget = { kind: 'writeup', slug: prevSlug };
+      nextTarget = { kind: 'writeup', slug: nextSlug };
+      navPositionLabel = `${idx + 1}/${DOSSIER_SLUGS.length}`;
+    }
+  } else if (target.kind === 'cve') {
+    const idx = cves.findIndex((c) => c.slug === target.slug);
+    if (idx !== -1) {
+      prevTarget = { kind: 'cve', slug: cves[(idx - 1 + cves.length) % cves.length].slug };
+      nextTarget = { kind: 'cve', slug: cves[(idx + 1) % cves.length].slug };
+      navPositionLabel = `${idx + 1}/${cves.length}`;
+    }
+  } else if (target.kind === 'project') {
+    const idx = projects.findIndex((p) => p.slug === target.slug);
+    if (idx !== -1) {
+      const prevProj: ProjectSlug = projects[(idx - 1 + projects.length) % projects.length].slug;
+      const nextProj: ProjectSlug = projects[(idx + 1) % projects.length].slug;
+      prevTarget = { kind: 'project', slug: prevProj };
+      nextTarget = { kind: 'project', slug: nextProj };
+      navPositionLabel = `${idx + 1}/${projects.length}`;
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[360] flex justify-end bg-paper/75"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Portfolio dossier panel"
+    >
+      <div
+        className="nw-drawer nw-case-drawer relative w-full md:max-w-2xl h-full flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Case-file index header bar */}
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="nw-hud-label text-practical border-r border-rule pr-3 truncate">
+              {fileTab}
+            </span>
+            {prevTarget && nextTarget && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onSelectTarget(prevTarget!)}
+                  aria-label="Previous item"
+                  className="nw-btn min-h-[34px] px-2.5"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Previous</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectTarget(nextTarget!)}
+                  aria-label="Next item"
+                  className="nw-btn min-h-[34px] px-2.5"
+                >
+                  <span className="hidden sm:inline">Next</span>
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <span className="nw-hud-label text-muted ml-1 num hidden sm:inline">
+                  {navPositionLabel}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {currentHash && (
+              <button
+                type="button"
+                onClick={handleCopyDeepLink}
+                className="nw-btn min-h-[34px] px-2.5"
+                title={`Copy link ${currentHash}`}
+              >
+                {copiedHash ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                    <span>Link copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+                    <span className="hidden sm:inline">{currentHash}</span>
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close panel"
+              className="nw-btn min-h-[34px] px-2.5"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable case-file manuscript body */}
+        <div className="flex-1 overflow-y-auto px-6 py-6 md:px-10 md:py-8 space-y-6">
+          {target.kind === 'work-directory' && (
+            <div className="space-y-6">
+              <header className="space-y-3 pb-5 border-b border-rule">
+                <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
+                  Security Research, CVEs &amp; Engineering
+                </h1>
+                <p className="text-ink-2 nw-prose">{profile.heroIntro}</p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <a
+                    href={siteMeta.resumePath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nw-btn nw-btn--primary"
+                  >
+                    <FileText className="w-4 h-4" aria-hidden="true" />
+                    <span>Download résumé (PDF)</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTarget({ kind: 'credentials' })}
+                    className="nw-btn whitespace-nowrap"
+                  >
+                    Credentials
+                  </button>
+                </div>
+              </header>
+
+              <div
+                role="tablist"
+                aria-label="Work sections"
+                className="flex flex-wrap gap-2 border-b border-rule pb-3"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDirectoryTab === 'cves'}
+                  onClick={() => setActiveDirectoryTab('cves')}
+                  className={`nw-btn ${activeDirectoryTab === 'cves' ? 'nw-btn--primary' : ''}`}
+                >
+                  CVEs ({cves.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDirectoryTab === 'projects'}
+                  onClick={() => setActiveDirectoryTab('projects')}
+                  className={`nw-btn ${activeDirectoryTab === 'projects' ? 'nw-btn--primary' : ''}`}
+                >
+                  Projects ({projects.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeDirectoryTab === 'writeups'}
+                  onClick={() => setActiveDirectoryTab('writeups')}
+                  className={`nw-btn ${activeDirectoryTab === 'writeups' ? 'nw-btn--primary' : ''}`}
+                >
+                  Writeups ({writeups.length})
+                </button>
+              </div>
+
+              {activeDirectoryTab === 'cves' && (
+                <div className="divide-y divide-rule border-y border-rule">
+                  {cves.map((cve) => (
+                    <article key={cve.id} className="py-5 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <h2 className="text-xl font-bold text-ink font-display max-w-md">
+                          {cve.title}
+                        </h2>
+                        <span className="nw-case-stamp shrink-0">{cve.rating}</span>
+                      </div>
+                      <p className="nw-hud-label text-practical">{cve.cveId}</p>
+                      <p className="text-sm text-ink-2 leading-relaxed">{cve.summary}</p>
+                      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono border-t border-rule pt-3">
+                        <div>
+                          <dt className="text-muted">Weakness</dt>
+                          <dd className="text-ink mt-0.5">{cve.weakness}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">Affected</dt>
+                          <dd className="text-ink mt-0.5">{cve.affected}</dd>
+                        </div>
+                      </dl>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => onSelectTarget({ kind: 'writeup', slug: cve.slug })}
+                          className="nw-btn nw-btn--primary"
+                        >
+                          Read CVE dossier
+                        </button>
+                        <a
+                          href={cve.advisoryLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="nw-btn"
+                        >
+                          <span>NVD record</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                        <a
+                          href={cve.prLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="nw-btn"
+                        >
+                          <span>{cve.contribution}</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {activeDirectoryTab === 'projects' && (
+                <div className="divide-y divide-rule border-y border-rule">
+                  {projects.map((proj) => (
+                    <article key={proj.slug} className="py-5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-xl font-bold text-ink font-display">{proj.title}</h2>
+                        <span
+                          className={`nw-hud-label px-2 py-0.5 bg-paper-2 ${
+                            proj.zoneTone === 'accent' ? 'text-accent' : 'text-practical'
+                          }`}
+                        >
+                          {proj.zoneLabel}
+                        </span>
+                      </div>
+                      <p className="nw-hud-label text-muted">
+                        {proj.category} · {proj.subtitle}
+                      </p>
+                      <p className="text-sm text-ink-2 leading-relaxed">{proj.description}</p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => onSelectTarget({ kind: 'project', slug: proj.slug })}
+                          className="nw-btn nw-btn--primary"
+                        >
+                          Open project
+                        </button>
+                        {proj.writeupSlug && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectTarget({ kind: 'writeup', slug: proj.writeupSlug! })
+                            }
+                            className="nw-btn"
+                          >
+                            Read writeup
+                          </button>
+                        )}
+                        <a
+                          href={proj.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="nw-btn"
+                        >
+                          <span>GitHub</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {activeDirectoryTab === 'writeups' && (
+                <div className="divide-y divide-rule border-y border-rule">
+                  {writeups.map((w, idx) => {
+                    const found = collectedSet.has(w.slug);
+                    const fileNum = String(idx + 1).padStart(2, '0');
+                    return (
+                      <article key={w.slug} className="py-4 space-y-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h2 className="text-lg font-bold text-ink font-display">
+                            <span className="font-mono text-practical mr-2 num">{fileNum}</span>
+                            {w.title}
+                          </h2>
+                          <span className={`nw-hud-label shrink-0 ${found ? 'text-accent' : 'text-muted'}`}>
+                            {found ? 'Collected' : 'Unread'}
+                          </span>
+                        </div>
+                        <p className="nw-hud-label text-muted">
+                          {w.kind} · {w.date} ({w.readingTime})
+                        </p>
+                        <p className="text-sm text-ink-2 leading-relaxed">{w.summary}</p>
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={() => onSelectTarget({ kind: 'writeup', slug: w.slug })}
+                            className="nw-btn nw-btn--primary"
+                          >
+                            Read dossier
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {target.kind === 'cve' &&
+            (() => {
+              const cve = cves.find((c) => c.slug === target.slug);
+              if (!cve) return null;
+              return (
+                <div className="space-y-6">
+                  <header className="space-y-3 pb-5 border-b border-rule">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
+                        {cve.title}
+                      </h1>
+                      <span className="nw-case-stamp shrink-0">{cve.rating}</span>
+                    </div>
+                    <p className="nw-hud-label text-practical">{cve.cveId}</p>
+                    <p className="text-base text-ink-2 leading-relaxed nw-prose">{cve.summary}</p>
+                  </header>
+
+                  <section className="space-y-2">
+                    <h2 className="text-base font-bold text-ink font-display">
+                      Affected versions &amp; fix ledger
+                    </h2>
+                    <table className="w-full text-left text-sm border-y border-rule">
+                      <tbody className="divide-y divide-rule">
+                        <tr>
+                          <th className="py-2.5 pr-4 nw-hud-label text-muted font-normal w-36">
+                            Weakness
+                          </th>
+                          <td className="py-2.5 text-ink font-mono text-xs">{cve.weakness}</td>
+                        </tr>
+                        <tr>
+                          <th className="py-2.5 pr-4 nw-hud-label text-muted font-normal">
+                            Affected
+                          </th>
+                          <td className="py-2.5 text-ink font-mono text-xs">{cve.affected}</td>
+                        </tr>
+                        <tr>
+                          <th className="py-2.5 pr-4 nw-hud-label text-muted font-normal">
+                            Upstream status
+                          </th>
+                          <td className="py-2.5 text-ink-2">{cve.status}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </section>
+
+                  <section className="space-y-3">
+                    <h2 className="text-base font-bold text-ink font-display">
+                      Disclosure timeline
+                    </h2>
+                    <ol className="border-l-2 border-practical pl-4 space-y-3">
+                      {cve.timeline.map((item, idx) => (
+                        <li key={idx} className="space-y-0.5">
+                          <p className="nw-hud-label text-practical num">{item.date}</p>
+                          <p className="text-sm text-ink-2">{item.event}</p>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+
+                  <div className="flex flex-wrap gap-2 pt-3 border-t border-rule">
+                    <button
+                      type="button"
+                      onClick={() => onSelectTarget({ kind: 'writeup', slug: cve.slug })}
+                      className="nw-btn nw-btn--primary whitespace-nowrap"
+                    >
+                      Read full dossier
+                    </button>
+                    <a
+                      href={cve.advisoryLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nw-btn"
+                    >
+                      <span>NVD advisory</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                    <a
+                      href={cve.prLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nw-btn"
+                    >
+                      <span>{cve.contribution}</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              );
+            })()}
+
+          {target.kind === 'project' &&
+            (() => {
+              const proj = projects.find((p) => p.slug === target.slug);
+              if (!proj) return null;
+              const isAccent = proj.zoneTone === 'accent';
+              return (
+                <div className="space-y-6">
+                  <header
+                    className={`space-y-3 pb-5 border-b border-rule pl-4 border-l-2 ${
+                      isAccent ? 'border-l-accent' : 'border-l-practical'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
+                        {proj.title}
+                      </h1>
+                      <span
+                        className={`nw-case-stamp ${isAccent ? 'nw-case-stamp--accent' : ''}`}
+                      >
+                        {proj.zoneLabel}
+                      </span>
+                    </div>
+                    <p className="nw-hud-label text-muted">
+                      {proj.category} · {proj.subtitle}
+                    </p>
+                  </header>
+
+                  <figure className="border border-rule rounded-card overflow-hidden bg-paper-2">
+                    <img
+                      src={proj.image}
+                      alt={`${proj.title} preview`}
+                      className="w-full aspect-video object-cover"
+                      fetchPriority="high"
+                    />
+                  </figure>
+
+                  <p className="text-base text-ink-2 leading-relaxed nw-prose">
+                    {proj.description}
+                  </p>
+
+                  <section className="space-y-2 border-t border-rule pt-4">
+                    <h2 className="text-base font-bold text-ink font-display">Filed references</h2>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {proj.writeupSlug && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onSelectTarget({ kind: 'writeup', slug: proj.writeupSlug! })
+                          }
+                          className="nw-btn nw-btn--primary whitespace-nowrap"
+                        >
+                          Read technical writeup
+                        </button>
+                      )}
+                      <a
+                        href={proj.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="nw-btn"
+                      >
+                        <span>GitHub repository</span>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </section>
+                </div>
+              );
+            })()}
+
+          {target.kind === 'writeup' &&
+            (() => {
+              const entry = writeupsBySlug.get(target.slug);
+              if (!entry) return null;
+              const cve = cves.find((c) => c.slug === entry.slug);
+              return (
+                <article className="space-y-6 max-w-[65ch]">
+                  <header className="space-y-4 border-b-2 border-practical/60 pb-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
+                        {entry.title}
+                      </h1>
+                      <span className="nw-case-stamp nw-case-stamp--accent shrink-0">
+                        {cve ? cve.rating : 'LOGGED'}
+                      </span>
+                    </div>
+
+                    <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-y border-rule py-2.5 text-xs font-mono">
+                      <div>
+                        <dt className="text-muted">Author</dt>
+                        <dd className="text-ink mt-0.5">{profile.name}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted">Date</dt>
+                        <dd className="text-ink mt-0.5 num">{entry.date}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted">Length</dt>
+                        <dd className="text-ink mt-0.5 num">
+                          {entry.readingTime} ({entry.kind})
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <p className="text-base text-ink-2 leading-[1.7] first-letter:text-3xl first-letter:font-display first-letter:font-bold first-letter:text-practical first-letter:float-left first-letter:mr-2.5 first-letter:leading-none">
+                      {entry.summary}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {entry.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="nw-hud-label px-2 py-0.5 bg-paper-2 text-ink-2"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </header>
+
+                  {cve && (
+                    <section className="space-y-3 border-b border-rule pb-5">
+                      <h2 className="text-base font-bold text-ink font-display">
+                        Advisory &amp; disclosure record
+                      </h2>
+                      <table className="w-full text-left text-sm border-y border-rule">
+                        <tbody className="divide-y divide-rule">
+                          <tr>
+                            <th className="py-2 pr-3 nw-hud-label text-muted font-normal w-32">
+                              Identifier
+                            </th>
+                            <td className="py-2 font-mono text-xs text-practical">{cve.cveId}</td>
+                          </tr>
+                          <tr>
+                            <th className="py-2 pr-3 nw-hud-label text-muted font-normal">
+                              Weakness
+                            </th>
+                            <td className="py-2 font-mono text-xs text-ink">{cve.weakness}</td>
+                          </tr>
+                          <tr>
+                            <th className="py-2 pr-3 nw-hud-label text-muted font-normal">
+                              Affected
+                            </th>
+                            <td className="py-2 font-mono text-xs text-ink">{cve.affected}</td>
+                          </tr>
+                          <tr>
+                            <th className="py-2 pr-3 nw-hud-label text-muted font-normal">
+                              Status
+                            </th>
+                            <td className="py-2 text-ink-2">{cve.status}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                      <ol className="border-l-2 border-practical pl-4 space-y-2 pt-1">
+                        {cve.timeline.map((item, idx) => (
+                          <li key={idx}>
+                            <span className="nw-hud-label text-practical num mr-2">
+                              {item.date}
+                            </span>
+                            <span className="text-sm text-ink-2">{item.event}</span>
+                          </li>
+                        ))}
+                      </ol>
+
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <a
+                          href={cve.advisoryLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="nw-btn"
+                        >
+                          <span>NVD record</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                        <a
+                          href={cve.prLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="nw-btn"
+                        >
+                          <span>{cve.contribution}</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </section>
+                  )}
+
+                  <figure className="border border-rule rounded-card overflow-hidden bg-paper-2">
+                    <img
+                      src={entry.coverImage}
+                      alt={entry.title}
+                      className="w-full aspect-video object-cover"
+                      fetchPriority="high"
+                    />
+                  </figure>
+
+                  <MarkdownRenderer content={entry.body} />
+                </article>
+              );
+            })()}
+
+          {target.kind === 'about' && (
+            <div className="space-y-6">
+              <header className="space-y-4 border-b border-rule pb-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
+                    {profile.name}
+                  </h1>
+                  <span className="nw-case-stamp">{profile.role}</span>
+                </div>
+
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-y border-rule py-3 text-xs font-mono">
+                  <div>
+                    <dt className="text-muted">Location</dt>
+                    <dd className="text-ink mt-0.5">{profile.location}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Focus</dt>
+                    <dd className="text-practical mt-0.5">{profile.specialties}</dd>
+                  </div>
+                </dl>
+
+                <p className="text-base text-ink-2 leading-relaxed nw-prose">{profile.summary}</p>
+
+                <blockquote className="border-l-2 border-practical pl-5 py-2 my-2 text-lg md:text-xl text-ink font-display leading-snug">
+                  {profile.quote}
+                </blockquote>
+              </header>
+
+              <section className="space-y-3">
+                <h2 className="text-xl font-bold text-ink font-display">Technical skills</h2>
+                <div className="divide-y divide-rule border-y border-rule">
+                  {skills.map((group) => (
+                    <div key={group.title} className="py-3.5 space-y-2">
+                      <h3 className="nw-hud-label text-practical">{group.title}</h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.items.map((item) => (
+                          <span
+                            key={item}
+                            className="font-mono text-xs px-2 py-0.5 bg-paper-2 text-ink-2"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-3 pt-2">
+                <h2 className="text-xl font-bold text-ink font-display">Contact &amp; links</h2>
+                <p className="text-sm text-ink-2 nw-prose">{profile.contactIntro}</p>
+                <div className="flex flex-wrap gap-2">
+                  <a href={`mailto:${profile.contact.email}`} className="nw-btn nw-btn--primary">
+                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{profile.contact.email}</span>
+                  </a>
+                  <a
+                    href={profile.contact.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nw-btn"
+                  >
+                    LinkedIn
+                  </a>
+                  <a
+                    href={profile.contact.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nw-btn"
+                  >
+                    GitHub
+                  </a>
+                  <a
+                    href={profile.contact.tryhackme}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nw-btn"
+                  >
+                    TryHackMe
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTarget({ kind: 'credentials' })}
+                    className="nw-btn whitespace-nowrap"
+                  >
+                    Credentials
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {target.kind === 'credentials' && (
+            <div className="space-y-6">
+              <header className="space-y-2 border-b border-rule pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">
+                    Credentials &amp; coursework
+                  </h1>
+                  <span className="nw-case-stamp">VERIFIED RECORD</span>
+                </div>
+                <p className="text-sm text-ink-2 pt-1 nw-prose">
+                  View the supporting documents for my certifications and training, then follow my education and project-based work.
+                </p>
+              </header>
+
+              <section className="space-y-3">
+                <h2 className="text-lg font-bold text-ink font-display">
+                  Certifications &amp; coursework
+                </h2>
+                <div className="divide-y divide-rule border-y border-rule">
+                  {certifications.map((cert) => (
+                    <article
+                      key={cert.id}
+                      className="py-4 flex flex-col sm:flex-row gap-4 items-start"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedCertImage({ title: cert.title, src: cert.image })
+                        }
+                        className="shrink-0 w-full sm:w-32 aspect-[4/3] overflow-hidden focus-visible:outline-2 focus-visible:outline-focus"
+                        aria-label={`Inspect document for ${cert.title}`}
+                      >
+                        <img
+                          src={cert.thumb}
+                          alt={cert.title}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      </button>
+                      <div className="min-w-0 space-y-1 flex-1">
+                        <h3 className="text-base font-bold text-ink font-display">{cert.title}</h3>
+                        <p className="nw-hud-label text-practical">
+                          {cert.issuer} · {cert.date}
+                        </p>
+                        <p className="text-sm text-ink-2">{cert.evidence}</p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedCertImage({ title: cert.title, src: cert.image })
+                          }
+                          className="nw-btn mt-2 min-h-[32px]"
+                        >
+                          Open original
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              {expandedCertImage && (
+                <div
+                  className="border border-accent rounded-card bg-paper-2 p-4 space-y-3"
+                  role="region"
+                  aria-label={expandedCertImage.title}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="nw-hud-label text-accent">{expandedCertImage.title}</span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedCertImage(null)}
+                      className="nw-btn min-h-[32px] px-2.5"
+                    >
+                      Close preview
+                    </button>
+                  </div>
+                  <img
+                    src={expandedCertImage.src}
+                    alt={expandedCertImage.title}
+                    className="w-full rounded-card border border-rule"
+                  />
+                </div>
+              )}
+
+              <section className="space-y-3 pt-2">
+                <h2 className="text-lg font-bold text-ink font-display">Timeline</h2>
+                <ol className="border-l-2 border-practical pl-4 space-y-4">
+                  {timeline.map((item) => (
+                    <li
+                      key={`${item.period}-${item.title}`}
+                      className="space-y-1"
+                    >
+                      <h3 className="text-base font-bold text-ink font-display">{item.title}</h3>
+                      <p className="nw-hud-label text-practical">
+                        {item.period} · {item.role}
+                      </p>
+                      <p className="text-sm text-ink-2 leading-relaxed">{item.description}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+          )}
+
+          {target.kind === 'contact' && (
+            <div className="space-y-6">
+              <header className="space-y-2 border-b border-rule pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h1 className="text-2xl md:text-3xl font-bold text-ink font-display">Contact</h1>
+                  <span className="nw-case-stamp">{profile.location}</span>
+                </div>
+                <p className="text-base text-ink-2 leading-relaxed pt-1 nw-prose">
+                  {profile.contactIntro}
+                </p>
+              </header>
+
+              <div className="space-y-3">
+                <a
+                  href={`mailto:${profile.contact.email}`}
+                  className="nw-btn nw-btn--primary w-full justify-between"
+                >
+                  <span>Email: {profile.contact.email}</span>
+                  <Mail className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href={profile.contact.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nw-btn w-full justify-between"
+                >
+                  <span>LinkedIn</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href={profile.contact.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nw-btn w-full justify-between"
+                >
+                  <span>GitHub</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href={profile.contact.tryhackme}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nw-btn w-full justify-between"
+                >
+                  <span>TryHackMe</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href={siteMeta.resumePath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nw-btn nw-btn--practical w-full justify-between"
+                >
+                  <span>Download résumé (PDF)</span>
+                  <FileText className="w-4 h-4" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
