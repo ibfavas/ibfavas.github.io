@@ -93,7 +93,9 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [inayaNodeId, setInayaNodeId] = useState<string | null>(null);
   const [dossierModalOpen, setDossierModalOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [dawnWashActive, setDawnWashActive] = useState(false);
   const sprintHeldRef = useRef(false);
+  const washTimerRef = useRef<number | null>(null);
 
   const inayaNode = useMemo(
     () =>
@@ -360,6 +362,20 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   const nextSeq = () => Date.now() + Math.random();
 
+  const handleToggleClassicView = useCallback(() => {
+    setClassicView((prev) => !prev);
+    if (!reducedMotion) {
+      if (washTimerRef.current !== null) {
+        window.clearTimeout(washTimerRef.current);
+      }
+      setDawnWashActive(true);
+      washTimerRef.current = window.setTimeout(() => {
+        setDawnWashActive(false);
+        washTimerRef.current = null;
+      }, 360);
+    }
+  }, [reducedMotion]);
+
   return (
     <div
       className={
@@ -378,7 +394,8 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       <HudBar
         classicView={classicView}
         webglSupported={webglSupported}
-        onToggleClassicView={() => setClassicView((prev) => !prev)}
+        reducedMotion={reducedMotion}
+        onToggleClassicView={handleToggleClassicView}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         collectedCount={collectedDossiers.length}
@@ -411,19 +428,22 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         }}
       />
 
-      {!classicView && (
+      {webglSupported && (
         <Suspense
           fallback={
-            <div className="h-[100dvh] w-full bg-paper flex items-center justify-center">
-              <p className="nw-hud-label text-practical" role="status">
-                Loading Home &amp; Case Room…
-              </p>
-            </div>
+            classicView ? null : (
+              <div className="h-[100dvh] w-full bg-paper flex items-center justify-center">
+                <p className="nw-hud-label text-practical" role="status">
+                  Loading Home &amp; Case Room…
+                </p>
+              </div>
+            )
           }
         >
           <NightWatchCanvas
             reducedMotion={reducedMotion}
             inInterior={inInterior}
+            paused={classicView}
             dawnProgress={isDawn ? 1 : 0}
             collectedCount={collectedDossiers.length}
             totalDossiers={DOSSIER_SLUGS.length}
@@ -454,8 +474,16 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         visible={classicView}
         webglUnavailableNotice={!webglSupported}
         onOpenPanel={openPanel}
-        onReturnToWorld={webglSupported ? () => setClassicView(false) : undefined}
+        onReturnToWorld={webglSupported ? handleToggleClassicView : undefined}
       />
+
+      {dawnWashActive && !reducedMotion && (
+        <div
+          aria-hidden="true"
+          data-dawn-wash="true"
+          className="fixed inset-0 z-[500] pointer-events-none nw-dawn-wash"
+        />
+      )}
 
       {showWelcome && !classicView && (
         <WelcomeCard

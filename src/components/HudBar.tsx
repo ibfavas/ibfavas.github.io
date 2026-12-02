@@ -27,6 +27,7 @@ import type { CameraAngle } from '../world/CameraRig';
 interface HudBarProps {
   classicView: boolean;
   webglSupported: boolean;
+  reducedMotion?: boolean;
   onToggleClassicView: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -48,9 +49,69 @@ interface HudBarProps {
   onExitInterior: () => void;
 }
 
+const SunMoonToggleIcon: React.FC<{ isMorning: boolean; reducedMotion: boolean }> = ({
+  isMorning,
+  reducedMotion,
+}) => {
+  const maskId = 'nw-sun-moon-mask';
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={reducedMotion ? '' : 'nw-sun-moon-svg'}
+      style={{
+        transform: isMorning ? 'rotate(-18deg)' : 'rotate(0deg)',
+      }}
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect x="0" y="0" width="24" height="24" fill="white" />
+          <circle
+            cx={isMorning ? 15.5 : 26}
+            cy={isMorning ? 8.5 : 4}
+            r="6"
+            fill="black"
+          />
+        </mask>
+      </defs>
+      <circle
+        cx="12"
+        cy="12"
+        r={isMorning ? 7 : 4.5}
+        fill={isMorning ? 'currentColor' : 'none'}
+        mask={`url(#${maskId})`}
+      />
+      <g
+        style={{
+          opacity: isMorning ? 0 : 1,
+          transformOrigin: '12px 12px',
+          transform: isMorning ? 'scale(0.35)' : 'scale(1)',
+        }}
+      >
+        <line x1="12" y1="2.2" x2="12" y2="4.4" />
+        <line x1="12" y1="19.6" x2="12" y2="21.8" />
+        <line x1="4.9" y1="4.9" x2="6.5" y2="6.5" />
+        <line x1="17.5" y1="17.5" x2="19.1" y2="19.1" />
+        <line x1="2.2" y1="12" x2="4.4" y2="12" />
+        <line x1="19.6" y1="12" x2="21.8" y2="12" />
+        <line x1="4.9" y1="19.1" x2="6.5" y2="17.5" />
+        <line x1="17.5" y1="6.5" x2="19.1" y2="4.9" />
+      </g>
+    </svg>
+  );
+};
+
 export const HudBar: React.FC<HudBarProps> = ({
   classicView,
   webglSupported,
+  reducedMotion = false,
   onToggleClassicView,
   soundEnabled,
   onToggleSound,
@@ -108,12 +169,12 @@ export const HudBar: React.FC<HudBarProps> = ({
   };
 
   const zoneBadge = classicView
-    ? 'Dawn Edition'
+    ? 'Dawn'
     : inInterior
-    ? 'Case Room'
+    ? 'Room'
     : isDawn
-    ? 'Dawn Watch'
-    : 'Night Watch';
+    ? 'Dawn'
+    : 'Night';
 
   const desktopZoneBadge = classicView
     ? 'Classic view'
@@ -167,8 +228,23 @@ export const HudBar: React.FC<HudBarProps> = ({
             )}
           </div>
 
-          {/* Phone compact menu trigger (below tablet breakpoint) */}
-          <div className="pointer-events-auto md:hidden relative shrink-0" ref={phoneMenuRef}>
+          {/* Phone primary top-bar sun/moon view switch + compact menu trigger */}
+          <div className="pointer-events-auto md:hidden flex items-center gap-2 relative shrink-0" ref={phoneMenuRef}>
+            {webglSupported && (
+              <button
+                type="button"
+                data-sun-moon-toggle
+                data-view-mode={classicView ? 'morning' : 'world'}
+                onClick={onToggleClassicView}
+                aria-pressed={classicView}
+                aria-label={classicView ? 'Switch to night world' : 'Switch to morning edition'}
+                className={`nw-btn w-11 h-11 p-0 flex items-center justify-center ${
+                  classicView ? 'text-practical' : 'text-amber'
+                }`}
+              >
+                <SunMoonToggleIcon isMorning={classicView} reducedMotion={reducedMotion} />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPhoneMenuOpen((prev) => !prev)}

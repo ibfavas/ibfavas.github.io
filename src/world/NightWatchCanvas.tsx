@@ -43,6 +43,7 @@ import type { SpotPopupScreenAnchor } from '../components/SpotPopupCard';
 interface NightWatchCanvasProps {
   reducedMotion: boolean;
   inInterior: boolean;
+  paused?: boolean;
   dawnProgress?: number;
   collectedCount: number;
   totalDossiers: number;
@@ -79,7 +80,7 @@ const PerfProbe: React.FC<{
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   inInterior: boolean;
 }> = ({ characterPosRef, inInterior }) => {
-  const { gl } = useThree();
+  const { gl, camera } = useThree();
   const framesRef = useRef(0);
   const elapsedRef = useRef(0);
   const fpsRef = useRef(60);
@@ -101,6 +102,9 @@ const PerfProbe: React.FC<{
         x: number;
         y: number;
         z: number;
+        camX: number;
+        camY: number;
+        camZ: number;
         inInterior: boolean;
       };
     };
@@ -111,6 +115,9 @@ const PerfProbe: React.FC<{
       x: Number(pos.x.toFixed(3)),
       y: Number(pos.y.toFixed(3)),
       z: Number(pos.z.toFixed(3)),
+      camX: Number(camera.position.x.toFixed(3)),
+      camY: Number(camera.position.y.toFixed(3)),
+      camZ: Number(camera.position.z.toFixed(3)),
       inInterior,
     };
   });
@@ -295,6 +302,7 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
 export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   reducedMotion,
   inInterior,
+  paused = false,
   dawnProgress = 0,
   collectedCount,
   totalDossiers,
@@ -692,10 +700,14 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   return (
     <div
       data-interior={inInterior ? 'true' : 'false'}
-      data-nearby-station={nearbyStationId ?? ''}
-      className="relative h-[100dvh] w-full bg-paper overflow-hidden select-none"
+      data-paused={paused ? 'true' : 'false'}
+      aria-hidden={paused}
+      className={`fixed inset-0 h-[100dvh] w-full bg-paper overflow-hidden select-none nw-view-crossfade ${
+        paused ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible pointer-events-auto'
+      }`}
     >
       <Canvas
+        frameloop={paused ? 'never' : 'always'}
         shadows="soft"
         dpr={isMobile ? [1, 1.5] : [1, 2]}
         camera={{ position: [16.0, 14.8, 24.2], fov: 42, near: 0.5, far: 180 }}
@@ -755,7 +767,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             }}
           />
           <WorldPins
-            visible={!inInterior}
+            visible={!inInterior && !paused}
             activePinId={activePopupId ?? activePinId}
             cameraAngle={cameraAngle}
             reducedMotion={reducedMotion}
@@ -807,7 +819,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         {shouldLoadInterior && (
           <Suspense fallback={null}>
             <CaseRoomInterior
-              visible={inInterior}
+              visible={inInterior && !paused}
               reducedMotion={reducedMotion}
               activeStationId={activePopupId ?? activeStationId}
               nearbyStationId={nearbyStationId}
