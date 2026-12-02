@@ -44,8 +44,8 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   reducedMotion,
   dawnProgress = 0,
 }) => {
-  const rainCount = reducedMotion ? 0 : isMobile ? 340 : 820;
-  const splashCount = reducedMotion ? 0 : isMobile ? 12 : 24;
+  const rainCount = reducedMotion ? 0 : isMobile ? 280 : 670;
+  const splashCount = reducedMotion ? 0 : isMobile ? 10 : 20;
   const mistCount = isMobile ? 4 : 6;
   const smokeCount = 6;
   const fireflyCount = 46;
@@ -74,7 +74,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
   // Rain splash rings instanced on open ground & canal water
   const { splashGeo, splashMat, splashTransforms } = useMemo(() => {
-    const base = new THREE.RingGeometry(0.14, 0.22, 14);
+    const base = new THREE.RingGeometry(0.08, 0.135, 12);
     const count = Math.max(1, splashCount);
     const phases = new Float32Array(count);
     const transforms: Array<[number, number, number]> = [];
@@ -94,16 +94,16 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
       side: THREE.DoubleSide,
       uniforms: {
         uTime: { value: 0 },
-        uOpacity: { value: 0.5 },
+        uOpacity: { value: 0.26 },
       },
       vertexShader: /* glsl */ `
         attribute float aPhase;
         uniform float uTime;
         varying float vAlpha;
         void main() {
-          float life = fract(uTime * 1.45 + aPhase);
-          float s = 0.25 + life * 1.55;
-          vAlpha = sin(life * 3.1415926);
+          float life = fract(uTime * 1.75 + aPhase);
+          float s = 0.22 + life * 0.92;
+          vAlpha = pow(sin(life * 3.1415926), 1.45);
           vec3 scaled = position * s;
           gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(scaled, 1.0);
         }
@@ -149,30 +149,30 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
           void main() {
             float t = uReduceMotion > 0.5 ? 1.5 : uTime;
-            vec3 nightWater = vec3(0.055, 0.145, 0.18);
+            vec3 nightWater = vec3(0.042, 0.118, 0.148);
             vec3 dawnWater = vec3(0.16, 0.30, 0.36);
             vec3 base = mix(nightWater, dawnWater, uDawn);
 
-            // Fine monsoon capillary waves across canal width & length
-            float wave1 = sin(vWorld.x * 1.4 + t * 1.9) * cos(vWorld.z * 2.2 - t * 1.4);
-            float wave2 = sin(vWorld.x * 3.1 - t * 2.4 + vWorld.z * 2.8) * 0.5;
-            float surfaceGlint = smoothstep(0.55, 0.98, 0.5 + 0.35 * wave1 + 0.25 * wave2) * 0.14;
+            // Calm, subtle monsoon capillary ripples
+            float wave1 = sin(vWorld.x * 0.95 + t * 1.2) * cos(vWorld.z * 1.35 - t * 0.95);
+            float wave2 = sin(vWorld.x * 2.1 - t * 1.5 + vWorld.z * 1.9) * 0.45;
+            float surfaceGlint = smoothstep(0.68, 0.99, 0.5 + 0.22 * wave1 + 0.15 * wave2) * 0.045;
 
-            // Warm amber reflections beneath houseboat lantern (-3.2) and footbridge (6.5)
+            // Gentle amber reflections beneath houseboat lantern (-3.2) and footbridge (6.5)
             float boatDist = abs(vWorld.x + 3.2);
             float bridgeDist = abs(vWorld.x - 6.5);
-            float shimmer = 0.72 + 0.28 * sin(vWorld.z * 8.0 + t * 4.5 + wave1 * 2.0);
-            float boatGlow = exp(-boatDist * 0.44) * 0.52 * shimmer * (1.0 - uDawn * 0.75);
-            float bridgeGlow = exp(-bridgeDist * 0.36) * 0.42 * shimmer * (1.0 - uDawn * 0.75);
+            float shimmer = 0.85 + 0.15 * sin(vWorld.z * 5.0 + t * 2.8 + wave1 * 1.2);
+            float boatGlow = exp(-boatDist * 0.52) * 0.24 * shimmer * (1.0 - uDawn * 0.75);
+            float bridgeGlow = exp(-bridgeDist * 0.45) * 0.20 * shimmer * (1.0 - uDawn * 0.75);
 
-            // Cool silver moon gleam column along western reach
-            float moonBand = exp(-abs(vWorld.x + 15.5) * 0.18) * (0.20 + 0.12 * wave1) * (1.0 - uDawn * 0.8);
+            // Soft moonlight band along western reach
+            float moonBand = exp(-abs(vWorld.x + 15.5) * 0.20) * (0.075 + 0.03 * wave1) * (1.0 - uDawn * 0.8);
 
             vec3 col = base
-              + vec3(0.16, 0.28, 0.34) * (0.35 + 0.35 * wave1 + surfaceGlint)
+              + vec3(0.07, 0.13, 0.16) * (0.28 + 0.16 * wave1 + surfaceGlint)
               + vec3(0.96, 0.67, 0.29) * (boatGlow + bridgeGlow)
-              + vec3(0.62, 0.78, 0.88) * moonBand
-              + vec3(0.68, 0.84, 0.96) * uLightning * 0.35;
+              + vec3(0.55, 0.72, 0.82) * moonBand
+              + vec3(0.68, 0.84, 0.96) * uLightning * 0.25;
 
             gl_FragColor = vec4(col, 1.0);
           }
@@ -211,7 +211,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
           float edgeFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x)
                          * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
           vec3 skySheen = mix(vec3(0.28, 0.45, 0.52), vec3(0.62, 0.54, 0.40), uDawn);
-          gl_FragColor = vec4(skySheen * ripple, edgeFade * (0.14 + ripple * 0.10));
+          gl_FragColor = vec4(skySheen * ripple, edgeFade * (0.07 + ripple * 0.045));
         }
       `,
     });
@@ -528,8 +528,8 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
       dirRef.current.color.set('#9ed0e0').lerp(new THREE.Color('#ffd39b'), d);
     }
     // Slight subtle porch light warmth pulse at night for Home (-17.5, -2.5), halted under reduced-motion
-    const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.05;
-    const baseIntensities = [24 * porchFlicker, 26, 32, 24, 18];
+    const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.04;
+    const baseIntensities = [14 * porchFlicker, 15, 19, 14, 11];
     pLightsRef.current.forEach((pl, idx) => {
       if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(1.0, 0.22, d);
     });
@@ -561,7 +561,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     smokeMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
 
     splashMat.uniforms.uTime.value = t;
-    splashMat.uniforms.uOpacity.value = Math.max(0, 0.5 * (1 - d * 1.05));
+    splashMat.uniforms.uOpacity.value = Math.max(0, 0.26 * (1 - d * 1.1));
 
     if (!reducedMotion) {
       cloudRefs.current.forEach((cloud, i) => {

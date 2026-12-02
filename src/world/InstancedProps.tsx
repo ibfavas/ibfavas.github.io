@@ -208,8 +208,8 @@ export const InstancedProps: React.FC<{
 
   useFrame(({ clock }) => {
     const duskScale = Math.max(0, 1 - dawnProgress * 0.85);
-    coneMat.uniforms.uOpacity.value = 0.16 * duskScale;
-    streakMat.uniforms.uOpacity.value = 0.24 * duskScale;
+    coneMat.uniforms.uOpacity.value = 0.085 * duskScale;
+    streakMat.uniforms.uOpacity.value = 0.13 * duskScale;
     streakMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
     if (!reducedMotion) {
       streakMat.uniforms.uTime.value = clock.elapsedTime;
@@ -320,11 +320,11 @@ export const InstancedProps: React.FC<{
       />
 
       {LAMP_INSTANCES.map(([x, y, z], idx) => (
-        <sprite key={idx} position={[x, y + 1.18, z]} scale={[2.2, 2.2, 1]} raycast={() => null}>
+        <sprite key={idx} position={[x, y + 1.18, z]} scale={[1.7, 1.7, 1]} raycast={() => null}>
           <spriteMaterial
             map={glowTexture}
             transparent
-            opacity={0.78 * (1 - dawnProgress * 0.78)}
+            opacity={0.42 * (1 - dawnProgress * 0.78)}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />

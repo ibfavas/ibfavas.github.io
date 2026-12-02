@@ -127,6 +127,49 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
   const beaconRef = useRef<THREE.Group>(null);
   const beaconMesh = useMemo(() => watchtower.getObjectByName('beacon_head'), [watchtower]);
 
+  const beamMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uColor: { value: new THREE.Color('#f5ac49') },
+          uOpacity: { value: 0.11 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            vViewDir = normalize(cameraPosition - worldPos.xyz);
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          varying vec3 vWorldNormal;
+          varying vec3 vViewDir;
+          void main() {
+            float fresnel = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 2.2);
+            float farFade = smoothstep(0.02, 0.62, vUv.y);
+            float nearFade = smoothstep(1.0, 0.88, vUv.y);
+            float alpha = fresnel * farFade * nearFade * uOpacity;
+            gl_FragColor = vec4(uColor, alpha);
+          }
+        `,
+      }),
+    []
+  );
+
+  useEffect(() => () => beamMat.dispose(), [beamMat]);
+
   useFrame((_, delta) => {
     if (reducedMotion) return;
     if (beaconRef.current) {
@@ -141,16 +184,13 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
     <group position={[17.5, 1.3, -16.0]}>
       <primitive object={watchtower} />
       <group ref={beaconRef} position={[0, 5.2, 0]}>
-        <mesh position={[0, -0.3, 6.2]} rotation={[Math.PI * 0.52, 0, 0]} raycast={() => null}>
-          <coneGeometry args={[2.9, 13.5, 16, 1, true]} />
-          <meshBasicMaterial
-            color="#f5ac49"
-            transparent
-            opacity={0.095}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-            blending={THREE.AdditiveBlending}
-          />
+        <mesh
+          position={[0, -0.3, 6.2]}
+          rotation={[Math.PI * 0.52, 0, 0]}
+          material={beamMat}
+          raycast={() => null}
+        >
+          <coneGeometry args={[2.9, 13.5, 24, 1, true]} />
         </mesh>
       </group>
     </group>

@@ -873,7 +873,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 0.96,
         }}
       >
         <PerfProbe

@@ -90,7 +90,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       new THREE.MeshBasicMaterial({
         color: '#8ec5d6',
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.24,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),

@@ -51,7 +51,7 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
       new THREE.MeshBasicMaterial({
         color: '#8ec5d6',
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.20,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
