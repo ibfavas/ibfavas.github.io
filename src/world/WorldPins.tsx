@@ -165,6 +165,7 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       // Skip labels behind the camera
       if (scratchVec.current.z > 1) {
         btn.style.opacity = '0';
+        btn.style.visibility = 'hidden';
         btn.style.pointerEvents = 'none';
         continue;
       }
@@ -190,9 +191,11 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       const isSelected = Boolean(id && activePinRef.current === id);
       if (!res.visible) {
         res.btn.style.opacity = '0';
+        res.btn.style.visibility = 'hidden';
         res.btn.style.pointerEvents = 'none';
         return;
       }
+      res.btn.style.visibility = 'visible';
       res.btn.style.pointerEvents = 'auto';
       res.btn.style.transform =
         res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;

@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { X, ArrowUpRight, MessageSquare, Bike, Gamepad2 } from 'lucide-react';
+import {
+  X,
+  ArrowUpRight,
+  MessageSquare,
+  Bike,
+  Gamepad2,
+  DoorOpen,
+  LogOut,
+  Cat,
+  FileText,
+} from 'lucide-react';
 import type { SpotPopupData } from '../data/spotPopups';
 
 export interface SpotPopupScreenAnchor {
@@ -19,7 +29,7 @@ interface SpotPopupCardProps {
 }
 
 const POPUP_W = 340;
-const POPUP_H_EST = 212;
+const POPUP_H_EST = 216;
 const VIEW_MARGIN = 16;
 const SAFE_TOP = 74;
 const SAFE_BOTTOM = 84;
@@ -38,14 +48,26 @@ function computeDesktopPopupPosition(
     bottom: charY + 42,
   };
 
+  const pinBox = {
+    left: pinX - 88,
+    right: pinX + 88,
+    top: pinY - 90,
+    bottom: pinY + 28,
+  };
+
   const candidates: Array<{ x: number; y: number }> = [
-    { x: pinX + 28, y: pinY - POPUP_H_EST * 0.55 },
-    { x: pinX - POPUP_W - 28, y: pinY - POPUP_H_EST * 0.55 },
-    { x: pinX - POPUP_W * 0.5, y: pinY - POPUP_H_EST - 36 },
-    { x: pinX - POPUP_W * 0.5, y: pinY + 34 },
-    { x: charX + 86, y: charY - POPUP_H_EST * 0.6 },
-    { x: charX - POPUP_W - 86, y: charY - POPUP_H_EST * 0.6 },
+    { x: pinX + 96, y: pinY - POPUP_H_EST * 0.5 },
+    { x: pinX - POPUP_W - 96, y: pinY - POPUP_H_EST * 0.5 },
+    { x: pinX - POPUP_W * 0.5, y: pinY + 38 },
+    { x: pinX - POPUP_W * 0.5, y: pinY - POPUP_H_EST - 96 },
+    { x: charX + 92, y: charY - POPUP_H_EST * 0.6 },
+    { x: charX - POPUP_W - 92, y: charY - POPUP_H_EST * 0.6 },
   ];
+
+  const intersects = (
+    a: { left: number; right: number; top: number; bottom: number },
+    b: { left: number; right: number; top: number; bottom: number }
+  ) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
   for (const cand of candidates) {
     const left = Math.min(maxLeft, Math.max(VIEW_MARGIN, cand.x));
@@ -56,18 +78,26 @@ function computeDesktopPopupPosition(
       top,
       bottom: top + POPUP_H_EST,
     };
-    const overlapsChar =
-      rect.left < charBox.right &&
-      rect.right > charBox.left &&
-      rect.top < charBox.bottom &&
-      rect.bottom > charBox.top;
 
-    if (!overlapsChar) {
+    if (!intersects(rect, charBox) && !intersects(rect, pinBox)) {
       return { left: Math.round(left), top: Math.round(top) };
     }
   }
 
-  // Fallback away from the character horizontally if every direct anchor overlaps.
+  for (const cand of candidates) {
+    const left = Math.min(maxLeft, Math.max(VIEW_MARGIN, cand.x));
+    const top = Math.min(maxTop, Math.max(SAFE_TOP, cand.y));
+    const rect = {
+      left,
+      right: left + POPUP_W,
+      top,
+      bottom: top + POPUP_H_EST,
+    };
+    if (!intersects(rect, charBox)) {
+      return { left: Math.round(left), top: Math.round(top) };
+    }
+  }
+
   const placeRight = charX < viewportW * 0.5;
   const fallbackLeft = placeRight
     ? Math.min(maxLeft, Math.max(charBox.right + 16, VIEW_MARGIN))
@@ -78,6 +108,9 @@ function computeDesktopPopupPosition(
 
 function ActionIcon({ label }: { label: SpotPopupData['actionLabel'] }) {
   if (label === 'TALK') return <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />;
+  if (label === 'ENTER OFFICE') return <DoorOpen className="w-4 h-4 shrink-0" aria-hidden="true" />;
+  if (label === 'EXIT OFFICE') return <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />;
+  if (label === 'ASK INAYA') return <Cat className="w-4 h-4 shrink-0" aria-hidden="true" />;
   if (label === 'RIDE') return <Bike className="w-4 h-4 shrink-0" aria-hidden="true" />;
   if (label === 'PLAY') return <Gamepad2 className="w-4 h-4 shrink-0" aria-hidden="true" />;
   return <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />;
@@ -122,6 +155,18 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
     ? 'fixed z-30 pointer-events-none'
     : 'fixed bottom-[76px] md:bottom-20 left-1/2 -translate-x-1/2 z-30 w-[min(360px,calc(100vw-24px))] pointer-events-none';
 
+  const isThreshold = popup.variant === 'threshold';
+  const isDialogue = popup.variant === 'dialogue';
+  const isCompanion = popup.variant === 'companion';
+
+  const cardSurfaceClass = isThreshold
+    ? 'nw-panel-surface rounded-[14px] border-t-[3px] border-t-amber px-4 py-3.5 shadow-2xl pointer-events-auto'
+    : isDialogue
+    ? 'nw-panel-surface rounded-[16px] px-4 py-3.5 shadow-2xl pointer-events-auto border-amber/35'
+    : isCompanion
+    ? 'nw-panel-surface rounded-[16px] px-4 py-3.5 shadow-2xl pointer-events-auto'
+    : 'nw-panel-surface rounded-[14px] border-l-[3px] border-l-amber px-4 py-3.5 shadow-2xl pointer-events-auto';
+
   return (
     <div
       className={positionClass}
@@ -129,12 +174,41 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
       role="dialog"
       aria-label={popup.title}
       data-spot-popup={popup.id}
+      data-spot-variant={popup.variant}
     >
-      <div className="nw-panel-surface rounded-[14px] border-l-[3px] border-l-amber px-4 py-3.5 shadow-2xl pointer-events-auto">
+      <div className={cardSurfaceClass}>
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-amber leading-5 pt-1">
-            {popup.fileTab}
-          </span>
+          <div className="flex items-center gap-2 pt-0.5 min-w-0">
+            {isThreshold && (
+              <span className="w-6 h-6 rounded-md bg-amber/15 border border-amber/40 text-amber flex items-center justify-center shrink-0">
+                {popup.actionLabel === 'EXIT OFFICE' ? (
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <DoorOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </span>
+            )}
+            {isDialogue && (
+              <span
+                aria-hidden="true"
+                className="w-6 h-6 rounded-full bg-amber/20 border border-amber/50 text-amber font-display font-bold text-xs flex items-center justify-center shrink-0"
+              >
+                I
+              </span>
+            )}
+            {isCompanion && (
+              <span className="w-6 h-6 rounded-full bg-accent/15 border border-accent/40 text-accent flex items-center justify-center shrink-0">
+                <Cat className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            )}
+            {popup.variant === 'file' && (
+              <FileText className="w-3.5 h-3.5 text-amber shrink-0" aria-hidden="true" />
+            )}
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-amber leading-5 truncate">
+              {popup.fileTab}
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onClose}
@@ -146,15 +220,28 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
           </button>
         </div>
 
-        <h3 className="text-[17px] font-bold text-ink font-display leading-snug -mt-1">
+        <h3 className="text-[17px] font-bold text-ink font-display leading-snug mt-0.5">
           {popup.title}
         </h3>
 
-        <div className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink-2">
-          {popup.lines.slice(0, 2).map((line, i) => (
-            <p key={i}>{line}</p>
-          ))}
-        </div>
+        {isDialogue ? (
+          <div className="mt-2 space-y-1.5">
+            {popup.lines[0] && (
+              <p className="text-[13px] leading-relaxed text-ink bg-surface-2/60 border border-border rounded-lg px-3 py-2 italic">
+                {popup.lines[0]}
+              </p>
+            )}
+            {popup.lines[1] && (
+              <p className="text-xs leading-relaxed text-ink-3">{popup.lines[1]}</p>
+            )}
+          </div>
+        ) : (
+          <div className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink-2">
+            {popup.lines.slice(0, 2).map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        )}
 
         <div className="mt-3.5 flex items-center justify-between gap-2">
           <button

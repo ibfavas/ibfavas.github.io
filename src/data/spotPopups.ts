@@ -2,7 +2,22 @@ import type { DossierSlug, PanelTarget } from '../types/nightWatch';
 import { exteriorZones, memoryCards, profile, projects } from './archiveData';
 import type { InteriorPin, WorldPin } from '../world/worldLayout';
 
-export type SpotActionLabel = 'OPEN FILE' | 'TALK' | 'RIDE' | 'PLAY';
+export type SpotActionLabel =
+  | 'OPEN FILE'
+  | 'ENTER OFFICE'
+  | 'EXIT OFFICE'
+  | 'TALK'
+  | 'ASK INAYA'
+  | 'RIDE'
+  | 'PLAY';
+
+export type SpotPopupVariant =
+  | 'file'
+  | 'threshold'
+  | 'dialogue'
+  | 'companion'
+  | 'vehicle'
+  | 'game';
 
 export type SpotActionTarget =
   | { kind: 'panel'; target: PanelTarget; dossierSlug?: DossierSlug }
@@ -12,6 +27,7 @@ export type SpotActionTarget =
 
 export interface SpotPopupData {
   id: string;
+  variant: SpotPopupVariant;
   fileTab: string;
   title: string;
   lines: string[];
@@ -34,6 +50,7 @@ export function buildWorldPinPopup(
   if (id === 'home') {
     return {
       id,
+      variant: 'file',
       fileTab: '01 · HOME',
       title: memoryCards.home.title,
       lines: [profile.summary, profile.quote],
@@ -48,13 +65,14 @@ export function buildWorldPinPopup(
     const zone = zoneById.get('office');
     return {
       id,
-      fileTab: '02 · CASE ROOM',
+      variant: 'threshold',
+      fileTab: 'THRESHOLD · 02',
       title: zone?.shortRole ?? 'The Case Room',
       lines: [
-        'SOC floor cutaway with the wall map, three-monitor desk, dossier shelf, certificate, pegboard, window, and door.',
-        'Step inside to inspect both NLTK CVEs, credentials, and the full seven-dossier archive.',
+        'SOC interior with the wall map, three-monitor desk, archive shelf, credentials wall, and window.',
+        'Collectible dossiers and disclosed Python NLTK CVEs are filed inside.',
       ],
-      actionLabel: 'OPEN FILE',
+      actionLabel: 'ENTER OFFICE',
       worldPos: pin.position,
       isInterior: false,
       action: { kind: 'enter-interior' },
@@ -65,6 +83,7 @@ export function buildWorldPinPopup(
     const proj = projectBySlug.get('threat-intel-pipeline');
     return {
       id,
+      variant: 'file',
       fileTab: '03 · WATCHTOWER',
       title: proj?.title ?? 'Threat Intelligence Pipeline',
       lines: [
@@ -88,6 +107,7 @@ export function buildWorldPinPopup(
     if (proj) {
       return {
         id,
+        variant: 'file',
         fileTab: '04 · WORKSHOP',
         title: proj.title,
         lines: [
@@ -109,6 +129,7 @@ export function buildWorldPinPopup(
   if (id === 'houseboat') {
     return {
       id,
+      variant: 'file',
       fileTab: '05 · HOUSEBOAT',
       title: 'Writeups Library',
       lines: [
@@ -126,6 +147,7 @@ export function buildWorldPinPopup(
     const proj = projectBySlug.get('palm-leaf-curse');
     return {
       id,
+      variant: 'file',
       fileTab: '06 · OLD TREE',
       title: proj?.title ?? 'The Palm-Leaf Curse',
       lines: memoryCards['old-tree'].lines,
@@ -147,6 +169,7 @@ export function buildWorldPinPopup(
 
   return {
     id,
+    variant: 'file',
     fileTab: 'FIELD FILE',
     title: pin.label,
     lines: [pin.sublabel || 'Inspect this archive entry from the Night Watch ledger.'],
@@ -161,6 +184,7 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
   if (pin.id === 'station-desk') {
     return {
       id: pin.id,
+      variant: 'file',
       fileTab: 'CASE ROOM · DESK',
       title: pin.label,
       lines: [
@@ -177,6 +201,7 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
   if (pin.id === 'station-board') {
     return {
       id: pin.id,
+      variant: 'file',
       fileTab: 'CASE ROOM · BOARD',
       title: pin.label,
       lines: [
@@ -193,6 +218,7 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
   if (pin.id === 'station-shelf') {
     return {
       id: pin.id,
+      variant: 'file',
       fileTab: 'CASE ROOM · SHELF',
       title: pin.label,
       lines: [
@@ -209,6 +235,7 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
   if (pin.id === 'station-certs') {
     return {
       id: pin.id,
+      variant: 'file',
       fileTab: 'CASE ROOM · WALL',
       title: pin.label,
       lines: [
@@ -225,6 +252,7 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
   if (pin.id === 'station-window') {
     return {
       id: pin.id,
+      variant: 'file',
       fileTab: 'CASE ROOM · WINDOW',
       title: memoryCards.window.title,
       lines: memoryCards.window.lines,
@@ -237,13 +265,14 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
 
   return {
     id: pin.id,
-    fileTab: 'CASE ROOM · DOOR',
-    title: pin.label,
+    variant: 'threshold',
+    fileTab: 'THRESHOLD · EXIT',
+    title: 'Leave the Case Room',
     lines: [
-      'Return through the Case Room threshold out into the monsoon watch.',
-      'Or use Contacts inside About to reach ibfavas in Kollam, Kerala.',
+      'Step back outside onto the rain-lit path between Home, the Workshop, and the canal.',
+      'Your logged dossiers stay recorded as you walk the rest of the watch.',
     ],
-    actionLabel: 'OPEN FILE',
+    actionLabel: 'EXIT OFFICE',
     worldPos: pin.position,
     isInterior: true,
     action: { kind: 'exit-interior' },
@@ -255,17 +284,21 @@ export function buildInayaPopup(
   collectedCount: number,
   totalDossiers: number
 ): SpotPopupData {
-  const statusLine =
+  const quote =
     collectedCount >= totalDossiers
-      ? 'All seven dossiers are logged under the first morning light.'
-      : `${collectedCount} of ${totalDossiers} dossiers logged so far across the night watch.`;
+      ? '“All seven dossiers are logged — the monsoon is clearing over the canal.”'
+      : collectedCount > 0
+      ? `“${collectedCount} of ${totalDossiers} dossiers logged so far. Ask if you want bearings.”`
+      : '“Seven dossiers are filed across this watch. Need directions in the rain?”';
+
   return {
     id: 'inaya',
-    fileTab: 'NPC · OLD TREE',
+    variant: 'dialogue',
+    fileTab: 'LANTERN BENCH · KEEPER',
     title: 'Inaya',
     lines: [
-      'Keeper of the Night Watch ledger beside the old tree lantern.',
-      statusLine,
+      quote,
+      'She keeps the Night Watch index beside the old banyan tree.',
     ],
     actionLabel: 'TALK',
     worldPos,
@@ -281,13 +314,14 @@ export function buildCatPopup(
   if (catId === 'appu') {
     return {
       id: 'cat-appu',
-      fileTab: 'VERANDA · CAT',
+      variant: 'companion',
+      fileTab: 'VERANDA · COMPANION',
       title: 'Appu',
       lines: [
         'Ash grey coat with dark spots curled asleep on the dry veranda mat under the eave.',
-        'Open the field note to hear Inaya’s log on the two veranda cats.',
+        'Safe from the monsoon drip while keeping watch by the front steps.',
       ],
-      actionLabel: 'OPEN FILE',
+      actionLabel: 'ASK INAYA',
       worldPos,
       isInterior: false,
       action: { kind: 'inaya', entryNodeId: 'cats' },
@@ -296,13 +330,14 @@ export function buildCatPopup(
 
   return {
     id: 'cat-kingini',
-    fileTab: 'VERANDA · CAT',
+    variant: 'companion',
+    fileTab: 'VERANDA · COMPANION',
     title: 'Kingini',
     lines: [
       'White and warm brown calico sitting upright beside Appu, watching the monsoon canal.',
-      'Open the field note to hear Inaya’s log on the two veranda cats.',
+      'Her ears track every footstep along the wet laterite path.',
     ],
-    actionLabel: 'OPEN FILE',
+    actionLabel: 'ASK INAYA',
     worldPos,
     isInterior: false,
     action: { kind: 'inaya', entryNodeId: 'cats' },

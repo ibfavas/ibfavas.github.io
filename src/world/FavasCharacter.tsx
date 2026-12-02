@@ -27,6 +27,7 @@ interface FavasCharacterProps {
   onArrivePin: (pin: WorldPin) => void;
   onArriveCat: (catId: CatId) => void;
   onArriveStation: (pin: InteriorPin) => void;
+  onWalkArrival: (x: number, z: number) => void;
   onNearbyStationChange: (stationId: InteriorPin['id'] | null) => void;
   onNearOfficeDoor: () => void;
   onUserWalkStart: () => void;
@@ -50,6 +51,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   onArrivePin,
   onArriveCat,
   onArriveStation,
+  onWalkArrival,
   onNearbyStationChange,
   onNearOfficeDoor,
   onUserWalkStart,
@@ -60,6 +62,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   const yawRef = useRef(0);
   const lastNearbyStationRef = useRef<InteriorPin['id'] | null>(null);
   const nearDoorSentRef = useRef(false);
+  const stallElapsedRef = useRef(0);
   const splashMeshRef = useRef<THREE.InstancedMesh>(null);
   const lastStrideRef = useRef(-1);
   const splashCursorRef = useRef(0);
@@ -86,6 +89,8 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   onArriveCatRef.current = onArriveCat;
   const onArriveStationRef = useRef(onArriveStation);
   onArriveStationRef.current = onArriveStation;
+  const onWalkArrivalRef = useRef(onWalkArrival);
+  onWalkArrivalRef.current = onWalkArrival;
   const onNearbyStationRef = useRef(onNearbyStationChange);
   onNearbyStationRef.current = onNearbyStationChange;
   const onNearOfficeDoorRef = useRef(onNearOfficeDoor);
@@ -210,6 +215,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       pendingPinRef.current = null;
       pendingCatRef.current = null;
       pendingStationRef.current = null;
+      stallElapsedRef.current = 0;
       onUserWalkStart();
       moving = true;
     } else if (walkTargetRef.current) {
@@ -219,6 +225,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       const dist = Math.hypot(dx, dz);
       if (dist <= 0.3) {
         walkTargetRef.current = null;
+        stallElapsedRef.current = 0;
         if (inInterior && pendingStationRef.current) {
           const st = pendingStationRef.current;
           pendingStationRef.current = null;
@@ -231,6 +238,8 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;
           onArrivePinRef.current(pin);
+        } else {
+          onWalkArrivalRef.current(pos.x, pos.z);
         }
       } else {
         const step = Math.min(dist, speed * delta);
@@ -241,36 +250,74 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     }
 
     if (moving) {
-      const [clampedX, clampedZ] = inInterior
+      let [clampedX, clampedZ] = inInterior
         ? clampToInterior(pos.x + moveDx, pos.z + moveDz)
         : clampToWalkable(pos.x + moveDx, pos.z + moveDz);
-      const actualDx = clampedX - pos.x;
-      const actualDz = clampedZ - pos.z;
-      pos.x = clampedX;
-      pos.z = clampedZ;
+      let actualDx = clampedX - pos.x;
+      let actualDz = clampedZ - pos.z;
 
-      if (
-        walkTargetRef.current &&
-        Math.hypot(actualDx, actualDz) < 0.002 &&
-        Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z) < 1.6
-      ) {
-        walkTargetRef.current = null;
-        if (inInterior && pendingStationRef.current) {
-          const st = pendingStationRef.current;
-          pendingStationRef.current = null;
-          onArriveStationRef.current(st);
-        } else if (!inInterior && pendingCatRef.current) {
-          const cat = pendingCatRef.current;
-          pendingCatRef.current = null;
-          onArriveCatRef.current(cat);
-        } else if (!inInterior && pendingPinRef.current) {
-          const pin = pendingPinRef.current;
-          pendingPinRef.current = null;
-          onArrivePinRef.current(pin);
+      // Tangent slide around circular building colliders during click-to-walk
+      if (walkTargetRef.current && Math.hypot(actualDx, actualDz) < speed * delta * 0.28) {
+        const target = walkTargetRef.current;
+        const stepLen = speed * delta;
+        const dirLen = Math.max(0.001, Math.hypot(moveDx, moveDz));
+        const ux = moveDx / dirLen;
+        const uz = moveDz / dirLen;
+        const candA = inInterior
+          ? clampToInterior(pos.x - uz * stepLen, pos.z + ux * stepLen)
+          : clampToWalkable(pos.x - uz * stepLen, pos.z + ux * stepLen);
+        const candB = inInterior
+          ? clampToInterior(pos.x + uz * stepLen, pos.z - ux * stepLen)
+          : clampToWalkable(pos.x + uz * stepLen, pos.z - ux * stepLen);
+        const dA = Math.hypot(target.x - candA[0], target.z - candA[1]);
+        const dB = Math.hypot(target.x - candB[0], target.z - candB[1]);
+        const best = dA <= dB ? candA : candB;
+        if (Math.hypot(best[0] - pos.x, best[1] - pos.z) > 0.004) {
+          clampedX = best[0];
+          clampedZ = best[1];
+          actualDx = clampedX - pos.x;
+          actualDz = clampedZ - pos.z;
         }
       }
 
-      if (Math.hypot(moveDx, moveDz) > 0.0005) {
+      pos.x = clampedX;
+      pos.z = clampedZ;
+
+      if (walkTargetRef.current) {
+        if (Math.hypot(actualDx, actualDz) < 0.002) {
+          stallElapsedRef.current += delta;
+        } else {
+          stallElapsedRef.current = 0;
+        }
+        const remaining = Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z);
+        if (stallElapsedRef.current >= 0.35 || (Math.hypot(actualDx, actualDz) < 0.002 && remaining < 1.8)) {
+          walkTargetRef.current = null;
+          stallElapsedRef.current = 0;
+          if (inInterior && pendingStationRef.current) {
+            const st = pendingStationRef.current;
+            pendingStationRef.current = null;
+            onArriveStationRef.current(st);
+          } else if (!inInterior && pendingCatRef.current) {
+            const cat = pendingCatRef.current;
+            pendingCatRef.current = null;
+            onArriveCatRef.current(cat);
+          } else if (!inInterior && pendingPinRef.current) {
+            const pin = pendingPinRef.current;
+            pendingPinRef.current = null;
+            onArrivePinRef.current(pin);
+          } else {
+            onWalkArrivalRef.current(pos.x, pos.z);
+          }
+        }
+      }
+
+      if (Math.hypot(actualDx, actualDz) > 0.0005) {
+        const targetYaw = Math.atan2(actualDx, actualDz);
+        let diff = targetYaw - yawRef.current;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        yawRef.current += diff * Math.min(1, TURN_SPEED * delta);
+      } else if (Math.hypot(moveDx, moveDz) > 0.0005) {
         const targetYaw = Math.atan2(moveDx, moveDz);
         let diff = targetYaw - yawRef.current;
         while (diff > Math.PI) diff -= Math.PI * 2;

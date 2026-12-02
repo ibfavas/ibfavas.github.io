@@ -9,19 +9,14 @@ interface InayaEntityProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   reducedMotion: boolean;
   onSelectInaya: () => void;
-  onNearInaya?: () => void;
 }
 
 export const InayaEntity: React.FC<InayaEntityProps> = ({
   characterPosRef,
   reducedMotion,
   onSelectInaya,
-  onNearInaya,
 }) => {
   const { scene } = useGLTF('/models/inaya.glb');
-  const onNearRef = useRef(onNearInaya);
-  onNearRef.current = onNearInaya;
-  const wasNearRef = useRef(false);
 
   const cloned = useMemo(() => {
     const copy = scene.clone(true);
@@ -76,14 +71,6 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
     const dx = favas.x - INAYA_WORLD_POS[0];
     const dz = favas.z - INAYA_WORLD_POS[2];
     const dist = Math.hypot(dx, dz);
-
-    const nearNow = dist < 2.35;
-    if (nearNow && !wasNearRef.current) {
-      wasNearRef.current = true;
-      onNearRef.current?.();
-    } else if (dist > 3.2) {
-      wasNearRef.current = false;
-    }
 
     if (reducedMotion) {
       if (parts.head) parts.head.rotation.set(dist < 4.5 ? 0.05 : 0.28, 0, 0);

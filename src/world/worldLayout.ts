@@ -187,7 +187,7 @@ export const WORLD_PINS: WorldPin[] = [
     sublabel: '5 Writeups',
     position: [-3.2, 0.28, 19.0],
     labelHeightOffset: 2.95,
-    walkStop: [-3.2, 18.6],
+    walkStop: [-3.2, 17.9],
     cameraOffset: [12.5, 11, 14],
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'writeups' } },
   },
