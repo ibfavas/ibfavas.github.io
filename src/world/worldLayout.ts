@@ -459,28 +459,30 @@ export const FENCE_INSTANCES: PropTransform[] = [
   ]),
 ];
 
+// Paddy field centers & dimensions [cx, cz, w, d] matching build_terrain.py
+export const PADDY_RECTS: Array<[number, number, number, number]> = [
+  [-21.5, -18.5, 9.5, 7.5],
+  [-7.5, -19.0, 10.0, 7.0],
+  [5.5, -20.0, 8.5, 6.5],
+  [26.5, -6.0, 7.5, 8.5],
+  [-27.5, 1.5, 7.0, 7.0],
+  [-12.5, 13.2, 8.5, 5.0],
+  [11.5, 13.2, 7.0, 5.0],
+  [-14.0, 33.5, 12.0, 6.0],
+];
+
 // Paddy grass tufts seeded deterministically inside the 8 enlarged paddy squares
 function makeGrassInstances(): PropTransform[] {
-  const paddies: Array<[number, number, number, number]> = [
-    [-21.5, -18.5, 8.2, 6.2],
-    [-7.5, -19.0, 8.6, 5.8],
-    [5.5, -20.0, 7.2, 5.2],
-    [26.5, -6.0, 6.2, 7.2],
-    [-27.5, 1.5, 5.8, 5.8],
-    [-12.5, 13.2, 7.2, 3.8],
-    [11.5, 13.2, 5.8, 3.8],
-    [-14.0, 33.5, 10.6, 4.8],
-  ];
   const out: PropTransform[] = [];
   let seed = 1337;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  for (const [cx, cz, w, d] of paddies) {
+  for (const [cx, cz, w, d] of PADDY_RECTS) {
     for (let i = 0; i < 20; i++) {
-      const gx = cx + (rand() - 0.5) * w;
-      const gz = cz + (rand() - 0.5) * d;
+      const gx = cx + (rand() - 0.5) * (w - 1.3);
+      const gz = cz + (rand() - 0.5) * (d - 1.2);
       const rot = rand() * Math.PI * 2;
       const sc = 0.78 + rand() * 0.55;
       out.push([gx, 0.06, gz, rot, sc]);
@@ -490,3 +492,33 @@ function makeGrassInstances(): PropTransform[] {
 }
 
 export const GRASS_INSTANCES: PropTransform[] = makeGrassInstances();
+
+// Canal-bank wetland reed tufts along both north and south edges
+function makeReedInstances(): PropTransform[] {
+  const out: PropTransform[] = [];
+  let seed = 8821;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 48; i++) {
+    const isSouth = i % 2 === 1;
+    const rx = -35.0 + ((i * 1.48) % 70.0) + (rand() - 0.5) * 0.8;
+    // Skip wooden jetty (-4.6..-1.8) and footbridge (+5.1..+7.9) openings
+    if ((rx > -4.8 && rx < -1.6) || (rx > 4.9 && rx < 8.1)) continue;
+    const rz = isSouth ? 26.85 - rand() * 0.45 : 17.35 + rand() * 0.45;
+    out.push([rx, -0.02, rz, rand() * Math.PI * 2, 0.85 + rand() * 0.45]);
+  }
+  return out;
+}
+
+export const REED_INSTANCES: PropTransform[] = makeReedInstances();
+
+// Hibiscus shrubs flanking the Kerala Home cabin and main courtyard
+export const HIBISCUS_INSTANCES: PropTransform[] = [
+  [-20.4, 0.11, -3.1, 0.4, 1.0],
+  [-14.5, 0.11, -3.2, 2.2, 0.94],
+  [-20.5, 0.11, -6.8, 4.1, 1.05],
+  [-14.5, 0.11, -6.6, 5.2, 0.96],
+  [-2.8, 0.11, 1.3, 1.3, 0.9],
+];

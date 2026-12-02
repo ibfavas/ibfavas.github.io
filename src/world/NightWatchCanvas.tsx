@@ -324,7 +324,12 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         shadows="percentage"
         dpr={isMobile ? [1, 1.5] : [1, 2]}
         camera={{ position: [16.0, 14.8, 24.2], fov: 42, near: 0.5, far: 180 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
+        }}
       >
         <PerfProbe />
         <Atmosphere
@@ -352,7 +357,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             reducedMotion={reducedMotion}
             onReady={() => setCoreReady(true)}
           />
-          <InstancedProps dawnProgress={dawnProgress} />
+          <InstancedProps dawnProgress={dawnProgress} reducedMotion={reducedMotion} />
           <FavasCharacter
             characterPosRef={characterPosRef}
             walkTargetRef={walkTargetRef}
@@ -426,6 +431,13 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           isUserPanningRef={isUserPanningRef}
         />
       </Canvas>
+
+      {!inInterior && dawnProgress < 0.7 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[15] nw-world-vignette"
+        />
+      )}
 
       {loadingLine && (
         <div

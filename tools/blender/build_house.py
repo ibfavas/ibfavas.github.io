@@ -48,6 +48,10 @@ def build():
     # Small porch lantern
     c.add_box("porch_lantern", (0.24, 0.24, 0.32), (0.8, -2.18, 2.25), m_amber)
 
+    # Kitchen clay chimney on rear roof slope
+    c.add_box("chimney", (0.42, 0.42, 0.95), (-1.15, 0.85, 3.65), m_laterite)
+    c.add_box("chimney_cap", (0.52, 0.52, 0.10), (-1.15, 0.85, 4.15), m_roof)
+
     c.export_glb("home.glb")
 
 

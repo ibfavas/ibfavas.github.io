@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { RAIN_SHELTER_BOXES } from './worldLayout';
+import { PADDY_RECTS, RAIN_SHELTER_BOXES } from './worldLayout';
 
 interface AtmosphereProps {
   isMobile: boolean;
@@ -45,6 +45,9 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   dawnProgress = 0,
 }) => {
   const rainCount = reducedMotion ? 0 : isMobile ? 340 : 820;
+  const splashCount = reducedMotion ? 0 : isMobile ? 12 : 24;
+  const mistCount = isMobile ? 4 : 6;
+  const smokeCount = 6;
   const fireflyCount = 46;
 
   // Rain streaks geometry (never inside roof eave / canopy shelter boxes)
@@ -68,6 +71,276 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return geo;
   }, [rainCount]);
+
+  // Rain splash rings instanced on open ground & canal water
+  const { splashGeo, splashMat, splashTransforms } = useMemo(() => {
+    const base = new THREE.RingGeometry(0.14, 0.22, 14);
+    const count = Math.max(1, splashCount);
+    const phases = new Float32Array(count);
+    const transforms: Array<[number, number, number]> = [];
+    const rng = { v: 6173 };
+    for (let i = 0; i < count; i++) {
+      const [x, z] = pickDrySafeDropXZ(rng);
+      const inCanal = z > 17.1 && z < 27.1;
+      const y = inCanal ? -0.04 : 0.095;
+      transforms.push([x, y, z]);
+      rng.v = (rng.v * 16807) % 2147483647;
+      phases[i] = (rng.v - 1) / 2147483646;
+    }
+    base.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0.5 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aPhase;
+        uniform float uTime;
+        varying float vAlpha;
+        void main() {
+          float life = fract(uTime * 1.45 + aPhase);
+          float s = 0.25 + life * 1.55;
+          vAlpha = sin(life * 3.1415926);
+          vec3 scaled = position * s;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(scaled, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uOpacity;
+        varying float vAlpha;
+        void main() {
+          gl_FragColor = vec4(0.56, 0.78, 0.85, vAlpha * uOpacity);
+        }
+      `,
+    });
+    return { splashGeo: base, splashMat: mat, splashTransforms: transforms };
+  }, [splashCount]);
+
+  // Canal ripple + reflection ShaderMaterial (replaces static canal slab color)
+  const canalWaterMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uDawn: { value: 0 },
+          uLightning: { value: 0 },
+          uReduceMotion: { value: 0 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vWorld;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorld = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vWorld;
+          uniform float uTime;
+          uniform float uDawn;
+          uniform float uLightning;
+          uniform float uReduceMotion;
+
+          void main() {
+            float t = uReduceMotion > 0.5 ? 1.5 : uTime;
+            vec3 nightWater = vec3(0.055, 0.145, 0.18);
+            vec3 dawnWater = vec3(0.16, 0.30, 0.36);
+            vec3 base = mix(nightWater, dawnWater, uDawn);
+
+            // Fine monsoon capillary waves across canal width & length
+            float wave1 = sin(vWorld.x * 1.4 + t * 1.9) * cos(vWorld.z * 2.2 - t * 1.4);
+            float wave2 = sin(vWorld.x * 3.1 - t * 2.4 + vWorld.z * 2.8) * 0.5;
+            float surfaceGlint = smoothstep(0.55, 0.98, 0.5 + 0.35 * wave1 + 0.25 * wave2) * 0.14;
+
+            // Warm amber reflections beneath houseboat lantern (-3.2) and footbridge (6.5)
+            float boatDist = abs(vWorld.x + 3.2);
+            float bridgeDist = abs(vWorld.x - 6.5);
+            float shimmer = 0.72 + 0.28 * sin(vWorld.z * 8.0 + t * 4.5 + wave1 * 2.0);
+            float boatGlow = exp(-boatDist * 0.44) * 0.52 * shimmer * (1.0 - uDawn * 0.75);
+            float bridgeGlow = exp(-bridgeDist * 0.36) * 0.42 * shimmer * (1.0 - uDawn * 0.75);
+
+            // Cool silver moon gleam column along western reach
+            float moonBand = exp(-abs(vWorld.x + 15.5) * 0.18) * (0.20 + 0.12 * wave1) * (1.0 - uDawn * 0.8);
+
+            vec3 col = base
+              + vec3(0.16, 0.28, 0.34) * (0.35 + 0.35 * wave1 + surfaceGlint)
+              + vec3(0.96, 0.67, 0.29) * (boatGlow + bridgeGlow)
+              + vec3(0.62, 0.78, 0.88) * moonBand
+              + vec3(0.68, 0.84, 0.96) * uLightning * 0.35;
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      }),
+    []
+  );
+
+  // Paddy water sheen (1 instanced draw call across all 8 paddy squares)
+  const { paddyGeo, paddyMat } = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uDawn: { value: 0 },
+        uReduceMotion: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uDawn;
+        uniform float uReduceMotion;
+        void main() {
+          float t = uReduceMotion > 0.5 ? 0.5 : uTime;
+          float ripple = 0.5 + 0.5 * sin(vUv.x * 16.0 + t * 1.4) * cos(vUv.y * 14.0 - t * 1.1);
+          float edgeFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x)
+                         * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+          vec3 skySheen = mix(vec3(0.28, 0.45, 0.52), vec3(0.62, 0.54, 0.40), uDawn);
+          gl_FragColor = vec4(skySheen * ripple, edgeFade * (0.14 + ripple * 0.10));
+        }
+      `,
+    });
+    return { paddyGeo: geo, paddyMat: mat };
+  }, []);
+
+  // Low drifting mist layers over the paddy fields
+  const { mistGeo, mistMat, mistCoords } = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(8.5, 6.2);
+    const phases = new Float32Array(mistCount);
+    const coords = PADDY_RECTS.slice(0, mistCount).map(([cx, cz], i) => {
+      phases[i] = i * 1.37;
+      return [cx, 0.42 + (i % 3) * 0.18, cz] as [number, number, number];
+    });
+    geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uDawn: { value: 0 },
+        uReduceMotion: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uReduceMotion;
+        varying vec2 vUv;
+        varying float vSeed;
+        void main() {
+          vUv = uv;
+          vSeed = aPhase;
+          float drift = uReduceMotion > 0.5 ? 0.0 : sin(uTime * 0.22 + aPhase) * 1.35;
+          vec3 pos = position + vec3(drift, 0.0, 0.0);
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(pos, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        varying float vSeed;
+        uniform float uDawn;
+        void main() {
+          float dist = length((vUv - 0.5) * 2.0);
+          float alpha = smoothstep(1.0, 0.18, dist) * (0.13 + uDawn * 0.04);
+          vec3 col = mix(vec3(0.32, 0.49, 0.55), vec3(0.84, 0.78, 0.67), uDawn);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+    return { mistGeo: geo, mistMat: mat, mistCoords: coords };
+  }, [mistCount]);
+
+  // House chimney smoke wisps (6 soft low-poly icosahedrons looping upward + leeward)
+  const { smokeGeo, smokeMat } = useMemo(() => {
+    const geo = new THREE.IcosahedronGeometry(0.24, 0);
+    const phases = new Float32Array(smokeCount);
+    for (let i = 0; i < smokeCount; i++) {
+      phases[i] = i / smokeCount;
+    }
+    geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 },
+        uDawn: { value: 0 },
+        uReduceMotion: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uReduceMotion;
+        varying float vAlpha;
+        void main() {
+          float life = uReduceMotion > 0.5 ? aPhase : fract(uTime * 0.24 + aPhase);
+          float sc = 0.45 + life * 1.4;
+          vec3 offset = vec3(-life * 1.4, life * 2.5, life * 0.35);
+          vAlpha = sin(life * 3.1415926) * 0.26;
+          vec4 wp = instanceMatrix * vec4(position * sc, 1.0);
+          wp.xyz += offset;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vAlpha;
+        uniform float uDawn;
+        void main() {
+          vec3 col = mix(vec3(0.45, 0.56, 0.60), vec3(0.82, 0.78, 0.74), uDawn);
+          gl_FragColor = vec4(col, vAlpha);
+        }
+      `,
+    });
+    return { smokeGeo: geo, smokeMat: mat };
+  }, [smokeCount]);
+
+  // Moon disc halo texture + drifting cloud wisp texture
+  const { moonTex, cloudTex } = useMemo(() => {
+    const mc = document.createElement('canvas');
+    mc.width = 128;
+    mc.height = 128;
+    const mctx = mc.getContext('2d');
+    if (mctx) {
+      const grad = mctx.createRadialGradient(64, 64, 14, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(235, 244, 250, 0.96)');
+      grad.addColorStop(0.26, 'rgba(205, 226, 238, 0.85)');
+      grad.addColorStop(0.42, 'rgba(135, 178, 198, 0.26)');
+      grad.addColorStop(1, 'rgba(135, 178, 198, 0.0)');
+      mctx.fillStyle = grad;
+      mctx.fillRect(0, 0, 128, 128);
+    }
+    const mt = new THREE.CanvasTexture(mc);
+    mt.colorSpace = THREE.SRGBColorSpace;
+
+    const cc = document.createElement('canvas');
+    cc.width = 128;
+    cc.height = 64;
+    const cctx = cc.getContext('2d');
+    if (cctx) {
+      const g2 = cctx.createRadialGradient(64, 32, 6, 64, 32, 60);
+      g2.addColorStop(0, 'rgba(24, 48, 56, 0.78)');
+      g2.addColorStop(0.55, 'rgba(24, 48, 56, 0.42)');
+      g2.addColorStop(1, 'rgba(24, 48, 56, 0.0)');
+      cctx.fillStyle = g2;
+      cctx.fillRect(0, 0, 128, 64);
+    }
+    const ct = new THREE.CanvasTexture(cc);
+    ct.colorSpace = THREE.SRGBColorSpace;
+    return { moonTex: mt, cloudTex: ct };
+  }, []);
 
   // Fireflies: half over paddy fields, half converging near Watchtower (17.5, -16.0)
   const { fireflyGeo, fireflyBase, fireflyPhases } = useMemo(() => {
@@ -110,6 +383,12 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   }, []);
 
   const waterRef = useRef<THREE.Mesh>(null);
+  const splashInstRef = useRef<THREE.InstancedMesh>(null);
+  const paddyInstRef = useRef<THREE.InstancedMesh>(null);
+  const mistInstRef = useRef<THREE.InstancedMesh>(null);
+  const smokeInstRef = useRef<THREE.InstancedMesh>(null);
+  const cloudRefs = useRef<Array<THREE.Sprite | null>>([]);
+  const moonSpriteRef = useRef<THREE.Sprite>(null);
   const rainMatRef = useRef<THREE.LineBasicMaterial>(null);
   const fireflyMatRef = useRef<THREE.PointsMaterial>(null);
   const bgColorRef = useRef<THREE.Color>(null);
@@ -118,17 +397,93 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   const dirRef = useRef<THREE.DirectionalLight>(null);
   const pLightsRef = useRef<Array<THREE.PointLight | null>>([]);
   const dawnSmoothRef = useRef(dawnProgress);
+  const nextLightningRef = useRef(18.0);
+  const lightningAgeRef = useRef(-1);
   const rngStep = useRef({ v: 7331 });
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    if (splashInstRef.current) {
+      splashTransforms.forEach(([x, y, z], i) => {
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        splashInstRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      splashInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (paddyInstRef.current) {
+      PADDY_RECTS.forEach(([cx, cz, w, d], i) => {
+        dummy.position.set(cx, 0.072, cz);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(w - 0.3, d - 0.3, 1);
+        dummy.updateMatrix();
+        paddyInstRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      paddyInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (mistInstRef.current) {
+      mistCoords.forEach(([mx, my, mz], i) => {
+        dummy.position.set(mx, my, mz);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        mistInstRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      mistInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (smokeInstRef.current) {
+      for (let i = 0; i < smokeCount; i++) {
+        // Home sits at [-17.5, 0.11, -5.0], chimney cap in Three.js offset [-1.15, 4.15, -0.85]
+        dummy.position.set(-18.65, 4.28, -5.85);
+        dummy.rotation.set(0, i * 0.7, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        smokeInstRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      smokeInstRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [splashTransforms, mistCoords, smokeCount]);
 
   useEffect(() => {
     return () => {
       rainGeo.dispose();
+      splashGeo.dispose();
+      splashMat.dispose();
+      canalWaterMat.dispose();
+      paddyGeo.dispose();
+      paddyMat.dispose();
+      mistGeo.dispose();
+      mistMat.dispose();
+      smokeGeo.dispose();
+      smokeMat.dispose();
+      moonTex.dispose();
+      cloudTex.dispose();
       fireflyGeo.dispose();
     };
-  }, [rainGeo, fireflyGeo]);
+  }, [
+    rainGeo,
+    splashGeo,
+    splashMat,
+    canalWaterMat,
+    paddyGeo,
+    paddyMat,
+    mistGeo,
+    mistMat,
+    smokeGeo,
+    smokeMat,
+    moonTex,
+    cloudTex,
+    fireflyGeo,
+  ]);
 
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.08);
+    const t = clock.elapsedTime;
     dawnSmoothRef.current = THREE.MathUtils.lerp(
       dawnSmoothRef.current,
       dawnProgress,
@@ -136,22 +491,45 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     );
     const d = dawnSmoothRef.current;
 
+    // Rare subtle distant lightning (min 32s spacing; disabled in reduced-motion or Dawn)
+    let lightning = 0;
+    if (!reducedMotion && d < 0.5) {
+      if (t >= nextLightningRef.current && lightningAgeRef.current < 0) {
+        lightningAgeRef.current = 0;
+        nextLightningRef.current = t + 34 + (Math.abs(Math.sin(t * 1.7)) * 12);
+      }
+      if (lightningAgeRef.current >= 0) {
+        lightningAgeRef.current += delta;
+        if (lightningAgeRef.current > 0.28) {
+          lightningAgeRef.current = -1;
+        } else {
+          lightning = Math.sin((lightningAgeRef.current / 0.28) * Math.PI) * 0.85;
+        }
+      }
+    } else {
+      lightningAgeRef.current = -1;
+    }
+
     if (bgColorRef.current) {
       bgColorRef.current.set('#0c1e24').lerp(new THREE.Color('#4a5c66'), d);
+      if (lightning > 0) bgColorRef.current.lerp(new THREE.Color('#4e7588'), lightning * 0.35);
     }
     if (fogRef.current) {
       fogRef.current.color.set('#0d2026').lerp(new THREE.Color('#7a6b5c'), d);
+      if (lightning > 0) fogRef.current.color.lerp(new THREE.Color('#6a95ab'), lightning * 0.32);
       fogRef.current.density = THREE.MathUtils.lerp(0.0135, 0.008, d);
     }
     if (hemiRef.current) {
-      hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.15, d);
+      hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.15, d) + lightning * 0.45;
       hemiRef.current.color.set('#6ea5b5').lerp(new THREE.Color('#ecc48c'), d);
     }
     if (dirRef.current) {
-      dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.45, d);
+      dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.45, d) + lightning * 0.55;
       dirRef.current.color.set('#9ed0e0').lerp(new THREE.Color('#ffd39b'), d);
     }
-    const baseIntensities = [24, 26, 32, 24, 18];
+    // Slight subtle porch light warmth pulse at night for Home (-17.5, -2.5), halted under reduced-motion
+    const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.05;
+    const baseIntensities = [24 * porchFlicker, 26, 32, 24, 18];
     pLightsRef.current.forEach((pl, idx) => {
       if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(1.0, 0.22, d);
     });
@@ -160,6 +538,37 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     }
     if (fireflyMatRef.current) {
       fireflyMatRef.current.opacity = Math.max(0, 0.9 * (1 - d * 1.1));
+    }
+    if (moonSpriteRef.current) {
+      moonSpriteRef.current.material.opacity = Math.max(0, 0.85 * (1 - d * 0.95));
+    }
+
+    canalWaterMat.uniforms.uTime.value = t;
+    canalWaterMat.uniforms.uDawn.value = d;
+    canalWaterMat.uniforms.uLightning.value = lightning;
+    canalWaterMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
+
+    paddyMat.uniforms.uTime.value = t;
+    paddyMat.uniforms.uDawn.value = d;
+    paddyMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
+
+    mistMat.uniforms.uTime.value = t;
+    mistMat.uniforms.uDawn.value = d;
+    mistMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
+
+    smokeMat.uniforms.uTime.value = t;
+    smokeMat.uniforms.uDawn.value = d;
+    smokeMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
+
+    splashMat.uniforms.uTime.value = t;
+    splashMat.uniforms.uOpacity.value = Math.max(0, 0.5 * (1 - d * 1.05));
+
+    if (!reducedMotion) {
+      cloudRefs.current.forEach((cloud, i) => {
+        if (!cloud) return;
+        const speed = 0.24 + i * 0.08;
+        cloud.position.x = -26 + ((t * speed + i * 9.5) % 18);
+      });
     }
 
     if (reducedMotion) return;
@@ -192,7 +601,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
     const fAttr = fireflyGeo.getAttribute('position') as THREE.BufferAttribute;
     const fArr = fAttr.array as Float32Array;
-    const t = clock.elapsedTime;
     for (let i = 0; i < fireflyCount; i++) {
       const i3 = i * 3;
       const ph = fireflyPhases[i];
@@ -203,7 +611,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     fAttr.needsUpdate = true;
 
     if (waterRef.current) {
-      waterRef.current.position.y = -0.1 + Math.sin(t * 1.2) * 0.02;
+      waterRef.current.position.y = -0.1 + Math.sin(t * 1.2) * 0.015;
     }
   });
 
@@ -271,17 +679,66 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         decay={2}
       />
 
-      {/* South canal water plane */}
+      {/* Moon disc with soft halo & drifting sky clouds above north-west horizon */}
+      <sprite ref={moonSpriteRef} position={[-22, 10.5, -38]} scale={[3.8, 3.8, 1]} raycast={() => null}>
+        <spriteMaterial map={moonTex} transparent depthWrite={false} fog={false} />
+      </sprite>
+      {[0, 1, 2].map((i) => (
+        <sprite
+          key={i}
+          ref={(el) => { cloudRefs.current[i] = el; }}
+          position={[-24 + i * 5.2, 10.3 + (i % 2) * 0.8, -36.5 + i * 0.4]}
+          scale={[6.4 + i * 1.2, 2.2, 1]}
+          raycast={() => null}
+        >
+          <spriteMaterial map={cloudTex} transparent opacity={0.72} depthWrite={false} fog={false} />
+        </sprite>
+      ))}
+
+      {/* South canal animated ripple & reflection water plane */}
       <mesh
         ref={waterRef}
         position={[0, -0.1, 22.1]}
         rotation={[-Math.PI / 2, 0, 0]}
-        receiveShadow
+        material={canalWaterMat}
         raycast={() => null}
       >
         <planeGeometry args={[84, 10.8]} />
-        <meshStandardMaterial color="#102c34" roughness={0.18} metalness={0.22} />
       </mesh>
+
+      {/* Instanced paddy surface sheen */}
+      <instancedMesh
+        ref={paddyInstRef}
+        args={[paddyGeo, paddyMat, PADDY_RECTS.length]}
+        frustumCulled={false}
+        raycast={() => null}
+      />
+
+      {/* Low mist layers hovering gently over paddy squares */}
+      <instancedMesh
+        ref={mistInstRef}
+        args={[mistGeo, mistMat, mistCount]}
+        frustumCulled={false}
+        raycast={() => null}
+      />
+
+      {/* House chimney smoke wisps */}
+      <instancedMesh
+        ref={smokeInstRef}
+        args={[smokeGeo, smokeMat, smokeCount]}
+        frustumCulled={false}
+        raycast={() => null}
+      />
+
+      {/* Rain splash rings (ground + water) */}
+      {splashCount > 0 && (
+        <instancedMesh
+          ref={splashInstRef}
+          args={[splashGeo, splashMat, splashCount]}
+          frustumCulled={false}
+          raycast={() => null}
+        />
+      )}
 
       {/* Monsoon rain (re-seeded away from Home veranda eave & Old Tree canopy shelters) */}
       {rainCount > 0 && (

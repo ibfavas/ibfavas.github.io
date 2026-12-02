@@ -63,12 +63,24 @@ export const CoreTerrainAndZones: React.FC<{
   onReady?: () => void;
 }> = ({ inInterior, reducedMotion, onReady }) => {
   const terrain = usePreparedGLB('/models/terrain.glb');
-  const home = usePreparedGLB('/models/home.glb');
+  const home = usePreparedGLB('/models/home.glb', undefined, true);
   const office = usePreparedGLB('/models/office.glb', onReady, true);
   const officeRef = useRef<THREE.Group>(null);
   const opacityRef = useRef(1);
 
-  useFrame((_, rawDelta) => {
+  const flickerMats = useMemo(() => {
+    const out: THREE.MeshStandardMaterial[] = [];
+    for (const name of ['window_front_r', 'window_side_e', 'porch_lantern']) {
+      const obj = home.getObjectByName(name) as THREE.Mesh | undefined;
+      const mat = obj?.material as THREE.MeshStandardMaterial | undefined;
+      if (mat && 'emissiveIntensity' in mat) {
+        out.push(mat);
+      }
+    }
+    return out;
+  }, [home]);
+
+  useFrame(({ clock }, rawDelta) => {
     const target = inInterior ? 0 : 1;
     const step = reducedMotion ? 1 : Math.min(1, Math.min(rawDelta, 0.1) * 5.5);
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, step);
@@ -86,6 +98,14 @@ export const CoreTerrainAndZones: React.FC<{
         }
       });
     }
+
+    // Subtle filament flicker in two cabin windows + porch lantern (halted under reduced-motion)
+    const t = clock.elapsedTime;
+    flickerMats.forEach((mat, i) => {
+      mat.emissiveIntensity = reducedMotion
+        ? 2.6
+        : 2.6 + Math.sin(t * 4.7 + i * 1.9) * Math.sin(t * 7.3 + i) * 0.24;
+    });
   });
 
   return (
@@ -110,10 +130,10 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
   useFrame((_, delta) => {
     if (reducedMotion) return;
     if (beaconRef.current) {
-      beaconRef.current.rotation.y += delta * 0.65;
+      beaconRef.current.rotation.y += delta * 0.34;
     }
     if (beaconMesh) {
-      beaconMesh.rotation.y += delta * 0.65;
+      beaconMesh.rotation.y += delta * 0.34;
     }
   });
 
@@ -122,11 +142,11 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
       <primitive object={watchtower} />
       <group ref={beaconRef} position={[0, 5.2, 0]}>
         <mesh position={[0, -0.3, 6.2]} rotation={[Math.PI * 0.52, 0, 0]} raycast={() => null}>
-          <coneGeometry args={[2.6, 12.5, 16, 1, true]} />
+          <coneGeometry args={[2.9, 13.5, 16, 1, true]} />
           <meshBasicMaterial
             color="#f5ac49"
             transparent
-            opacity={0.075}
+            opacity={0.095}
             depthWrite={false}
             side={THREE.DoubleSide}
             blending={THREE.AdditiveBlending}

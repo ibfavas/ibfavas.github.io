@@ -55,6 +55,25 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   const yawRef = useRef(0);
   const lastNearbyStationRef = useRef<InteriorPin['id'] | null>(null);
   const nearDoorSentRef = useRef(false);
+  const splashMeshRef = useRef<THREE.InstancedMesh>(null);
+  const lastStrideRef = useRef(-1);
+  const splashCursorRef = useRef(0);
+  const splashPoolRef = useRef(
+    Array.from({ length: 8 }, () => ({ x: 0, y: -10, z: 0, age: 1, active: false }))
+  );
+  const splashDummy = useMemo(() => new THREE.Object3D(), []);
+  const splashGeo = useMemo(() => new THREE.RingGeometry(0.11, 0.21, 14), []);
+  const splashMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: '#8ec5d6',
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    []
+  );
 
   const onArrivePinRef = useRef(onArrivePin);
   onArrivePinRef.current = onArrivePin;
@@ -140,9 +159,11 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   useEffect(() => {
     return () => {
       lanternGlowTex.dispose();
+      splashGeo.dispose();
+      splashMat.dispose();
       disposeObjectTree(model);
     };
-  }, [lanternGlowTex, model]);
+  }, [lanternGlowTex, splashGeo, splashMat, model]);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
@@ -286,6 +307,19 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     const t = state.clock.elapsedTime;
     if (moving) {
       walkPhaseRef.current += delta * (inInterior ? 7.8 : 9.5);
+      if (!inInterior) {
+        const stride = Math.floor(walkPhaseRef.current / Math.PI);
+        if (stride !== lastStrideRef.current) {
+          lastStrideRef.current = stride;
+          const slot = splashPoolRef.current[splashCursorRef.current];
+          splashCursorRef.current = (splashCursorRef.current + 1) % splashPoolRef.current.length;
+          slot.x = pos.x + (Math.sin(yawRef.current + Math.PI * 0.5) * (stride % 2 === 0 ? 0.12 : -0.12));
+          slot.y = groundY + 0.04;
+          slot.z = pos.z + (Math.cos(yawRef.current + Math.PI * 0.5) * (stride % 2 === 0 ? 0.12 : -0.12));
+          slot.age = 0;
+          slot.active = true;
+        }
+      }
       const swing = Math.sin(walkPhaseRef.current) * 0.52;
       if (limbs.leftLeg) limbs.leftLeg.rotation.x = swing;
       if (limbs.rightLeg) limbs.rightLeg.rotation.x = -swing;
@@ -321,11 +355,50 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         limbs.head.rotation.x = THREE.MathUtils.lerp(limbs.head.rotation.x, lookPitch, delta * 3.5);
       }
     }
+
+    // Update exterior footstep splash rings pool (1 draw call)
+    const splashInst = splashMeshRef.current;
+    if (splashInst) {
+      const pool = splashPoolRef.current;
+      for (let i = 0; i < pool.length; i++) {
+        const p = pool[i];
+        if (!p.active || inInterior) {
+          splashDummy.position.set(0, -20, 0);
+          splashDummy.scale.setScalar(0.001);
+        } else {
+          p.age += delta;
+          if (p.age >= 0.42) {
+            p.active = false;
+            splashDummy.position.set(0, -20, 0);
+            splashDummy.scale.setScalar(0.001);
+          } else {
+            const prog = p.age / 0.42;
+            const sc = (0.28 + prog * 1.15) * (1 - prog * 0.25);
+            splashDummy.position.set(p.x, p.y, p.z);
+            splashDummy.rotation.set(-Math.PI / 2, 0, 0);
+            splashDummy.scale.set(sc, sc, 1);
+          }
+        }
+        splashDummy.updateMatrix();
+        splashInst.setMatrixAt(i, splashDummy.matrix);
+      }
+      splashInst.instanceMatrix.needsUpdate = true;
+    }
   });
 
   return (
-    <group ref={groupRef} position={[0, 0.08, 5.4]}>
-      <primitive object={model} />
-    </group>
+    <>
+      <group ref={groupRef} position={[0, 0.08, 5.4]}>
+        <primitive object={model} />
+      </group>
+      {!reducedMotion && !inInterior && (
+        <instancedMesh
+          ref={splashMeshRef}
+          args={[splashGeo, splashMat, 8]}
+          frustumCulled={false}
+          raycast={() => null}
+        />
+      )}
+    </>
   );
 };

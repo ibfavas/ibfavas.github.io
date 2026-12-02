@@ -186,6 +186,10 @@
     border-top: 2px solid color-mix(in oklab, var(--color-practical) 55%, transparent);
   }
 
+  .nw-world-vignette {
+    background: radial-gradient(ellipse at 50% 50%, transparent 56%, var(--color-vignette) 100%);
+  }
+
   .nw-dawn-theme {
     --color-paper: var(--color-dawn-paper);
     --color-paper-2: var(--color-dawn-paper-2);
