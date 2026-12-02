@@ -22,6 +22,7 @@ import {
 } from '../data/archiveData';
 import { writeups, writeupsBySlug } from '../data/writeupsData';
 import type { DossierSlug, PanelTarget, ProjectSlug } from '../types/nightWatch';
+import { CaseSequenceDiagram } from './CaseSequenceDiagram';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface WorkPanelProps {
@@ -537,6 +538,8 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     </ol>
                   </section>
 
+                  <CaseSequenceDiagram slug={cve.slug} />
+
                   {cve.phases && cve.phases.length > 0 && (
                     <section className="space-y-3 border-t border-rule pt-4" aria-label="Investigation phases">
                       <h2 className="text-base font-bold text-ink font-display">
@@ -653,14 +656,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     </p>
                   </header>
 
-                  <figure className="border border-rule rounded-card overflow-hidden bg-paper-2">
-                    <img
-                      src={proj.image}
-                      alt={`${proj.title} preview`}
-                      className="w-full aspect-video object-cover"
-                      fetchPriority="high"
-                    />
-                  </figure>
+                  <CaseSequenceDiagram slug={proj.slug} />
 
                   <p className="text-base text-ink-2 leading-relaxed nw-prose">
                     {proj.description}
@@ -816,14 +812,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     </section>
                   )}
 
-                  <figure className="border border-rule rounded-card overflow-hidden bg-paper-2">
-                    <img
-                      src={entry.coverImage}
-                      alt={entry.title}
-                      className="w-full aspect-video object-cover"
-                      fetchPriority="high"
-                    />
-                  </figure>
+                  <CaseSequenceDiagram slug={entry.slug} />
 
                   <MarkdownRenderer content={entry.body} />
 

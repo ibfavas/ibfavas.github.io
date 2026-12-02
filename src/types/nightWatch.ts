@@ -79,7 +79,6 @@ export interface ProjectEntry {
   description: string;
   writeupSlug?: DossierSlug;
   link: string;
-  image: string;
   displayOrder: number;
   featured: boolean;
   zoneLabel: string;
@@ -117,7 +116,6 @@ export interface WriteupEntry {
   readingTime: string;
   tags: string[];
   summary: string;
-  coverImage: string;
   kind: 'CVE Disclosure' | 'Engineering Note';
   body: string;
 }
