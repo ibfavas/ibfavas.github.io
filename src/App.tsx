@@ -96,6 +96,11 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [dawnWashActive, setDawnWashActive] = useState(false);
   const [isRiding, setIsRiding] = useState(false);
   const [nearCycle, setNearCycle] = useState(false);
+  const [dawnProgress, setDawnProgress] = useState<number>(() =>
+    collectedDossiers.length >= DOSSIER_SLUGS.length ? 1 : 0
+  );
+  const [dawnWhisperOpen, setDawnWhisperOpen] = useState(false);
+  const dawnTimersRef = useRef<{ raf: number | null; timers: number[] }>({ raf: null, timers: [] });
   const washTimerRef = useRef<number | null>(null);
 
   const inayaNode = useMemo(
@@ -106,7 +111,21 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     [inayaNodeId, collectedDossiers.length]
   );
 
+  const inayaDawnWhisper = useMemo(
+    () => getInayaNode('intro-dawn', DOSSIER_SLUGS.length, DOSSIER_SLUGS.length).line,
+    []
+  );
+
   const isDawn = collectedDossiers.length >= DOSSIER_SLUGS.length;
+
+  const clearDawnSequence = useCallback(() => {
+    if (dawnTimersRef.current.raf !== null) {
+      window.cancelAnimationFrame(dawnTimersRef.current.raf);
+      dawnTimersRef.current.raf = null;
+    }
+    dawnTimersRef.current.timers.forEach((id) => window.clearTimeout(id));
+    dawnTimersRef.current.timers = [];
+  }, []);
 
   useEffect(() => {
     soundEngine.setEnabled(soundEnabled, false);
@@ -127,8 +146,12 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   }, [panelTarget, dossierModalOpen, helpOpen, closingCardOpen, inayaNodeId]);
 
   useEffect(() => {
-    soundEngine.setDawnLevel(isDawn ? 1 : 0);
-  }, [isDawn]);
+    soundEngine.setDawnLevel(dawnProgress);
+  }, [dawnProgress]);
+
+  useEffect(() => {
+    return () => clearDawnSequence();
+  }, [clearDawnSequence]);
 
   useEffect(() => {
     const prev = prevDossierCountRef.current;
@@ -137,21 +160,58 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     if (next > prev) {
       soundEngine.playStampThock();
       if (prev < DOSSIER_SLUGS.length && next >= DOSSIER_SLUGS.length) {
-        const timer = window.setTimeout(
+        clearDawnSequence();
+        const totalMs = reducedMotion ? 550 : 8000;
+        const startTime = performance.now();
+
+        const step = (now: number) => {
+          const p = Math.min(1, (now - startTime) / totalMs);
+          setDawnProgress(p);
+          if (p < 1) {
+            dawnTimersRef.current.raf = window.requestAnimationFrame(step);
+          } else {
+            dawnTimersRef.current.raf = null;
+          }
+        };
+        dawnTimersRef.current.raf = window.requestAnimationFrame(step);
+
+        const closeTimer = window.setTimeout(
           () => {
             setPanelTarget(null);
             setDossierModalOpen(false);
-            if (window.location.hash || location.pathname !== '/') {
+            setActivePopup(null);
+            if (window.location.hash || window.location.pathname !== '/') {
               navigate('/', { replace: true });
             }
-            setClosingCardOpen(true);
           },
-          reducedMotion ? 140 : 950
+          reducedMotion ? 120 : 420
         );
-        return () => window.clearTimeout(timer);
+        dawnTimersRef.current.timers.push(closeTimer);
+
+        if (!reducedMotion) {
+          const whisperOn = window.setTimeout(() => {
+            setDawnWhisperOpen(true);
+            soundEngine.playDawnChirp(1);
+          }, 3400);
+          const chirpTwo = window.setTimeout(() => {
+            soundEngine.playDawnChirp(2);
+          }, 5600);
+          const finishTimer = window.setTimeout(() => {
+            setDawnWhisperOpen(false);
+            setDawnProgress(1);
+            setClosingCardOpen(true);
+          }, 8000);
+          dawnTimersRef.current.timers.push(whisperOn, chirpTwo, finishTimer);
+        } else {
+          const finishTimer = window.setTimeout(() => {
+            setDawnProgress(1);
+            setClosingCardOpen(true);
+          }, 650);
+          dawnTimersRef.current.timers.push(finishTimer);
+        }
       }
     }
-  }, [collectedDossiers.length, location.pathname, navigate, reducedMotion]);
+  }, [collectedDossiers.length, clearDawnSequence, navigate, reducedMotion]);
 
   const handleToggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
@@ -167,6 +227,9 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   }, []);
 
   const handleWalkAgain = useCallback(() => {
+    clearDawnSequence();
+    setDawnWhisperOpen(false);
+    setDawnProgress(0);
     setClosingCardOpen(false);
     setPanelTarget(null);
     setActivePopup(null);
@@ -182,7 +245,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     if (window.location.hash || location.pathname !== '/') {
       navigate('/', { replace: true });
     }
-  }, [location.pathname, navigate]);
+  }, [clearDawnSequence, location.pathname, navigate]);
 
   const recordDossierIfNeeded = useCallback((target: PanelTarget | null) => {
     if (target?.kind === 'writeup') {
@@ -459,7 +522,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             reducedMotion={reducedMotion}
             inInterior={inInterior}
             paused={classicView}
-            dawnProgress={isDawn ? 1 : 0}
+            dawnProgress={dawnProgress}
             collectedCount={collectedDossiers.length}
             totalDossiers={DOSSIER_SLUGS.length}
             isRiding={isRiding}
@@ -468,7 +531,15 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             activePopupId={activePopup?.id ?? null}
             dismissedPopupId={dismissedPopupId}
             uiBlocking={Boolean(
-              panelTarget || showWelcome || inayaNodeId || dossierModalOpen || helpOpen || closingCardOpen || classicView
+              panelTarget ||
+                showWelcome ||
+                inayaNodeId ||
+                dossierModalOpen ||
+                helpOpen ||
+                closingCardOpen ||
+                classicView ||
+                dawnWhisperOpen ||
+                (dawnProgress > 0 && dawnProgress < 1)
             )}
             onTriggerCommand={issueCameraCommand}
             onCycleAngle={cycleCameraAngle}
@@ -514,13 +585,25 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         />
       )}
 
-      {activePopup && !classicView && !panelTarget && !inayaNodeId && !dossierModalOpen && !helpOpen && !closingCardOpen && (
+      {activePopup && !classicView && !panelTarget && !inayaNodeId && !dossierModalOpen && !helpOpen && !closingCardOpen && !dawnWhisperOpen && !(dawnProgress > 0 && dawnProgress < 1) && (
         <SpotPopupCard
           popup={activePopup}
           screenAnchor={popupAnchor}
           onAction={handleExecutePopupAction}
           onClose={() => handleClosePopup(activePopup.id)}
         />
+      )}
+
+      {dawnWhisperOpen && !classicView && !closingCardOpen && (
+        <aside
+          role="status"
+          aria-live="polite"
+          data-dawn-whisper="true"
+          className="fixed top-16 md:top-[4.5rem] left-1/2 -translate-x-1/2 z-[280] w-[calc(100%-2rem)] max-w-[480px] nw-panel-surface rounded-[8px] px-4 py-3 pointer-events-none"
+        >
+          <p className="nw-eyebrow text-practical mb-1">Inaya · By the Old Tree</p>
+          <p className="text-[13px] text-ink leading-snug">{inayaDawnWhisper}</p>
+        </aside>
       )}
 
       {inayaNode && !classicView && (

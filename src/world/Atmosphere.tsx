@@ -307,8 +307,8 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return { smokeGeo: geo, smokeMat: mat };
   }, [smokeCount]);
 
-  // Moon disc halo texture + drifting cloud wisp texture
-  const { moonTex, cloudTex } = useMemo(() => {
+  // Moon disc halo texture, drifting cloud wisp, eastern dawn horizon glow, and bird silhouettes
+  const { moonTex, cloudTex, eastGlowTex, birdTex } = useMemo(() => {
     const mc = document.createElement('canvas');
     mc.width = 128;
     mc.height = 128;
@@ -339,7 +339,41 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     }
     const ct = new THREE.CanvasTexture(cc);
     ct.colorSpace = THREE.SRGBColorSpace;
-    return { moonTex: mt, cloudTex: ct };
+
+    const ec = document.createElement('canvas');
+    ec.width = 256;
+    ec.height = 128;
+    const ectx = ec.getContext('2d');
+    if (ectx) {
+      const g3 = ectx.createRadialGradient(128, 86, 8, 128, 86, 122);
+      g3.addColorStop(0, 'rgba(255, 198, 124, 0.92)');
+      g3.addColorStop(0.42, 'rgba(242, 134, 88, 0.45)');
+      g3.addColorStop(1, 'rgba(242, 134, 88, 0.0)');
+      ectx.fillStyle = g3;
+      ectx.fillRect(0, 0, 256, 128);
+    }
+    const et = new THREE.CanvasTexture(ec);
+    et.colorSpace = THREE.SRGBColorSpace;
+
+    const bc = document.createElement('canvas');
+    bc.width = 64;
+    bc.height = 32;
+    const bctx = bc.getContext('2d');
+    if (bctx) {
+      bctx.strokeStyle = 'rgba(22, 34, 44, 0.92)';
+      bctx.lineWidth = 3.2;
+      bctx.lineCap = 'round';
+      bctx.lineJoin = 'round';
+      bctx.beginPath();
+      bctx.moveTo(8, 20);
+      bctx.quadraticCurveTo(20, 7, 32, 17);
+      bctx.quadraticCurveTo(44, 7, 56, 20);
+      bctx.stroke();
+    }
+    const bt = new THREE.CanvasTexture(bc);
+    bt.colorSpace = THREE.SRGBColorSpace;
+
+    return { moonTex: mt, cloudTex: ct, eastGlowTex: et, birdTex: bt };
   }, []);
 
   // Fireflies: half over paddy fields, half converging near Watchtower (17.5, -16.0)
@@ -389,6 +423,9 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   const smokeInstRef = useRef<THREE.InstancedMesh>(null);
   const cloudRefs = useRef<Array<THREE.Sprite | null>>([]);
   const moonSpriteRef = useRef<THREE.Sprite>(null);
+  const eastGlowRef = useRef<THREE.Sprite>(null);
+  const birdRefs = useRef<Array<THREE.Sprite | null>>([]);
+  const rainMeshRef = useRef<THREE.LineSegments>(null);
   const rainMatRef = useRef<THREE.LineBasicMaterial>(null);
   const fireflyMatRef = useRef<THREE.PointsMaterial>(null);
   const bgColorRef = useRef<THREE.Color>(null);
@@ -463,6 +500,8 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
       smokeMat.dispose();
       moonTex.dispose();
       cloudTex.dispose();
+      eastGlowTex.dispose();
+      birdTex.dispose();
       fireflyGeo.dispose();
     };
   }, [
@@ -478,6 +517,8 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     smokeMat,
     moonTex,
     cloudTex,
+    eastGlowTex,
+    birdTex,
     fireflyGeo,
   ]);
 
@@ -487,13 +528,17 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     dawnSmoothRef.current = THREE.MathUtils.lerp(
       dawnSmoothRef.current,
       dawnProgress,
-      reducedMotion ? 1 : Math.min(1, delta * 0.45)
+      reducedMotion ? 1 : Math.min(1, delta * 2.5)
     );
     const d = dawnSmoothRef.current;
+    const rainFade = Math.max(0, 1 - THREE.MathUtils.smoothstep(d, 0.02, 0.28));
+    const skyT = THREE.MathUtils.smoothstep(d, 0.12, 0.72);
+    const horizonT = THREE.MathUtils.smoothstep(d, 0.15, 0.70);
+    const lampFade = Math.max(0, 1 - THREE.MathUtils.smoothstep(d, 0.20, 0.76));
 
     // Rare subtle distant lightning (min 32s spacing; disabled in reduced-motion or Dawn)
     let lightning = 0;
-    if (!reducedMotion && d < 0.5) {
+    if (!reducedMotion && d < 0.25) {
       if (t >= nextLightningRef.current && lightningAgeRef.current < 0) {
         lightningAgeRef.current = 0;
         nextLightningRef.current = t + 34 + (Math.abs(Math.sin(t * 1.7)) * 12);
@@ -511,57 +556,79 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     }
 
     if (bgColorRef.current) {
-      bgColorRef.current.set('#0c1e24').lerp(new THREE.Color('#4a5c66'), d);
+      bgColorRef.current.set('#0c1e24').lerp(new THREE.Color('#4e6d7d'), skyT);
       if (lightning > 0) bgColorRef.current.lerp(new THREE.Color('#4e7588'), lightning * 0.35);
     }
     if (fogRef.current) {
-      fogRef.current.color.set('#0d2026').lerp(new THREE.Color('#7a6b5c'), d);
+      fogRef.current.color.set('#0d2026').lerp(new THREE.Color('#8d7462'), skyT);
       if (lightning > 0) fogRef.current.color.lerp(new THREE.Color('#6a95ab'), lightning * 0.32);
-      fogRef.current.density = THREE.MathUtils.lerp(0.0135, 0.008, d);
+      fogRef.current.density = THREE.MathUtils.lerp(0.0135, 0.0072, skyT);
     }
     if (hemiRef.current) {
-      hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.15, d) + lightning * 0.45;
-      hemiRef.current.color.set('#6ea5b5').lerp(new THREE.Color('#ecc48c'), d);
+      hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.35, skyT) + lightning * 0.45;
+      hemiRef.current.color.set('#6ea5b5').lerp(new THREE.Color('#f0cd98'), skyT);
     }
     if (dirRef.current) {
-      dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.45, d) + lightning * 0.55;
-      dirRef.current.color.set('#9ed0e0').lerp(new THREE.Color('#ffd39b'), d);
+      dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.65, skyT) + lightning * 0.55;
+      dirRef.current.color.set('#9ed0e0').lerp(new THREE.Color('#ffd79c'), skyT);
     }
     // Slight subtle porch light warmth pulse at night for Home (-17.5, -2.5), halted under reduced-motion
     const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.04;
     const baseIntensities = [14 * porchFlicker, 15, 19, 14, 11];
     pLightsRef.current.forEach((pl, idx) => {
-      if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(1.0, 0.22, d);
+      if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(0.14, 1.0, lampFade);
     });
     if (rainMatRef.current) {
-      rainMatRef.current.opacity = Math.max(0, 0.35 * (1 - d * 1.15));
+      rainMatRef.current.opacity = 0.35 * rainFade;
+    }
+    if (rainMeshRef.current && rainCount > 0) {
+      rainMeshRef.current.visible = rainFade > 0.01;
+      rainGeo.setDrawRange(0, Math.max(0, Math.floor(rainCount * rainFade)) * 2);
     }
     if (fireflyMatRef.current) {
-      fireflyMatRef.current.opacity = Math.max(0, 0.9 * (1 - d * 1.1));
+      fireflyMatRef.current.opacity = Math.max(0, 0.9 * (1 - THREE.MathUtils.smoothstep(d, 0.15, 0.65)));
     }
     if (moonSpriteRef.current) {
-      moonSpriteRef.current.material.opacity = Math.max(0, 0.85 * (1 - d * 0.95));
+      moonSpriteRef.current.material.opacity = 0.85 * Math.max(0, 1 - THREE.MathUtils.smoothstep(d, 0.12, 0.58));
+    }
+    if (eastGlowRef.current) {
+      eastGlowRef.current.visible = horizonT > 0.01;
+      eastGlowRef.current.material.opacity = 0.64 * horizonT;
     }
 
     canalWaterMat.uniforms.uTime.value = t;
-    canalWaterMat.uniforms.uDawn.value = d;
+    canalWaterMat.uniforms.uDawn.value = skyT;
     canalWaterMat.uniforms.uLightning.value = lightning;
     canalWaterMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
 
     paddyMat.uniforms.uTime.value = t;
-    paddyMat.uniforms.uDawn.value = d;
+    paddyMat.uniforms.uDawn.value = skyT;
     paddyMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
 
     mistMat.uniforms.uTime.value = t;
-    mistMat.uniforms.uDawn.value = d;
+    mistMat.uniforms.uDawn.value = skyT;
     mistMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
 
     smokeMat.uniforms.uTime.value = t;
-    smokeMat.uniforms.uDawn.value = d;
+    smokeMat.uniforms.uDawn.value = skyT;
     smokeMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
 
     splashMat.uniforms.uTime.value = t;
-    splashMat.uniforms.uOpacity.value = Math.max(0, 0.26 * (1 - d * 1.1));
+    splashMat.uniforms.uOpacity.value = 0.26 * rainFade;
+
+    const birdFade = THREE.MathUtils.smoothstep(d, 0.35, 0.55);
+    birdRefs.current.forEach((bird, i) => {
+      if (!bird) return;
+      if (reducedMotion || birdFade <= 0.02) {
+        bird.visible = false;
+        return;
+      }
+      bird.visible = true;
+      bird.material.opacity = 0.78 * birdFade;
+      const speed = 1.85 + i * 0.35;
+      bird.position.x = -26 + ((t * speed + i * 11.5) % 58);
+      bird.position.y = 10.6 + (i % 3) * 1.15 + Math.sin(t * 3.8 + i * 1.7) * 0.22;
+    });
 
     if (!reducedMotion) {
       cloudRefs.current.forEach((cloud, i) => {
@@ -573,10 +640,10 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
     if (reducedMotion) return;
 
-    if (rainCount > 0 && d < 0.95) {
+    if (rainCount > 0 && d < 0.3) {
       const attr = rainGeo.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
-      const speedScale = 1 - d * 0.6;
+      const speedScale = 1 - Math.min(1, d / 0.3) * 0.55;
       const fallSpeed = 16.5 * speedScale * delta;
       const driftX = -2.8 * speedScale * delta;
       for (let i = 0; i < rainCount; i++) {
@@ -684,6 +751,23 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
       <sprite ref={moonSpriteRef} position={[-22, 10.5, -38]} scale={[3.8, 3.8, 1]} raycast={() => null}>
         <spriteMaterial map={moonTex} transparent depthWrite={false} fog={false} />
       </sprite>
+      {/* Warm eastern horizon dawn glow behind the watchtower */}
+      <sprite ref={eastGlowRef} position={[34, 9.2, -34]} scale={[36, 15, 1]} visible={false} raycast={() => null}>
+        <spriteMaterial map={eastGlowTex} transparent opacity={0} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
+      </sprite>
+      {/* Morning birds crossing the sky */}
+      {[0, 1, 2, 3].map((i) => (
+        <sprite
+          key={`bird-${i}`}
+          ref={(el) => { birdRefs.current[i] = el; }}
+          position={[-20 + i * 8, 11 + (i % 3), -24 + i * 2.6]}
+          scale={[0.85, 0.42, 1]}
+          visible={false}
+          raycast={() => null}
+        >
+          <spriteMaterial map={birdTex} transparent opacity={0} depthWrite={false} fog={false} />
+        </sprite>
+      ))}
       {[0, 1, 2].map((i) => (
         <sprite
           key={i}
@@ -743,7 +827,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
       {/* Monsoon rain (re-seeded away from Home veranda eave & Old Tree canopy shelters) */}
       {rainCount > 0 && (
-        <lineSegments geometry={rainGeo} raycast={() => null}>
+        <lineSegments ref={rainMeshRef} geometry={rainGeo} raycast={() => null}>
           <lineBasicMaterial
             ref={rainMatRef}
             color="#7daec0"

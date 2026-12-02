@@ -119,8 +119,13 @@ export const CoreTerrainAndZones: React.FC<{
   );
 };
 
-const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> = ({
+const WatchtowerZone: React.FC<{
+  reducedMotion: boolean;
+  dawnProgress?: number;
+  onReady: () => void;
+}> = ({
   reducedMotion,
+  dawnProgress = 0,
   onReady,
 }) => {
   const watchtower = usePreparedGLB('/models/watchtower.glb', onReady);
@@ -171,6 +176,11 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
   useEffect(() => () => beamMat.dispose(), [beamMat]);
 
   useFrame((_, delta) => {
+    const dawnFade = Math.max(0, 1 - THREE.MathUtils.smoothstep(dawnProgress, 0.35, 0.78));
+    beamMat.uniforms.uOpacity.value = 0.11 * dawnFade;
+    if (beaconRef.current) {
+      beaconRef.current.visible = dawnFade > 0.01;
+    }
     if (reducedMotion) return;
     if (beaconRef.current) {
       beaconRef.current.rotation.y += delta * 0.34;
@@ -231,12 +241,14 @@ const OldTreeZone: React.FC<{ onReady: () => void }> = ({ onReady }) => {
 interface StreamedZonesProps {
   tierReady: boolean;
   reducedMotion: boolean;
+  dawnProgress?: number;
   onZoneLoaded: (zoneKey: 'watchtower' | 'workshop' | 'houseboat' | 'old-tree') => void;
 }
 
 export const StreamedZones: React.FC<StreamedZonesProps> = ({
   tierReady,
   reducedMotion,
+  dawnProgress = 0,
   onZoneLoaded,
 }) => {
   if (!tierReady) return null;
@@ -246,6 +258,7 @@ export const StreamedZones: React.FC<StreamedZonesProps> = ({
       <Suspense fallback={null}>
         <WatchtowerZone
           reducedMotion={reducedMotion}
+          dawnProgress={dawnProgress}
           onReady={() => onZoneLoaded('watchtower')}
         />
       </Suspense>

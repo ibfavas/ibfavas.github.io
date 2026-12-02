@@ -89,7 +89,8 @@ const PerfProbe: React.FC<{
   cycleSpeedRef: React.MutableRefObject<number>;
   isRiding: boolean;
   inInterior: boolean;
-}> = ({ characterPosRef, cycleSpeedRef, isRiding, inInterior }) => {
+  dawnProgress: number;
+}> = ({ characterPosRef, cycleSpeedRef, isRiding, inInterior, dawnProgress }) => {
   const { gl, camera } = useThree();
   const framesRef = useRef(0);
   const elapsedRef = useRef(0);
@@ -103,6 +104,7 @@ const PerfProbe: React.FC<{
       framesRef.current = 0;
       elapsedRef.current = 0;
     }
+    gl.toneMappingExposure = 0.96 + THREE.MathUtils.smoothstep(dawnProgress, 0.12, 0.72) * 0.09;
     const pos = characterPosRef.current;
     const win = window as unknown as {
       __nwPerf?: {
@@ -119,6 +121,7 @@ const PerfProbe: React.FC<{
         isRiding: boolean;
         speed: number;
         inMud: boolean;
+        dawnProgress: number;
       };
     };
     win.__nwPerf = {
@@ -135,6 +138,7 @@ const PerfProbe: React.FC<{
       isRiding,
       speed: Number(cycleSpeedRef.current.toFixed(2)),
       inMud: isRiding && !inInterior && isNearPaddyMud(pos.x, pos.z),
+      dawnProgress: Number(dawnProgress.toFixed(3)),
     };
   });
 
@@ -881,6 +885,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           cycleSpeedRef={cycleSpeedRef}
           isRiding={isRiding}
           inInterior={inInterior}
+          dawnProgress={dawnProgress}
         />
         <Atmosphere
           isMobile={isMobile}
@@ -994,6 +999,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             <InayaEntity
               characterPosRef={characterPosRef}
               reducedMotion={reducedMotion}
+              isDawn={dawnProgress > 0.5}
               onSelectInaya={() => {
                 if (inayaPin) handleSelectPin(inayaPin);
               }}
@@ -1018,6 +1024,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         <StreamedZones
           tierReady={coreReady}
           reducedMotion={reducedMotion}
+          dawnProgress={dawnProgress}
           onZoneLoaded={handleZoneLoaded}
         />
 

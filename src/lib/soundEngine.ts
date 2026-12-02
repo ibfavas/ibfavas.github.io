@@ -10,6 +10,7 @@ class NightWatchSoundEngine {
   private enabled = false;
   private ducked = false;
   private dawnLevel = 0;
+  private dawnChirpPlayed = false;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -79,7 +80,9 @@ class NightWatchSoundEngine {
 
   private updateRainGain() {
     if (!this.ctx || !this.rainGain) return;
-    const base = this.enabled ? 0.055 * Math.max(0, 1 - this.dawnLevel) : 0;
+    // Rain eases off completely as dawn breaks (0 -> 0.32 progress)
+    const rainAtten = Math.max(0, 1 - this.dawnLevel / 0.32);
+    const base = this.enabled ? 0.055 * rainAtten : 0;
     const target = this.ducked ? base * 0.35 : base;
     try {
       this.rainGain.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -115,6 +118,12 @@ class NightWatchSoundEngine {
   public setDawnLevel(dawn: number) {
     this.dawnLevel = Math.max(0, Math.min(1, dawn));
     this.updateRainGain();
+    if (this.dawnLevel < 0.1) {
+      this.dawnChirpPlayed = false;
+    } else if (this.enabled && !this.dawnChirpPlayed && this.dawnLevel >= 0.45) {
+      this.dawnChirpPlayed = true;
+      this.playDawnChirp(0);
+    }
   }
 
   public playTick(kind: 'hover' | 'open' = 'open') {
@@ -156,6 +165,38 @@ class NightWatchSoundEngine {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.1);
+    } catch {
+      // Ignore.
+    }
+  }
+
+  public playDawnChirp(variant = 0) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const baseHz = variant % 2 === 0 ? 1820 : 1480;
+      const peakHz = variant % 2 === 0 ? 2560 : 2120;
+      const endHz = variant % 2 === 0 ? 1980 : 1680;
+      const notes = [0, 0.13];
+      notes.forEach((offset, idx) => {
+        const start = now + offset;
+        const dur = idx === 0 ? 0.085 : 0.11;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(baseHz, start);
+        osc.frequency.exponentialRampToValueAtTime(peakHz + idx * 140, start + dur * 0.55);
+        osc.frequency.exponentialRampToValueAtTime(endHz, start + dur);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.022, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.01);
+      });
     } catch {
       // Ignore.
     }

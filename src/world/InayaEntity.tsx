@@ -8,12 +8,14 @@ import { INAYA_WORLD_POS } from './worldLayout';
 interface InayaEntityProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   reducedMotion: boolean;
+  isDawn?: boolean;
   onSelectInaya: () => void;
 }
 
 export const InayaEntity: React.FC<InayaEntityProps> = ({
   characterPosRef,
   reducedMotion,
+  isDawn = false,
   onSelectInaya,
 }) => {
   const { scene } = useGLTF('/models/inaya.glb');
@@ -131,11 +133,11 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
           document.body.style.cursor = 'auto';
         }}
       />
-      <sprite position={[0.50, 0.62, 0.06]} scale={[1.6, 1.6, 1]} raycast={() => null}>
+      <sprite position={[0.50, 0.62, 0.06]} scale={[1.45, 1.45, 1]} raycast={() => null}>
         <spriteMaterial
           map={lanternGlowTex}
           transparent
-          opacity={0.78}
+          opacity={isDawn ? 0.2 : 0.56}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
