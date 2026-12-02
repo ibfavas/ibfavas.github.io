@@ -224,8 +224,8 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       let opacity = 1;
       if (!isNearest && !isSelected) {
         opacity = isOverview
-          ? THREE.MathUtils.clamp(1 - (item.dist - 36) / 36, 0.58, 0.96)
-          : THREE.MathUtils.clamp(1 - (item.dist - 24) / 24, 0.36, 1);
+          ? THREE.MathUtils.clamp(1 - (item.dist - 54) / 48, 0.58, 0.96)
+          : THREE.MathUtils.clamp(1 - (item.dist - 36) / 34, 0.38, 1);
       }
       item.btn.style.opacity = opacity.toFixed(2);
 

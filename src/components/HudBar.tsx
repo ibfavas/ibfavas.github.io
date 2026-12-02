@@ -16,6 +16,7 @@ import {
 import { profile, siteMeta } from '../data/archiveData';
 import type { PanelTarget } from '../types/nightWatch';
 import type { CameraAngle } from '../world/CameraRig';
+import type { InteriorPin } from '../world/worldLayout';
 
 interface HudBarProps {
   classicView: boolean;
@@ -26,6 +27,9 @@ interface HudBarProps {
   collectedCount: number;
   totalDossiers: number;
   inInterior: boolean;
+  nearbyStation?: InteriorPin | null;
+  onOpenNearbyStation?: () => void;
+  onSprintHoldChange?: (active: boolean) => void;
   cameraAngle: CameraAngle;
   onCycleCameraAngle: () => void;
   onOpenPanel: (target: PanelTarget) => void;
@@ -47,6 +51,9 @@ export const HudBar: React.FC<HudBarProps> = ({
   collectedCount,
   totalDossiers,
   inInterior,
+  nearbyStation,
+  onOpenNearbyStation,
+  onSprintHoldChange,
   cameraAngle,
   onCycleCameraAngle,
   onOpenPanel,
@@ -232,8 +239,20 @@ export const HudBar: React.FC<HudBarProps> = ({
       </header>
 
       <div className="fixed bottom-0 inset-x-0 z-[250] pointer-events-none px-3 py-3 md:px-6 md:py-4">
+        {!classicView && inInterior && nearbyStation && onOpenNearbyStation && (
+          <div className="mx-auto max-w-[1440px] flex justify-center mb-2">
+            <button
+              type="button"
+              onClick={onOpenNearbyStation}
+              className="pointer-events-auto nw-btn nw-btn--primary"
+            >
+              <span>{nearbyStation.label}</span>
+              <span className="font-mono text-xs ml-1.5 opacity-90">[E] OPEN</span>
+            </button>
+          </div>
+        )}
         <div className="mx-auto max-w-[1440px] flex items-end justify-between gap-2">
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
               onClick={onOpenDossierModal}
@@ -245,6 +264,20 @@ export const HudBar: React.FC<HudBarProps> = ({
                 Dossiers {collectedCount}/{totalDossiers}
               </span>
             </button>
+            {!classicView && !inInterior && onSprintHoldChange && (
+              <button
+                type="button"
+                onPointerDown={() => onSprintHoldChange(true)}
+                onPointerUp={() => onSprintHoldChange(false)}
+                onPointerLeave={() => onSprintHoldChange(false)}
+                onPointerCancel={() => onSprintHoldChange(false)}
+                className="nw-btn"
+                title="Hold to sprint (or hold Shift)"
+                aria-label="Hold to sprint"
+              >
+                <span className="font-mono text-xs text-practical">Sprint</span>
+              </button>
+            )}
           </div>
 
           {!classicView && (

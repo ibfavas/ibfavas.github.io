@@ -9,7 +9,8 @@ export interface WorldPin {
     | 'workshop-netpulse'
     | 'workshop-siteguard'
     | 'houseboat'
-    | 'old-tree';
+    | 'old-tree'
+    | 'inaya';
   label: string;
   sublabel: string;
   position: [number, number, number];
@@ -19,6 +20,7 @@ export interface WorldPin {
   action:
     | { type: 'memory'; memoryId: 'home' | 'old-tree' }
     | { type: 'enter-interior' }
+    | { type: 'dialogue'; npcId: 'inaya' }
     | { type: 'panel'; target: PanelTarget };
 }
 
@@ -48,23 +50,74 @@ export interface BuildingCollider {
   r: number;
 }
 
+export interface RainShelterBox {
+  id: string;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  maxY: number;
+}
+
 export const WORLD_BOUNDS = {
-  minX: -22,
-  maxX: 22,
-  minZ: -18,
-  maxZ: 10.35,
-  jettyMinX: -2.9,
-  jettyMaxX: -1.1,
-  jettyMaxZ: 12.2,
+  minX: -36,
+  maxX: 36,
+  minZ: -32,
+  maxZ: 16.5,
+  jettyMinX: -4.2,
+  jettyMaxX: -2.2,
+  jettyMaxZ: 19.6,
+  bridgeMinX: 5.5,
+  bridgeMaxX: 7.5,
+  bridgeMinZ: 16.2,
+  bridgeMaxZ: 28.0,
+  southBankMinZ: 27.4,
+  southBankMaxZ: 31.5,
 } as const;
 
+export const HOME_WORLD_POS: [number, number, number] = [-17.5, 0.11, -5.0];
+export const CATS_WORLD_POS: [number, number, number] = [-18.85, 0.46, -3.15];
+export const OLD_TREE_WORLD_POS: [number, number, number] = [-23.0, 0.28, 12.0];
+export const INAYA_WORLD_POS: [number, number, number] = [-20.4, 0.25, 13.5];
+
+export const RAIN_SHELTER_BOXES: RainShelterBox[] = [
+  // Home veranda + front eave shelter protecting Appu & Kingini
+  {
+    id: 'home-eave',
+    minX: -20.5,
+    maxX: -14.5,
+    minZ: -7.5,
+    maxZ: -2.2,
+    maxY: 3.4,
+  },
+  // Old Tree canopy shelter over Inaya's reading bench
+  {
+    id: 'old-tree-canopy',
+    minX: -25.4,
+    maxX: -18.8,
+    minZ: 9.6,
+    maxZ: 15.0,
+    maxY: 4.6,
+  },
+  // Case Room roof keeps rain outside when viewing indoors
+  {
+    id: 'case-room',
+    minX: -3.2,
+    maxX: 3.2,
+    minZ: -2.7,
+    maxZ: 2.7,
+    maxY: 3.5,
+  },
+];
+
 export const BUILDING_COLLIDERS: BuildingCollider[] = [
-  { id: 'office', x: 0, z: 0, r: 3.3 },
-  { id: 'home', x: -11, z: -3, r: 2.85 },
-  { id: 'watchtower', x: 11, z: -10, r: 2.1 },
-  { id: 'workshop', x: 10.5, z: 5, r: 3.1 },
-  { id: 'houseboat', x: -2, z: 13.8, r: 3.1 },
-  { id: 'old-tree', x: -14.5, z: 7.5, r: 1.65 },
+  { id: 'office', x: 0, z: 0, r: 3.4 },
+  { id: 'home', x: -17.5, z: -5.0, r: 3.2 },
+  { id: 'watchtower', x: 17.5, z: -16.0, r: 2.35 },
+  { id: 'workshop', x: 16.8, z: 8.0, r: 3.3 },
+  { id: 'houseboat', x: -3.2, z: 21.2, r: 3.2 },
+  { id: 'old-tree', x: -23.0, z: 12.0, r: 1.85 },
+  { id: 'inaya-bench', x: -20.4, z: 13.5, r: 1.05 },
 ];
 
 export const WORLD_PINS: WorldPin[] = [
@@ -72,81 +125,91 @@ export const WORLD_PINS: WorldPin[] = [
     id: 'home',
     label: 'Home',
     sublabel: 'About',
-    position: [-11, 0.14, -0.2],
-    labelHeightOffset: 4.35,
-    walkStop: [-11, 0.1],
-    cameraOffset: [11, 10, 13],
+    position: [-16.2, 0.14, -1.5],
+    labelHeightOffset: 4.5,
+    walkStop: [-16.2, -1.1],
+    cameraOffset: [12, 11, 14],
     action: { type: 'memory', memoryId: 'home' },
   },
   {
     id: 'office',
     label: 'Office',
     sublabel: 'Case Room',
-    position: [0, 0.14, 3.6],
+    position: [0, 0.14, 3.8],
     labelHeightOffset: 4.85,
-    walkStop: [0, 3.85],
-    cameraOffset: [12, 11, 14],
+    walkStop: [0, 4.1],
+    cameraOffset: [13, 12, 15],
     action: { type: 'enter-interior' },
   },
   {
     id: 'watchtower',
     label: 'Watchtower',
     sublabel: 'Threat Intel',
-    position: [8.8, 0.85, -7.8],
+    position: [14.8, 0.9, -13.2],
     labelHeightOffset: 6.75,
-    walkStop: [8.4, -7.4],
-    cameraOffset: [12.5, 11.5, 13.5],
+    walkStop: [14.4, -12.6],
+    cameraOffset: [14, 12.5, 15],
     action: { type: 'panel', target: { kind: 'writeup', slug: 'threat-intel-pipeline' } },
   },
   {
     id: 'workshop-peelr',
     label: 'Peelr',
     sublabel: 'Workshop',
-    position: [8.3, 0.14, 7.5],
-    labelHeightOffset: 3.1,
-    walkStop: [8.3, 7.85],
-    cameraOffset: [11, 10, 12.5],
+    position: [14.3, 0.14, 10.6],
+    labelHeightOffset: 3.15,
+    walkStop: [14.3, 11.2],
+    cameraOffset: [12, 10.5, 13.5],
     action: { type: 'panel', target: { kind: 'project', slug: 'peelr' } },
   },
   {
     id: 'workshop-netpulse',
     label: 'NetPulse',
     sublabel: 'Workshop',
-    position: [10.5, 0.14, 7.8],
-    labelHeightOffset: 4.45,
-    walkStop: [10.5, 8.1],
-    cameraOffset: [11, 10, 12.5],
+    position: [16.8, 0.14, 11.0],
+    labelHeightOffset: 4.5,
+    walkStop: [16.8, 11.6],
+    cameraOffset: [12, 10.5, 13.5],
     action: { type: 'panel', target: { kind: 'project', slug: 'netpulse' } },
   },
   {
     id: 'workshop-siteguard',
     label: 'SiteGuard',
     sublabel: 'Workshop',
-    position: [12.7, 0.14, 7.5],
-    labelHeightOffset: 5.75,
-    walkStop: [12.7, 7.85],
-    cameraOffset: [11, 10, 12.5],
+    position: [19.3, 0.14, 10.6],
+    labelHeightOffset: 5.85,
+    walkStop: [19.3, 11.2],
+    cameraOffset: [12, 10.5, 13.5],
     action: { type: 'panel', target: { kind: 'project', slug: 'siteguard' } },
   },
   {
     id: 'houseboat',
     label: 'Houseboat',
     sublabel: '5 Writeups',
-    position: [-2.0, 0.28, 11.7],
-    labelHeightOffset: 2.85,
-    walkStop: [-2.0, 11.5],
-    cameraOffset: [11.5, 10, 13],
+    position: [-3.2, 0.28, 19.0],
+    labelHeightOffset: 2.95,
+    walkStop: [-3.2, 18.6],
+    cameraOffset: [12.5, 11, 14],
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'writeups' } },
   },
   {
     id: 'old-tree',
     label: 'Old Tree',
     sublabel: 'Palm-Leaf Curse',
-    position: [-12.5, 0.2, 7.8],
-    labelHeightOffset: 4.8,
-    walkStop: [-12.3, 7.9],
-    cameraOffset: [11, 10, 12.5],
+    position: [-23.0, 0.22, 9.8],
+    labelHeightOffset: 4.9,
+    walkStop: [-22.6, 9.5],
+    cameraOffset: [12, 10.5, 13.5],
     action: { type: 'memory', memoryId: 'old-tree' },
+  },
+  {
+    id: 'inaya',
+    label: 'Inaya',
+    sublabel: 'Old Tree Bench',
+    position: [-20.0, 0.25, 14.3],
+    labelHeightOffset: 2.6,
+    walkStop: [-19.2, 14.4],
+    cameraOffset: [10, 9, 11.5],
+    action: { type: 'dialogue', npcId: 'inaya' },
   },
 ];
 
@@ -157,83 +220,88 @@ export const INTERIOR_PINS: InteriorPin[] = [
     id: 'station-desk',
     label: 'Desk & Monitors',
     sublabel: '2 CVEs',
-    position: [-0.65, INTERIOR_FLOOR_Y, -0.35],
+    position: [-1.45, INTERIOR_FLOOR_Y, -0.95],
     labelHeightOffset: 1.85,
-    walkStop: [-0.25, 0.15],
+    walkStop: [-0.25, -0.70],
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'cves' } },
   },
   {
     id: 'station-board',
     label: 'Evidence Board',
     sublabel: '6 Projects',
-    position: [-1.85, INTERIOR_FLOOR_Y, 0.35],
-    labelHeightOffset: 1.75,
-    walkStop: [-1.45, 0.65],
+    position: [-2.65, INTERIOR_FLOOR_Y, 0.75],
+    labelHeightOffset: 1.78,
+    walkStop: [-2.05, 0.75],
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'projects' } },
   },
   {
     id: 'station-shelf',
     label: 'Archive Shelf',
     sublabel: '7 Writeups',
-    position: [1.55, INTERIOR_FLOOR_Y, -0.85],
+    position: [2.25, INTERIOR_FLOOR_Y, 0.35],
     labelHeightOffset: 1.9,
-    walkStop: [1.25, -0.65],
+    walkStop: [1.85, 0.35],
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'writeups' } },
   },
   {
     id: 'station-certs',
     label: 'Credentials Wall',
     sublabel: 'Certs & Timeline',
-    position: [1.15, INTERIOR_FLOOR_Y, -1.6],
+    position: [2.20, INTERIOR_FLOOR_Y, -2.18],
     labelHeightOffset: 1.85,
-    walkStop: [1.05, -1.25],
+    walkStop: [2.05, -1.65],
     action: { type: 'panel', target: { kind: 'credentials' } },
   },
   {
     id: 'station-window',
     label: 'Rain Window',
     sublabel: 'Home Note',
-    position: [-0.7, INTERIOR_FLOOR_Y, -1.65],
+    position: [0.60, INTERIOR_FLOOR_Y, -2.18],
     labelHeightOffset: 1.85,
-    walkStop: [0.6, -1.35],
+    walkStop: [0.60, -1.65],
     action: { type: 'memory', memoryId: 'window' },
   },
   {
     id: 'station-door',
     label: 'Exit Door',
     sublabel: 'Step Outside',
-    position: [1.35, INTERIOR_FLOOR_Y, 1.72],
+    position: [1.75, INTERIOR_FLOOR_Y, 2.22],
     labelHeightOffset: 2.0,
-    walkStop: [1.35, 1.45],
+    walkStop: [1.75, 1.82],
     action: { type: 'exit-interior' },
   },
 ];
 
 export function clampToInterior(x: number, z: number): [number, number] {
-  let nx = Math.max(-1.95, Math.min(1.62, x));
-  let nz = Math.max(-1.62, Math.min(1.72, z));
+  let nx = Math.max(-2.72, Math.min(2.72, x));
+  let nz = Math.max(-2.22, Math.min(2.22, z));
 
-  // Desk footprint collider: x in [-1.85, 0.55], z in [-1.62, -0.45]
-  if (nx < 0.55 && nz < -0.45) {
-    const pushOutX = 0.55 - nx;
-    const pushOutZ = -0.45 - nz;
+  // Desk footprint collider in North-West bay: x in [-2.60, -0.32], z in [-2.22, -1.16]
+  if (nx < -0.32 && nz < -1.16) {
+    const pushOutX = -0.32 - nx;
+    const pushOutZ = -1.16 - nz;
     if (pushOutX < pushOutZ) {
-      nx = 0.55;
+      nx = -0.32;
     } else {
-      nz = -0.45;
+      nz = -1.16;
     }
   }
 
-  // Chair collider near (-0.7, 0.33)
-  const chairDx = nx - -0.7;
-  const chairDz = nz - 0.33;
+  // Archive Shelf footprint on East wall: x > 2.38, z in [-0.62, 1.32]
+  if (nx > 2.38 && nz > -0.62 && nz < 1.32) {
+    nx = 2.38;
+  }
+
+  // Analyst chair collider near (-1.50, -0.93)
+  const chairDx = nx - -1.50;
+  const chairDz = nz - -0.93;
   const chairDist = Math.hypot(chairDx, chairDz);
-  if (chairDist < 0.48) {
+  if (chairDist < 0.46) {
     if (chairDist < 0.001) {
-      nz = 0.33 + 0.48;
+      nz = -0.93 + 0.46;
     } else {
-      nx = -0.7 + (chairDx / chairDist) * 0.48;
-      nz = 0.33 + (chairDz / chairDist) * 0.48;
+      nx = -1.50 + (chairDx / chairDist) * 0.46;
+      nz = -0.93 + (chairDz / chairDist) * 0.46;
     }
   }
 
@@ -241,30 +309,42 @@ export function clampToInterior(x: number, z: number): [number, number] {
 }
 
 export function getGroundHeight(x: number, z: number): number {
-  // Watchtower mound (centred at x=11, z=-10)
-  const dxW = x - 11;
-  const dzW = z - -10;
+  // Watchtower mound (centred at x=17.5, z=-16.0)
+  const dxW = x - 17.5;
+  const dzW = z - -16.0;
   const distW = Math.hypot(dxW, dzW);
-  if (distW < 5.2) {
-    if (distW <= 3.4) return 1.3;
-    const t = 1 - (distW - 3.4) / 1.8;
+  if (distW < 6.2) {
+    if (distW <= 3.8) return 1.3;
+    const t = 1 - (distW - 3.8) / 2.4;
     return 0.08 + t * 1.22;
   }
 
-  // Jetty deck
+  // Jetty deck toward Houseboat
   if (
     x >= WORLD_BOUNDS.jettyMinX &&
     x <= WORLD_BOUNDS.jettyMaxX &&
-    z >= 10.2 &&
+    z >= 16.4 &&
     z <= WORLD_BOUNDS.jettyMaxZ
   ) {
-    return 0.26;
+    return 0.30;
   }
 
-  // Old tree mound (x=-14.5, z=7.5)
-  const distT = Math.hypot(x - -14.5, z - 7.5);
-  if (distT < 2.8) {
-    return 0.25;
+  // Small arched wooden footbridge over the canal (x in [5.5, 7.5], z in [16.5, 27.6])
+  if (
+    x >= WORLD_BOUNDS.bridgeMinX &&
+    x <= WORLD_BOUNDS.bridgeMaxX &&
+    z >= 16.5 &&
+    z <= 27.6
+  ) {
+    const t = (z - 16.8) / 10.6;
+    const clampedT = Math.max(0, Math.min(1, t));
+    return 0.24 + Math.sin(clampedT * Math.PI) * 0.65;
+  }
+
+  // Old tree mound (x=-23.0, z=12.0)
+  const distT = Math.hypot(x - -23.0, z - 12.0);
+  if (distT < 4.0) {
+    return 0.26;
   }
 
   return 0.08;
@@ -275,10 +355,18 @@ export function clampToWalkable(x: number, z: number): [number, number] {
   let nz = z;
 
   const onJettyX = nx >= WORLD_BOUNDS.jettyMinX && nx <= WORLD_BOUNDS.jettyMaxX;
-  if (onJettyX && nz > WORLD_BOUNDS.maxZ) {
-    nz = Math.min(WORLD_BOUNDS.jettyMaxZ, nz);
-  } else {
-    nz = Math.min(WORLD_BOUNDS.maxZ, nz);
+  const onBridgeX = nx >= WORLD_BOUNDS.bridgeMinX && nx <= WORLD_BOUNDS.bridgeMaxX;
+
+  if (nz > WORLD_BOUNDS.maxZ) {
+    if (onJettyX && nz <= WORLD_BOUNDS.jettyMaxZ + 0.2) {
+      nz = Math.min(WORLD_BOUNDS.jettyMaxZ, nz);
+    } else if (onBridgeX && nz <= WORLD_BOUNDS.southBankMaxZ) {
+      nz = Math.min(WORLD_BOUNDS.southBankMaxZ, nz);
+    } else if (nz >= WORLD_BOUNDS.southBankMinZ) {
+      nz = Math.min(WORLD_BOUNDS.southBankMaxZ, nz);
+    } else {
+      nz = WORLD_BOUNDS.maxZ;
+    }
   }
   nz = Math.max(WORLD_BOUNDS.minZ, nz);
 
@@ -305,63 +393,83 @@ export function clampToWalkable(x: number, z: number): [number, number] {
 export type PropTransform = [number, number, number, number, number];
 
 export const PALM_INSTANCES: PropTransform[] = [
-  [-18.5, 0.0, -14.0, 0.4, 1.05],
-  [-15.0, 0.0, -7.2, 1.8, 0.95],
-  [-8.5, 0.0, -15.5, 2.6, 1.1],
-  [-1.5, 0.0, -16.0, 0.9, 1.0],
-  [5.2, 0.0, -15.0, 3.8, 0.92],
-  [16.8, 0.0, -14.2, 1.2, 1.08],
-  [19.0, 0.0, -7.0, 4.4, 0.96],
-  [18.5, 0.0, 1.5, 2.1, 1.04],
-  [17.2, 0.0, 8.8, 5.1, 0.9],
-  [11.5, 0.0, 9.6, 0.7, 0.86],
-  [-19.2, 0.0, 1.5, 3.1, 1.02],
-  [-18.8, 0.0, 9.4, 1.5, 0.94],
-  [-10.2, 0.0, 9.8, 4.9, 0.88],
-  [-16.0, 0.0, 19.5, 2.3, 1.05],
-  [-6.5, 0.0, 19.8, 0.5, 0.95],
-  [6.0, 0.0, 19.5, 3.6, 1.0],
-  [15.0, 0.0, 19.2, 5.4, 0.92],
+  [-29.5, 0.0, -22.5, 0.4, 1.08],
+  [-24.0, 0.0, -11.5, 1.8, 0.96],
+  [-13.5, 0.0, -24.5, 2.6, 1.12],
+  [-2.5, 0.0, -25.5, 0.9, 1.02],
+  [8.5, 0.0, -24.0, 3.8, 0.94],
+  [26.5, 0.0, -22.5, 1.2, 1.1],
+  [30.0, 0.0, -11.0, 4.4, 0.98],
+  [29.5, 0.0, 2.5, 2.1, 1.05],
+  [27.5, 0.0, 14.0, 5.1, 0.92],
+  [18.5, 0.0, 15.2, 0.7, 0.88],
+  [-30.5, 0.0, 2.5, 3.1, 1.04],
+  [-29.5, 0.0, 15.0, 1.5, 0.96],
+  [-16.2, 0.0, 15.6, 4.9, 0.90],
+  [-26.0, 0.0, 29.8, 2.3, 1.08],
+  [-10.5, 0.0, 30.2, 0.5, 0.96],
+  [11.5, 0.0, 29.8, 3.6, 1.02],
+  [24.5, 0.0, 29.5, 5.4, 0.94],
+  [-8.5, 0.0, -9.5, 1.9, 0.92],
+  [22.5, 0.0, -3.5, 3.2, 0.95],
+  [-27.5, 0.0, 21.5, 0.8, 1.04],
 ];
 
 export const LAMP_INSTANCES: PropTransform[] = [
-  [-4.8, 0.04, -1.6, 0.3, 1.0],
-  [-2.5, 0.04, 3.4, 0.0, 1.0],
-  [2.5, 0.04, 3.4, 0.0, 1.0],
-  [5.2, 0.04, -4.3, 0.8, 1.0],
-  [5.4, 0.04, 2.6, -0.5, 1.0],
-  [-0.8, 0.04, 8.6, 0.2, 1.0],
-  [-9.5, 0.04, 3.2, -0.6, 1.0],
-  [8.4, 0.45, -7.2, 0.4, 1.0],
+  [-8.2, 0.04, -2.6, 0.3, 1.0],
+  [-13.8, 0.04, -4.0, -0.3, 1.0],
+  [-2.8, 0.04, 3.8, 0.0, 1.0],
+  [2.8, 0.04, 3.8, 0.0, 1.0],
+  [8.4, 0.04, -6.8, 0.8, 1.0],
+  [13.4, 0.45, -12.0, 0.4, 1.0],
+  [8.2, 0.04, 3.8, -0.5, 1.0],
+  [14.2, 0.04, 6.8, -0.4, 1.0],
+  [-1.6, 0.04, 10.5, 0.2, 1.0],
+  [-3.2, 0.04, 15.8, 0.1, 1.0],
+  [-15.2, 0.04, 5.2, -0.6, 1.0],
+  [-19.6, 0.08, 11.4, 0.3, 1.0],
+  [5.3, 0.04, 15.8, 0.0, 1.0],
+  [7.7, 0.04, 28.2, 0.0, 1.0],
 ];
 
 export const FENCE_INSTANCES: PropTransform[] = [
-  ...Array.from({ length: 11 }, (_, i): PropTransform => [
-    -20 + i * 1.65,
+  // West segment up to jetty (-4.2)
+  ...Array.from({ length: 16 }, (_, i): PropTransform => [
+    -33.0 + i * 1.85,
     0.04,
-    10.55,
+    16.95,
     0,
     1.0,
   ]),
-  ...Array.from({ length: 12 }, (_, i): PropTransform => [
-    0.4 + i * 1.75,
+  // Middle segment between jetty (-2.2) and footbridge (+5.5)
+  ...Array.from({ length: 4 }, (_, i): PropTransform => [
+    -1.2 + i * 1.9,
     0.04,
-    10.55,
+    16.95,
+    0,
+    1.0,
+  ]),
+  // East segment beyond footbridge (+7.5)
+  ...Array.from({ length: 14 }, (_, i): PropTransform => [
+    8.6 + i * 1.85,
+    0.04,
+    16.95,
     0,
     1.0,
   ]),
 ];
 
-// Paddy grass tufts seeded deterministically inside the 7 paddy squares
+// Paddy grass tufts seeded deterministically inside the 8 enlarged paddy squares
 function makeGrassInstances(): PropTransform[] {
   const paddies: Array<[number, number, number, number]> = [
-    [-13.5, -11.5, 5.4, 4.4],
-    [-4.5, -12.0, 5.8, 4.0],
-    [3.5, -12.5, 4.4, 3.4],
-    [-16.5, 1.5, 3.4, 3.4],
-    [-8.0, 8.2, 4.4, 2.6],
-    [4.5, 8.0, 4.4, 2.8],
-    [16.5, -2.0, 3.8, 4.8],
+    [-21.5, -18.5, 8.2, 6.2],
+    [-7.5, -19.0, 8.6, 5.8],
+    [5.5, -20.0, 7.2, 5.2],
+    [26.5, -6.0, 6.2, 7.2],
+    [-27.5, 1.5, 5.8, 5.8],
+    [-12.5, 13.2, 7.2, 3.8],
+    [11.5, 13.2, 5.8, 3.8],
+    [-14.0, 33.5, 10.6, 4.8],
   ];
   const out: PropTransform[] = [];
   let seed = 1337;
@@ -370,11 +478,11 @@ function makeGrassInstances(): PropTransform[] {
     return (seed - 1) / 2147483646;
   };
   for (const [cx, cz, w, d] of paddies) {
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 20; i++) {
       const gx = cx + (rand() - 0.5) * w;
       const gz = cz + (rand() - 0.5) * d;
       const rot = rand() * Math.PI * 2;
-      const sc = 0.75 + rand() * 0.55;
+      const sc = 0.78 + rand() * 0.55;
       out.push([gx, 0.06, gz, rot, sc]);
     }
   }

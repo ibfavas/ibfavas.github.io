@@ -94,7 +94,7 @@ export const CoreTerrainAndZones: React.FC<{
       <group ref={officeRef} position={[0, 0.11, 0]}>
         <primitive object={office} />
       </group>
-      <primitive object={home} position={[-11, 0.11, -3]} />
+      <primitive object={home} position={[-17.5, 0.11, -5.0]} />
     </group>
   );
 };
@@ -118,7 +118,7 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
   });
 
   return (
-    <group position={[11, 1.3, -10]}>
+    <group position={[17.5, 1.3, -16.0]}>
       <primitive object={watchtower} />
       <group ref={beaconRef} position={[0, 5.2, 0]}>
         <mesh position={[0, -0.3, 6.2]} rotation={[Math.PI * 0.52, 0, 0]} raycast={() => null}>
@@ -139,7 +139,7 @@ const WatchtowerZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> 
 
 const WorkshopZone: React.FC<{ onReady: () => void }> = ({ onReady }) => {
   const workshop = usePreparedGLB('/models/workshop.glb', onReady);
-  return <primitive object={workshop} position={[10.5, 0.11, 5]} />;
+  return <primitive object={workshop} position={[16.8, 0.11, 8.0]} />;
 };
 
 const HouseboatZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> = ({
@@ -157,7 +157,7 @@ const HouseboatZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> =
   });
 
   return (
-    <group ref={boatRef} position={[-2, -0.06, 13.8]}>
+    <group ref={boatRef} position={[-3.2, -0.06, 21.2]}>
       <primitive object={houseboat} />
     </group>
   );
@@ -165,7 +165,7 @@ const HouseboatZone: React.FC<{ reducedMotion: boolean; onReady: () => void }> =
 
 const OldTreeZone: React.FC<{ onReady: () => void }> = ({ onReady }) => {
   const oldTree = usePreparedGLB('/models/old_tree.glb', onReady);
-  return <primitive object={oldTree} position={[-14.5, 0.28, 7.5]} />;
+  return <primitive object={oldTree} position={[-23.0, 0.28, 12.0]} />;
 };
 
 interface StreamedZonesProps {

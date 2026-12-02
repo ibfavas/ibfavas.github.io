@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { Atmosphere } from './Atmosphere';
 import { CameraRig, type CameraAngle, type CameraCommand } from './CameraRig';
 import { CaseRoomInterior } from './CaseRoomInterior';
+import { CatsEntity, type CatId } from './CatsEntity';
 import { FavasCharacter } from './FavasCharacter';
+import { InayaEntity } from './InayaEntity';
 import { InstancedProps } from './InstancedProps';
 import { CoreTerrainAndZones, StreamedZones } from './ProgressiveZones';
 import { WorldPins } from './WorldPins';
@@ -20,14 +22,21 @@ import type { PanelTarget } from '../types/nightWatch';
 interface NightWatchCanvasProps {
   reducedMotion: boolean;
   inInterior: boolean;
+  dawnProgress?: number;
+  nearbyStationId: InteriorPin['id'] | null;
+  sprintHeldRef: React.MutableRefObject<boolean>;
   cameraAngle: CameraAngle;
   cameraCommand: CameraCommand | null;
   onTriggerCommand: (cmd: CameraCommand) => void;
   onCycleAngle: () => void;
   onOpenPanel: (target: PanelTarget) => void;
   onOpenMemory: (id: 'home' | 'old-tree' | 'window') => void;
+  onOpenCat: (cat: CatId) => void;
+  onOpenInaya: () => void;
+  onNearInaya: () => void;
   onEnterInterior: () => void;
   onExitInterior: () => void;
+  onNearbyStationChange: (id: InteriorPin['id'] | null) => void;
 }
 
 const STREAM_ORDER: Array<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'> = [
@@ -74,14 +83,21 @@ const PerfProbe: React.FC = () => {
 export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   reducedMotion,
   inInterior,
+  dawnProgress = 0,
+  nearbyStationId,
+  sprintHeldRef,
   cameraAngle,
   cameraCommand,
   onTriggerCommand,
   onCycleAngle,
   onOpenPanel,
   onOpenMemory,
+  onOpenCat,
+  onOpenInaya,
+  onNearInaya,
   onEnterInterior,
   onExitInterior,
+  onNearbyStationChange,
 }) => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -120,10 +136,10 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     if (inInterior) {
       setShouldLoadInterior(true);
       setActiveStationId(null);
-      characterPosRef.current.set(0.45, INTERIOR_FLOOR_Y, 1.35);
+      characterPosRef.current.set(0.45, INTERIOR_FLOOR_Y, 1.85);
     } else {
       setActivePinId(null);
-      characterPosRef.current.set(0, 0.14, 4.4);
+      characterPosRef.current.set(0, 0.14, 4.6);
     }
   }, [inInterior]);
 
@@ -143,7 +159,9 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         e.code === 'ArrowUp' ||
         e.code === 'ArrowDown' ||
         e.code === 'ArrowLeft' ||
-        e.code === 'ArrowRight'
+        e.code === 'ArrowRight' ||
+        e.code === 'ShiftLeft' ||
+        e.code === 'ShiftRight'
       ) {
         keysPressedRef.current.add(e.code);
       }
@@ -199,11 +217,13 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       });
       if (pin.action.type === 'memory') {
         onOpenMemory(pin.action.memoryId);
+      } else if (pin.action.type === 'dialogue') {
+        onOpenInaya();
       } else {
         onOpenPanel(pin.action.target);
       }
     },
-    [onEnterInterior, onOpenMemory, onOpenPanel, onTriggerCommand]
+    [onEnterInterior, onOpenInaya, onOpenMemory, onOpenPanel, onTriggerCommand]
   );
 
   const handleSelectPin = useCallback(
@@ -297,26 +317,31 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   return (
     <div
       data-interior={inInterior ? 'true' : 'false'}
+      data-nearby-station={nearbyStationId ?? ''}
       className="relative h-[100dvh] w-full bg-paper overflow-hidden select-none"
     >
       <Canvas
         shadows="percentage"
         dpr={isMobile ? [1, 1.5] : [1, 2]}
-        camera={{ position: [15.2, 14.2, 23.2], fov: 42, near: 0.5, far: 140 }}
+        camera={{ position: [16.0, 14.8, 24.2], fov: 42, near: 0.5, far: 180 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <PerfProbe />
-        <Atmosphere isMobile={isMobile} reducedMotion={reducedMotion} />
+        <Atmosphere
+          isMobile={isMobile}
+          reducedMotion={reducedMotion}
+          dawnProgress={dawnProgress}
+        />
 
-        {/* Exterior invisible ground raycast plane */}
+        {/* Exterior invisible ground raycast plane covering enlarged 1.6x terrain + bridge */}
         {!inInterior && (
           <mesh
-            position={[0, 0.06, -1]}
+            position={[0, 0.06, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
             onPointerDown={handleWalkPlanePointerDown}
             onClick={handleWalkPlaneClick}
           >
-            <planeGeometry args={[48, 40]} />
+            <planeGeometry args={[84, 76]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
           </mesh>
         )}
@@ -334,10 +359,12 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             pendingPinRef={pendingPinRef}
             pendingStationRef={pendingStationRef}
             keysPressedRef={keysPressedRef}
+            sprintHeldRef={sprintHeldRef}
             reducedMotion={reducedMotion}
             inInterior={inInterior}
             onArrivePin={triggerPinAction}
             onArriveStation={triggerStationAction}
+            onNearbyStationChange={onNearbyStationChange}
             onNearOfficeDoor={() => setShouldLoadInterior(true)}
             onUserWalkStart={() => {
               isUserPanningRef.current = false;
@@ -353,12 +380,30 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           />
         </Suspense>
 
+        {coreReady && (
+          <Suspense fallback={null}>
+            <CatsEntity
+              characterPosRef={characterPosRef}
+              reducedMotion={reducedMotion}
+              isDawn={dawnProgress > 0.5}
+              onSelectCat={onOpenCat}
+            />
+            <InayaEntity
+              characterPosRef={characterPosRef}
+              reducedMotion={reducedMotion}
+              onSelectInaya={onOpenInaya}
+              onNearInaya={onNearInaya}
+            />
+          </Suspense>
+        )}
+
         {shouldLoadInterior && (
           <Suspense fallback={null}>
             <CaseRoomInterior
               visible={inInterior}
               reducedMotion={reducedMotion}
               activeStationId={activeStationId}
+              nearbyStationId={nearbyStationId}
               onReady={() => setInteriorReady(true)}
               onSelectStation={handleSelectStation}
               onWalkFloor={handleWalkFloor}

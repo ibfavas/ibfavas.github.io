@@ -15,6 +15,7 @@ interface CaseRoomInteriorProps {
   visible: boolean;
   reducedMotion: boolean;
   activeStationId: string | null;
+  nearbyStationId: string | null;
   onReady: () => void;
   onSelectStation: (pin: InteriorPin) => void;
   onWalkFloor: (x: number, z: number) => void;
@@ -23,10 +24,11 @@ interface CaseRoomInteriorProps {
 const SingleStationPin: React.FC<{
   pin: InteriorPin;
   isActive: boolean;
+  isNearby: boolean;
   reducedMotion: boolean;
   btnMapRef: React.MutableRefObject<Map<string, HTMLButtonElement>>;
   onSelectStation: (pin: InteriorPin) => void;
-}> = ({ pin, isActive, reducedMotion, btnMapRef, onSelectStation }) => {
+}> = ({ pin, isActive, isNearby, reducedMotion, btnMapRef, onSelectStation }) => {
   const diamondRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
@@ -39,35 +41,37 @@ const SingleStationPin: React.FC<{
     if (!diamondRef.current) return;
     if (reducedMotion) {
       diamondRef.current.position.y = pin.position[1] + 0.95;
+      diamondRef.current.scale.setScalar(isNearby ? 1.2 : 1.0);
     } else {
       const t = clock.elapsedTime;
-      diamondRef.current.rotation.y = t * 1.1;
+      diamondRef.current.rotation.y = t * (isNearby ? 1.8 : 1.1);
       diamondRef.current.position.y =
         pin.position[1] + 0.95 + Math.sin(t * 2.2 + pin.position[0]) * 0.06;
+      const pulse = isNearby ? 1.18 + Math.sin(t * 5.0) * 0.14 : 1.0;
+      diamondRef.current.scale.setScalar(pulse);
     }
   });
 
-  const highlight = isActive || hovered;
+  const highlight = isActive || isNearby || hovered;
 
   return (
     <group>
+      {/* Visual floor marker ring (non-interactive so hit areas stay strictly on the pin) */}
       <mesh
         position={[pin.position[0], pin.position[1] + 0.025, pin.position[2]]}
         rotation={[-Math.PI / 2, 0, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelectStation(pin);
-        }}
+        raycast={() => null}
       >
-        <ringGeometry args={[0.2, 0.3, 18]} />
+        <ringGeometry args={[0.16, 0.25, 16]} />
         <meshBasicMaterial
           color={highlight ? '#d4ff4d' : '#b8f244'}
           transparent
-          opacity={highlight ? 0.95 : 0.65}
+          opacity={highlight ? 0.95 : 0.62}
           side={THREE.DoubleSide}
         />
       </mesh>
 
+      {/* Shrunk clickable diamond pin */}
       <mesh
         ref={diamondRef}
         position={[pin.position[0], pin.position[1] + 0.95, pin.position[2]]}
@@ -85,11 +89,11 @@ const SingleStationPin: React.FC<{
           document.body.style.cursor = 'auto';
         }}
       >
-        <octahedronGeometry args={[0.16, 0]} />
+        <octahedronGeometry args={[0.14, 0]} />
         <meshStandardMaterial
           color={highlight ? '#e0ff70' : '#b8f244'}
           emissive="#a8e642"
-          emissiveIntensity={highlight ? 1.8 : 1.1}
+          emissiveIntensity={highlight ? 1.9 : 1.1}
           roughness={0.35}
         />
       </mesh>
@@ -103,11 +107,12 @@ const SingleStationPin: React.FC<{
           ref={setBtnRef}
           type="button"
           data-station-id={pin.id}
+          data-nearby={isNearby ? 'true' : 'false'}
           onClick={(e) => {
             e.stopPropagation();
             onSelectStation(pin);
           }}
-          className={`px-2 py-1 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
+          className={`px-2 py-0.5 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
             highlight
               ? 'bg-accent text-accent-ink border-accent font-bold'
               : 'bg-paper/95 text-ink border-rule hover:border-accent'
@@ -117,6 +122,11 @@ const SingleStationPin: React.FC<{
           <span className={highlight ? 'ml-1.5 opacity-80' : 'ml-1.5 text-practical'}>
             {pin.sublabel}
           </span>
+          {isNearby && (
+            <span className="ml-1.5 px-1 py-0.5 rounded-sm bg-paper text-accent text-[10px] font-bold">
+              OPEN
+            </span>
+          )}
         </button>
       </Html>
     </group>
@@ -127,6 +137,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
   visible,
   reducedMotion,
   activeStationId,
+  nearbyStationId,
   onReady,
   onSelectStation,
   onWalkFloor,
@@ -159,7 +170,6 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
-      // Clone materials so per-wall opacity fading never mutates cached GLTF materials
       if (Array.isArray(mesh.material)) {
         mesh.material = mesh.material.map((m) => m.clone());
       } else if (mesh.material) {
@@ -214,7 +224,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     const delta = Math.min(rawDelta, 0.1);
     const fadeStep = reducedMotion ? 1 : Math.min(1, delta * 9);
 
-    // 1. Fade walls between camera and room center so view is never blocked
+    // 1. Fade walls between camera and respaced 6.2 x 5.2 room center
     const camPos = camera.position;
     const fadeGroup = (meshes: THREE.Mesh[], hide: boolean) => {
       const targetOpacity = hide ? 0.12 : 1.0;
@@ -228,10 +238,10 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
       }
     };
 
-    fadeGroup(wallGroups.south, camPos.z > 1.35);
-    fadeGroup(wallGroups.east, camPos.x > 1.65);
-    fadeGroup(wallGroups.west, camPos.x < -1.65);
-    fadeGroup(wallGroups.north, camPos.z < -1.65);
+    fadeGroup(wallGroups.south, camPos.z > 1.85);
+    fadeGroup(wallGroups.east, camPos.x > 2.35);
+    fadeGroup(wallGroups.west, camPos.x < -2.35);
+    fadeGroup(wallGroups.north, camPos.z < -2.25);
 
     // 2. Overlap-free station labels indoors
     const entries: Array<{
@@ -265,7 +275,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
         sx: (scratchVec.current.x * 0.5 + 0.5) * size.width,
         sy: (-scratchVec.current.y * 0.5 + 0.5) * size.height,
         w: btn.offsetWidth || 120,
-        h: btn.offsetHeight || 26,
+        h: btn.offsetHeight || 24,
       });
     }
 
@@ -275,7 +285,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     entries.forEach((item, rank) => {
       const isNearest = rank === 0;
       const isSelected = activeStationId === item.pin.id;
-      const pad = 6;
+      const pad = 8;
       let offsetY = 0;
 
       for (let step = 0; step < 5; step++) {
@@ -297,12 +307,12 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
           placed.push(rect);
           break;
         }
-        offsetY -= item.h + 10;
+        offsetY -= item.h + 12;
         if (step === 4) placed.push(rect);
       }
 
       item.btn.style.transform = offsetY === 0 ? '' : `translateY(${offsetY}px)`;
-      item.btn.style.opacity = isNearest || isSelected ? '1' : '0.9';
+      item.btn.style.opacity = isNearest || isSelected ? '1' : '0.92';
     });
   });
 
@@ -312,19 +322,19 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     <group name="case-room-interior">
       <primitive object={cloned} position={[0, 0.11, 0]} />
 
-      {/* Warm desk lamp practical + soft interior fill */}
+      {/* Warm desk lamp practical + soft cool fill across enlarged room */}
       <pointLight
-        position={[0.12, 1.75, -0.95]}
+        position={[-0.65, 1.85, -1.65]}
         color="#f7b34c"
-        intensity={10.5}
-        distance={8.5}
+        intensity={13.0}
+        distance={11.0}
         decay={2}
       />
       <pointLight
-        position={[0.9, 2.25, 0.45]}
+        position={[1.15, 2.35, 0.55]}
         color="#7da8b3"
-        intensity={6.0}
-        distance={8.5}
+        intensity={8.0}
+        distance={11.0}
         decay={2}
       />
 
@@ -353,7 +363,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
           onWalkFloor(ix, iz);
         }}
       >
-        <planeGeometry args={[4.4, 3.8]} />
+        <planeGeometry args={[5.9, 4.9]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
@@ -362,6 +372,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
           key={pin.id}
           pin={pin}
           isActive={activeStationId === pin.id}
+          isNearby={nearbyStationId === pin.id}
           reducedMotion={reducedMotion}
           btnMapRef={btnMapRef}
           onSelectStation={onSelectStation}

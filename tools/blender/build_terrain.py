@@ -60,71 +60,95 @@ def build():
     # So Three.js South (+Z = +13.8) corresponds to Blender Y = -13.8,
     # Three.js North-East (+X=11, -Z=-10) corresponds to Blender (X=11, Y=+10).
 
-    # Base island earth slab (north of canal)
-    c.add_box("ground_main", (52.0, 34.0, 1.2), (0.0, 5.5, -0.6), m_earth)
-    # Far bank south of canal
-    c.add_box("ground_far_bank", (52.0, 10.0, 1.2), (0.0, -23.0, -0.6), m_earth)
+    # Base island earth slab (north of canal: ~1.6x wider, Blender X [-42..42], Y [-17..+37])
+    c.add_box("ground_main", (84.0, 54.0, 1.2), (0.0, 10.0, -0.6), m_earth)
+    # Far bank south of canal (Blender Y [-41..-27] -> Three Z [+27..+41])
+    c.add_box("ground_far_bank", (84.0, 14.0, 1.2), (0.0, -34.0, -0.6), m_earth)
 
-    # Canal bank retaining ledge along Blender Y = -10.5 (Three.js Z = +10.5)
-    c.add_box("canal_north_bank", (52.0, 1.0, 0.45), (0.0, -11.0, 0.08), m_canal_bank)
-    c.add_box("canal_south_bank", (52.0, 1.0, 0.45), (0.0, -18.2, 0.08), m_canal_bank)
+    # Canal bank retaining ledge along Blender Y = -17.0 (Three.js Z = +17.0) and -27.2 (+27.2)
+    c.add_box("canal_north_bank", (84.0, 1.0, 0.45), (0.0, -17.2, 0.08), m_canal_bank)
+    c.add_box("canal_south_bank", (84.0, 1.0, 0.45), (0.0, -27.2, 0.08), m_canal_bank)
 
     # Central Office plaza
-    c.add_cylinder("plaza_office", 4.6, 4.8, 0.14, 16, (0.0, 0.0, 0.04), m_path)
+    c.add_cylinder("plaza_office", 4.8, 5.0, 0.14, 16, (0.0, 0.0, 0.04), m_path)
 
-    # North-East Watchtower earthen rise (Blender X=11, Y=10 -> Three X=11, Z=-10)
-    c.add_cylinder("watchtower_rise", 5.2, 3.6, 1.25, 12, (11.0, 10.0, 0.58), m_bund)
-    c.add_cylinder("watchtower_pad", 3.4, 3.4, 0.16, 12, (11.0, 10.0, 1.22), m_stone)
+    # North-East Watchtower earthen rise (Blender X=17.5, Y=16.0 -> Three X=17.5, Z=-16.0)
+    c.add_cylinder("watchtower_rise", 6.2, 4.0, 1.25, 14, (17.5, 16.0, 0.58), m_bund)
+    c.add_cylinder("watchtower_pad", 3.8, 3.8, 0.16, 12, (17.5, 16.0, 1.22), m_stone)
 
-    # Home pad (West: Blender X=-11, Y=+3 -> Three X=-11, Z=-3)
-    c.add_cylinder("home_pad", 4.0, 4.2, 0.14, 14, (-11.0, 3.0, 0.04), m_stone)
+    # Home pad (West: Blender X=-17.5, Y=+5.0 -> Three X=-17.5, Z=-5.0)
+    c.add_cylinder("home_pad", 4.6, 4.8, 0.14, 14, (-17.5, 5.0, 0.04), m_stone)
 
-    # Workshop pad (South-East: Blender X=10.5, Y=-5 -> Three X=10.5, Z=+5)
-    c.add_cylinder("workshop_pad", 4.2, 4.4, 0.14, 14, (10.5, -5.0, 0.04), m_stone)
+    # Workshop pad (South-East: Blender X=16.8, Y=-8.0 -> Three X=16.8, Z=+8.0)
+    c.add_cylinder("workshop_pad", 4.6, 4.8, 0.14, 14, (16.8, -8.0, 0.04), m_stone)
 
-    # Old Tree mound (West-South edge: Blender X=-14.5, Y=-7.5 -> Three X=-14.5, Z=+7.5)
-    c.add_cylinder("old_tree_mound", 2.8, 2.3, 0.35, 10, (-14.5, -7.5, 0.15), m_bund)
+    # Old Tree mound (West-South edge: Blender X=-23.0, Y=-12.0 -> Three X=-23.0, Z=+12.0)
+    c.add_cylinder("old_tree_mound", 4.0, 3.4, 0.32, 12, (-23.0, -12.0, 0.14), m_bund)
 
-    # Wooden jetty extending into canal toward Houseboat (Blender X=-2, Y=-10.8 to -12.6 -> Three X=-2, Z=+10.8..12.6)
-    c.add_box("jetty_deck", (2.0, 2.4, 0.14), (-2.0, -11.4, 0.24), m_wood)
-    for px in (-2.85, -1.15):
-        for py in (-10.6, -12.4):
+    # Wooden jetty extending into canal toward Houseboat (Blender X=-3.2, Y=-16.8..-19.8 -> Three X=-3.2, Z=+16.8..19.8)
+    c.add_box("jetty_deck", (2.2, 3.0, 0.14), (-3.2, -18.2, 0.24), m_wood)
+    for px in (-4.1, -2.3):
+        for py in (-17.0, -19.5):
             c.add_cylinder(f"jetty_post_{px}_{py}", 0.1, 0.1, 0.9, 6, (px, py, 0.0), m_wood)
 
-    # Winding wet footpaths connecting central plaza to all zones
+    # Small arched wooden footbridge over the canal (Blender X=+6.5, Y=-16.6..-27.6 -> Three Z=+16.6..+27.6)
+    bx = 6.5
+    bridge_segs = 7
+    for s in range(bridge_segs):
+        t = (s + 0.5) / bridge_segs
+        by = -16.8 - t * 10.6
+        arc = math.sin(t * math.pi)
+        bz = 0.18 + arc * 0.65
+        pitch = math.cos(t * math.pi) * 0.18
+        c.add_box(f"bridge_deck_{s}", (2.1, 1.65, 0.12), (bx, by, bz), m_wood, rotation=(pitch, 0.0, 0.0))
+    for side_x in (bx - 0.98, bx + 0.98):
+        for py in (-17.2, -19.6, -22.1, -24.6, -27.0):
+            t_p = (-16.8 - py) / 10.6
+            pz = 0.18 + math.sin(t_p * math.pi) * 0.65 + 0.45
+            c.add_cylinder(f"bridge_post_{side_x}_{py}", 0.07, 0.07, 0.9, 6, (side_x, py, pz), m_wood)
+        c.add_box(f"bridge_rail_{side_x}", (0.08, 10.8, 0.07), (side_x, -22.1, 1.15), m_wood)
+
+    # Winding wet footpaths connecting central plaza to all zones (~1.6x network + bridge spur)
     paths = [
-        ("path_home_1", (0.0, 0.0), (-5.5, 1.8)),
-        ("path_home_2", (-5.5, 1.8), (-10.0, 2.6)),
-        ("path_watch_1", (0.0, 0.0), (5.5, 4.5)),
-        ("path_watch_2", (5.5, 4.5), (9.2, 8.2)),
-        ("path_work_1", (0.0, 0.0), (5.2, -2.5)),
-        ("path_work_2", (5.2, -2.5), (9.2, -4.6)),
-        ("path_boat_1", (0.0, 0.0), (-1.2, -5.2)),
-        ("path_boat_2", (-1.2, -5.2), (-2.0, -10.2)),
-        ("path_tree_1", (-5.5, 1.8), (-10.0, -3.5)),
-        ("path_tree_2", (-10.0, -3.5), (-13.2, -6.8)),
+        ("path_home_1", (0.0, 0.0), (-8.8, 2.8)),
+        ("path_home_2", (-8.8, 2.8), (-16.2, 4.4)),
+        ("path_watch_1", (0.0, 0.0), (8.8, 7.2)),
+        ("path_watch_2", (8.8, 7.2), (14.6, 13.0)),
+        ("path_work_1", (0.0, 0.0), (8.4, -4.0)),
+        ("path_work_2", (8.4, -4.0), (14.8, -7.2)),
+        ("path_boat_1", (0.0, 0.0), (-1.8, -8.5)),
+        ("path_boat_2", (-1.8, -8.5), (-3.2, -16.6)),
+        ("path_tree_1", (-8.8, 2.8), (-16.0, -5.6)),
+        ("path_tree_2", (-16.0, -5.6), (-20.8, -10.8)),
+        ("path_bridge_1", (8.4, -4.0), (6.5, -11.0)),
+        ("path_bridge_2", (6.5, -11.0), (6.5, -16.6)),
+        ("path_far_bank", (6.5, -27.4), (6.5, -30.5)),
     ]
     for pname, p1, p2 in paths:
-        add_path_segment(pname, p1, p2, 1.35, m_path)
+        add_path_segment(pname, p1, p2, 1.5, m_path)
 
-    # Stepping stones along main path
+    # Stepping stones along main routes
     stones = [
-        (-3.2, 1.0), (-7.6, 2.2), (3.0, 2.4), (7.2, 6.2),
-        (3.0, -1.4), (7.4, -3.6), (-0.7, -3.4), (-1.6, -7.8),
-        (-8.2, -1.2), (-11.6, -5.0),
+        (-4.5, 1.5), (-12.5, 3.6), (-15.0, 4.2),
+        (4.5, 3.7), (11.6, 10.0),
+        (4.5, -2.1), (11.6, -5.6),
+        (-0.9, -4.3), (-2.5, -12.6),
+        (-12.2, -1.4), (-18.4, -8.2),
+        (7.4, -7.5), (6.5, -13.8),
     ]
     for i, (sx, sy) in enumerate(stones):
-        c.add_cylinder(f"stone_{i}", 0.34, 0.38, 0.06, 7, (sx, sy, 0.06), m_stone)
+        c.add_cylinder(f"stone_{i}", 0.36, 0.40, 0.06, 7, (sx, sy, 0.06), m_stone)
 
-    # Paddy field squares framing the landscape
+    # Paddy field squares framing the enlarged landscape
     paddies = [
-        ("paddy_nw", -13.5, 11.5, 6.5, 5.5),
-        ("paddy_nc", -4.5, 12.0, 7.0, 5.0),
-        ("paddy_ne_l", 3.5, 12.5, 5.5, 4.5),
-        ("paddy_sw", -16.5, -1.5, 4.5, 4.5),
-        ("paddy_sc_w", -8.0, -8.2, 5.5, 3.6),
-        ("paddy_sc_e", 4.5, -8.0, 5.5, 3.8),
-        ("paddy_se", 16.5, 2.0, 5.0, 6.0),
+        ("paddy_nw", -21.5, 18.5, 9.5, 7.5),
+        ("paddy_nc", -7.5, 19.0, 10.0, 7.0),
+        ("paddy_ne_l", 5.5, 20.0, 8.5, 6.5),
+        ("paddy_ne_r", 26.5, 6.0, 7.5, 8.5),
+        ("paddy_sw", -27.5, -1.5, 7.0, 7.0),
+        ("paddy_sc_w", -12.5, -13.2, 8.5, 5.0),
+        ("paddy_sc_e", 11.5, -13.2, 7.0, 5.0),
+        ("paddy_far_w", -14.0, -33.5, 12.0, 6.0),
     ]
     for name, cx, cy, w, d in paddies:
         add_paddy_frame(name, cx, cy, w, d, m_bund, m_paddy_water)

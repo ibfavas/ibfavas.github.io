@@ -23,17 +23,18 @@ def build():
             f"root_{i}", 0.28, 0.12, 1.35, 6, (rx, ry, 0.55), m_bark, rotation=(0.35, 0.0, rot_z)
         )
 
-    # Two thick limbs + hanging aerial roots
+    # Two thick limbs + sheltering SE bough + hanging aerial roots
     c.add_cylinder("limb_w", 0.26, 0.16, 1.9, 6, (-0.75, 0.1, 2.75), m_bark, rotation=(0.0, -0.68, 0.2))
-    c.add_cylinder("limb_e", 0.24, 0.14, 1.8, 6, (0.72, -0.15, 2.7), m_bark, rotation=(0.0, 0.65, -0.3))
+    c.add_cylinder("limb_e", 0.24, 0.14, 2.3, 6, (0.95, -0.45, 2.65), m_bark, rotation=(0.32, 0.72, -0.45))
     c.add_cylinder("aerial_1", 0.06, 0.04, 2.1, 5, (-1.2, 0.2, 1.3), m_bark)
     c.add_cylinder("aerial_2", 0.05, 0.04, 1.9, 5, (1.15, -0.25, 1.25), m_bark)
 
-    # Low-poly clay canopy clusters
-    c.add_cylinder("canopy_core", 2.0, 1.2, 1.5, 8, (0.0, 0.0, 3.45), m_canopy_1)
-    c.add_cylinder("canopy_top", 1.35, 0.65, 1.15, 8, (0.15, 0.1, 4.3), m_canopy_2)
-    c.add_cylinder("canopy_w", 1.25, 0.7, 1.05, 7, (-1.35, 0.2, 3.15), m_canopy_2)
-    c.add_cylinder("canopy_e", 1.2, 0.65, 1.0, 7, (1.25, -0.25, 3.05), m_canopy_1)
+    # Low-poly clay canopy clusters (extended SE canopy shelters Inaya's reading bench)
+    c.add_cylinder("canopy_core", 2.1, 1.25, 1.5, 8, (0.0, 0.0, 3.45), m_canopy_1)
+    c.add_cylinder("canopy_top", 1.4, 0.68, 1.15, 8, (0.15, 0.1, 4.3), m_canopy_2)
+    c.add_cylinder("canopy_w", 1.3, 0.72, 1.05, 7, (-1.45, 0.2, 3.15), m_canopy_2)
+    c.add_cylinder("canopy_e", 1.55, 0.85, 1.1, 8, (1.55, -0.75, 3.05), m_canopy_1)
+    c.add_cylinder("canopy_se_bough", 1.25, 0.7, 0.9, 7, (2.15, -1.2, 2.85), m_canopy_2)
 
     # Stone plinth + small lantern by the roots
     c.add_box("plinth", (0.72, 0.72, 0.65), (1.35, -0.85, 0.325), m_stone)

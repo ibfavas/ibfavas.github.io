@@ -67,31 +67,31 @@ def build():
     m_shelf_face = c.make_clay_material("cr_shelf_face", "#1d2f34", roughness=0.75)
     m_cert_face = c.make_clay_material("cr_cert_face", "#d8c7a6", roughness=0.65)
 
-    # Floor & woven rug (inside office.glb 5.0 x 4.4 footprint, plinth top z=0.32)
-    c.add_box("floor", (4.85, 4.25, 0.1), (0.0, 0.0, 0.34), m_floor)
-    c.add_box("rug", (2.6, 1.9, 0.03), (-0.45, 0.25, 0.405), m_rug)
+    # Floor & woven rug (~1.57x area: 6.20 x 5.20, top z=0.39 + 0.11 = 0.50 Three.js)
+    c.add_box("floor", (6.20, 5.20, 0.1), (0.0, 0.0, 0.34), m_floor)
+    c.add_box("rug", (3.4, 2.5, 0.03), (0.0, -0.1, 0.405), m_rug)
 
     # Four separate named cutaway walls (z=0.34..2.84) for camera occlusion fading in Three.js
-    # North wall (+Y in Blender -> -Z in Three.js) built around the rain window opening (x in [-1.55, 0.15], z in [1.35, 2.35])
-    c.add_box("wall_north_base", (4.85, 0.16, 1.05), (0.0, 2.08, 0.865), m_wall)
-    c.add_box("wall_north_top", (4.85, 0.16, 0.50), (0.0, 2.08, 2.60), m_wall)
-    c.add_box("wall_north_left", (0.88, 0.16, 1.00), (-1.98, 2.08, 1.85), m_wall)
-    c.add_box("wall_north_right", (2.28, 0.16, 1.00), (1.28, 2.08, 1.85), m_wall)
-    # Window frame & mullions (glass left open/subtle in Three.js so exterior monsoon rain shines through!)
-    c.add_box("window_frame_b", (1.76, 0.20, 0.07), (-0.70, 2.08, 1.36), m_wood)
-    c.add_box("window_frame_t", (1.76, 0.20, 0.07), (-0.70, 2.08, 2.35), m_wood)
-    c.add_box("window_mullion_v", (0.05, 0.12, 0.98), (-0.70, 2.08, 1.85), m_wood)
-    c.add_box("window_mullion_h", (1.70, 0.12, 0.05), (-0.70, 2.08, 1.85), m_wood)
+    # North wall (+Y in Blender -> -Z in Three.js) with centered Rain Window opening (x in [-0.25, +1.45], z in [1.35, 2.35])
+    c.add_box("wall_north_base", (6.20, 0.16, 1.05), (0.0, 2.52, 0.865), m_wall)
+    c.add_box("wall_north_top", (6.20, 0.16, 0.50), (0.0, 2.52, 2.60), m_wall)
+    c.add_box("wall_north_left", (2.82, 0.16, 1.00), (-1.69, 2.52, 1.85), m_wall)
+    c.add_box("wall_north_right", (1.62, 0.16, 1.00), (2.29, 2.52, 1.85), m_wall)
+    # Window frame & mullions (glass left open so exterior monsoon rain shines through!)
+    c.add_box("window_frame_b", (1.76, 0.20, 0.07), (0.60, 2.52, 1.36), m_wood)
+    c.add_box("window_frame_t", (1.76, 0.20, 0.07), (0.60, 2.52, 2.35), m_wood)
+    c.add_box("window_mullion_v", (0.05, 0.12, 0.98), (0.60, 2.52, 1.85), m_wood)
+    c.add_box("window_mullion_h", (1.70, 0.12, 0.05), (0.60, 2.52, 1.85), m_wood)
 
     # West wall (-X)
-    c.add_box("wall_west", (0.16, 4.25, 2.50), (-2.38, 0.0, 1.59), m_wall)
+    c.add_box("wall_west", (0.16, 5.20, 2.50), (-3.02, 0.0, 1.59), m_wall)
     # East wall (+X)
-    c.add_box("wall_east", (0.16, 4.25, 2.50), (2.38, 0.0, 1.59), m_wall)
-    # South wall (-Y in Blender -> +Z in Three.js, front cutaway slightly lower height 1.85m + door)
-    c.add_box("wall_south", (4.85, 0.16, 2.15), (0.0, -2.08, 1.415), m_wall)
+    c.add_box("wall_east", (0.16, 5.20, 2.50), (3.02, 0.0, 1.59), m_wall)
+    # South wall (-Y in Blender -> +Z in Three.js, front cutaway slightly lower height + door)
+    c.add_box("wall_south", (6.20, 0.16, 2.15), (0.0, -2.52, 1.415), m_wall)
 
-    # 1. DESK WITH THREE MONITORS (CVE case files + desk lamp) at (-0.65, +1.05)
-    dx, dy = -0.65, 1.05
+    # 1. DESK WITH THREE MONITORS in North-West bay (Three X=-1.45, Z=-1.65 -> Blender X=-1.45, Y=+1.65)
+    dx, dy = -1.45, 1.65
     c.add_box("desk_top", (2.15, 0.88, 0.08), (dx, dy, 1.12), m_desk)
     for lx in (-0.95, 0.95):
         for ly in (-0.34, 0.34):
@@ -108,7 +108,6 @@ def build():
         c.add_box(f"{mname}_stand", (0.18, 0.14, 0.04), (mx, my, 1.18), m_metal, rotation=(0.0, 0.0, yaw))
         c.add_box(f"{mname}_neck", (0.06, 0.05, 0.22), (mx, my + 0.02, 1.28), m_metal, rotation=(0.0, 0.0, yaw))
         c.add_box(f"{mname}_frame", (0.54, 0.05, 0.36), (mx, my, 1.42), m_metal, rotation=(0.0, 0.0, yaw))
-        # Screen quad facing -Y (toward chair/room centre)
         import math
         off_x = math.sin(yaw) * 0.028
         off_y = -math.cos(yaw) * 0.028
@@ -125,20 +124,18 @@ def build():
     c.add_box("chair_back", (0.44, 0.07, 0.50), (dx - 0.05, dy - 0.92, 1.10), m_trim)
     c.add_cylinder("chair_stem", 0.04, 0.04, 0.42, 6, (dx - 0.05, dy - 0.72, 0.60), m_metal)
 
-    # 2. EVIDENCE BOARD on West wall (6 projects)
-    c.add_box("evidence_board_frame", (0.08, 2.05, 1.18), (-2.26, -0.35, 1.72), m_board)
-    add_uv_plane("board_canvas", 1.90, 1.04, (-2.21, -0.35, 1.72), (0.0, 0.0, -1.5707963), m_board_face)
-    # Red pin nodes on board
+    # 2. EVIDENCE BOARD on West wall South-Center (Three Z=+0.75 -> Blender Y=-0.75)
+    c.add_box("evidence_board_frame", (0.08, 2.05, 1.18), (-2.90, -0.75, 1.72), m_board)
+    add_uv_plane("board_canvas", 1.90, 1.04, (-2.85, -0.75, 1.72), (0.0, 0.0, -1.5707963), m_board_face)
     for bz in (1.42, 1.98):
-        for by in (-0.95, -0.35, 0.25):
-            c.add_box(f"board_pin_{by}_{bz}", (0.03, 0.05, 0.05), (-2.19, by, bz), m_red)
+        for by in (-1.35, -0.75, -0.15):
+            c.add_box(f"board_pin_{by}_{bz}", (0.03, 0.05, 0.05), (-2.83, by, bz), m_red)
 
-    # 3. ARCHIVE SHELF on East wall (7 writeup dossiers)
-    sx, sy = 2.06, 0.85
+    # 3. ARCHIVE SHELF on East wall Center-South (Three Z=+0.35 -> Blender Y=-0.35)
+    sx, sy = 2.70, -0.35
     c.add_box("archive_shelf_body", (0.46, 1.75, 2.05), (sx, sy, 1.41), m_wood)
     for sz in (0.95, 1.48, 2.00):
         c.add_box(f"shelf_plank_{sz}", (0.44, 1.66, 0.04), (sx - 0.02, sy, sz), m_desk)
-    # 7 dossier folders distributed on shelves
     folder_spots = [
         (sy - 0.52, 2.20), (sy, 2.20), (sy + 0.52, 2.20),
         (sy - 0.45, 1.68), (sy + 0.35, 1.68),
@@ -146,19 +143,18 @@ def build():
     ]
     for i, (fy, fz) in enumerate(folder_spots):
         c.add_box(f"dossier_folder_{i}", (0.28, 0.34, 0.36), (sx - 0.04, fy, fz), m_folder)
-    # Shelf header plate facing -X (into room)
     add_uv_plane("shelf_label", 1.45, 0.22, (sx - 0.24, sy, 2.34), (0.0, 0.0, 1.5707963), m_shelf_face)
 
-    # 4. CREDENTIALS WALL (Framed certificate on North wall right of window)
-    cx, cy, cz = 1.18, 1.98, 1.78
+    # 4. CREDENTIALS WALL (Framed certificate in North-East bay, Blender X=+2.25, Y=+2.42)
+    cx, cy, cz = 2.25, 2.42, 1.78
     c.add_box("cert_frame", (1.12, 0.06, 0.78), (cx, cy, cz), m_wood)
     add_uv_plane("cert_canvas", 0.96, 0.64, (cx, cy - 0.035, cz), (0.0, 0.0, 3.1415926), m_cert_face)
     c.add_box("cert_seal", (0.10, 0.02, 0.10), (cx + 0.30, cy - 0.04, cz - 0.16), m_amber)
 
-    # 5. EXIT DOOR on South wall (+Z in Three.js -> -Y in Blender)
-    c.add_box("exit_door", (0.95, 0.10, 1.85), (1.35, -1.99, 1.31), m_wood)
-    c.add_box("exit_door_handle", (0.08, 0.08, 0.04), (1.02, -1.92, 1.24), m_amber)
-    c.add_box("exit_door_light", (0.22, 0.08, 0.10), (1.35, -1.96, 2.30), m_lime)
+    # 5. EXIT DOOR on South-East wall (Three X=+1.75, Z=+2.43 -> Blender X=+1.75, Y=-2.43)
+    c.add_box("exit_door", (0.95, 0.10, 1.85), (1.75, -2.43, 1.31), m_wood)
+    c.add_box("exit_door_handle", (0.08, 0.08, 0.04), (1.42, -2.36, 1.24), m_amber)
+    c.add_box("exit_door_light", (0.22, 0.08, 0.10), (1.75, -2.40, 2.30), m_lime)
 
     c.export_glb("office_interior.glb")
 

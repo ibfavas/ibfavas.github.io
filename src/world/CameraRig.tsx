@@ -22,15 +22,15 @@ interface CameraRigProps {
   isUserPanningRef: React.MutableRefObject<boolean>;
 }
 
-const FOLLOW_BASE_OFFSET = new THREE.Vector3(15.2, 14.2, 17.8);
-const WATCHTOWER_BASE_TARGET = new THREE.Vector3(0, 0.4, 0.8);
-const WATCHTOWER_BASE_OFFSET = new THREE.Vector3(21, 24.5, 27);
-const STREET_BASE_OFFSET = new THREE.Vector3(-7.4, 2.35, 8.6);
+const FOLLOW_BASE_OFFSET = new THREE.Vector3(16.0, 14.8, 18.8);
+const WATCHTOWER_BASE_TARGET = new THREE.Vector3(0, 0.4, 2.0);
+const WATCHTOWER_BASE_OFFSET = new THREE.Vector3(32, 37, 41);
+const STREET_BASE_OFFSET = new THREE.Vector3(-7.6, 2.45, 8.8);
 
-const INT_FOLLOW_OFFSET = new THREE.Vector3(4.5, 4.1, 5.4);
+const INT_FOLLOW_OFFSET = new THREE.Vector3(5.6, 4.9, 6.6);
 const INT_WATCHTOWER_TARGET = new THREE.Vector3(0, 1.15, 0);
-const INT_WATCHTOWER_OFFSET = new THREE.Vector3(5.8, 6.2, 6.6);
-const INT_STREET_OFFSET = new THREE.Vector3(-2.6, 1.35, 3.0);
+const INT_WATCHTOWER_OFFSET = new THREE.Vector3(7.4, 7.9, 8.4);
+const INT_STREET_OFFSET = new THREE.Vector3(-3.2, 1.45, 3.6);
 
 function getAspectScale(width: number, height: number): number {
   const aspect = width / Math.max(1, height);
@@ -42,18 +42,18 @@ const EXT_LIMITS: Record<
   CameraAngle,
   { minDistance: number; maxDistance: number; minPolar: number; maxPolar: number }
 > = {
-  follow: { minDistance: 8, maxDistance: 58, minPolar: Math.PI * 0.16, maxPolar: Math.PI * 0.43 },
-  watchtower: { minDistance: 14, maxDistance: 68, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.39 },
-  street: { minDistance: 4.8, maxDistance: 24, minPolar: Math.PI * 0.28, maxPolar: Math.PI * 0.485 },
+  follow: { minDistance: 8.5, maxDistance: 78, minPolar: Math.PI * 0.15, maxPolar: Math.PI * 0.43 },
+  watchtower: { minDistance: 18, maxDistance: 98, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.39 },
+  street: { minDistance: 5.0, maxDistance: 32, minPolar: Math.PI * 0.28, maxPolar: Math.PI * 0.485 },
 };
 
 const INT_LIMITS: Record<
   CameraAngle,
   { minDistance: number; maxDistance: number; minPolar: number; maxPolar: number }
 > = {
-  follow: { minDistance: 3.0, maxDistance: 11.5, minPolar: Math.PI * 0.16, maxPolar: Math.PI * 0.43 },
-  watchtower: { minDistance: 4.2, maxDistance: 14.0, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.39 },
-  street: { minDistance: 2.2, maxDistance: 6.8, minPolar: Math.PI * 0.24, maxPolar: Math.PI * 0.47 },
+  follow: { minDistance: 3.4, maxDistance: 15.5, minPolar: Math.PI * 0.16, maxPolar: Math.PI * 0.43 },
+  watchtower: { minDistance: 5.0, maxDistance: 18.5, minPolar: Math.PI * 0.12, maxPolar: Math.PI * 0.39 },
+  street: { minDistance: 2.4, maxDistance: 8.5, minPolar: Math.PI * 0.24, maxPolar: Math.PI * 0.47 },
 };
 
 export const CameraRig: React.FC<CameraRigProps> = ({

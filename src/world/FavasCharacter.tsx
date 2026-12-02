@@ -9,7 +9,6 @@ import {
   getGroundHeight,
   INTERIOR_FLOOR_Y,
   INTERIOR_PINS,
-  WORLD_PINS,
   type InteriorPin,
   type WorldPin,
 } from './worldLayout';
@@ -20,16 +19,19 @@ interface FavasCharacterProps {
   pendingPinRef: React.MutableRefObject<WorldPin | null>;
   pendingStationRef: React.MutableRefObject<InteriorPin | null>;
   keysPressedRef: React.MutableRefObject<Set<string>>;
+  sprintHeldRef: React.MutableRefObject<boolean>;
   reducedMotion: boolean;
   inInterior: boolean;
   onArrivePin: (pin: WorldPin) => void;
   onArriveStation: (pin: InteriorPin) => void;
+  onNearbyStationChange: (stationId: InteriorPin['id'] | null) => void;
   onNearOfficeDoor: () => void;
   onUserWalkStart: () => void;
 }
 
-const WALK_SPEED_EXT = 4.2;
-const WALK_SPEED_INT = 2.6;
+const WALK_SPEED_EXT = 4.85;
+const WALK_SPEED_INT = 2.8;
+const SPRINT_MULTIPLIER = 1.6;
 const TURN_SPEED = 9.0;
 
 export const FavasCharacter: React.FC<FavasCharacterProps> = ({
@@ -38,10 +40,12 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   pendingPinRef,
   pendingStationRef,
   keysPressedRef,
+  sprintHeldRef,
   reducedMotion,
   inInterior,
   onArrivePin,
   onArriveStation,
+  onNearbyStationChange,
   onNearOfficeDoor,
   onUserWalkStart,
 }) => {
@@ -49,14 +53,15 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   const groupRef = useRef<THREE.Group>(null);
   const walkPhaseRef = useRef(0);
   const yawRef = useRef(0);
-  const lastTriggeredPinIdRef = useRef<string | null>(null);
-  const lastTriggeredStationIdRef = useRef<string | null>(null);
+  const lastNearbyStationRef = useRef<InteriorPin['id'] | null>(null);
   const nearDoorSentRef = useRef(false);
 
   const onArrivePinRef = useRef(onArrivePin);
   onArrivePinRef.current = onArrivePin;
   const onArriveStationRef = useRef(onArriveStation);
   onArriveStationRef.current = onArriveStation;
+  const onNearbyStationRef = useRef(onNearbyStationChange);
+  onNearbyStationRef.current = onNearbyStationChange;
   const onNearOfficeDoorRef = useRef(onNearOfficeDoor);
   onNearOfficeDoorRef.current = onNearOfficeDoor;
 
@@ -125,11 +130,11 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     };
   }, [limbs.rightArm, lanternSprite]);
 
-  // Reset proximity guard on exterior/interior transition and dim lantern indoors
+  // Reset proximity state on exterior/interior transition and dim lantern indoors
   useEffect(() => {
     lanternSprite.material.opacity = inInterior ? 0.26 : 0.72;
-    lastTriggeredPinIdRef.current = inInterior ? null : 'office';
-    lastTriggeredStationIdRef.current = inInterior ? 'station-door' : null;
+    lastNearbyStationRef.current = null;
+    onNearbyStationRef.current(null);
   }, [inInterior, lanternSprite]);
 
   useEffect(() => {
@@ -142,17 +147,22 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
     const pos = characterPosRef.current;
-    const speed = inInterior ? WALK_SPEED_INT : WALK_SPEED_EXT;
+    const keys = keysPressedRef.current;
+    const isSprinting =
+      !inInterior &&
+      (sprintHeldRef.current || keys.has('ShiftLeft') || keys.has('ShiftRight'));
+    const speed =
+      (inInterior ? WALK_SPEED_INT : WALK_SPEED_EXT) *
+      (isSprinting ? SPRINT_MULTIPLIER : 1.0);
 
     if (!inInterior && !nearDoorSentRef.current) {
-      const distDoor = Math.hypot(pos.x - 0, pos.z - 3.6);
-      if (distDoor < 6.5) {
+      const distDoor = Math.hypot(pos.x - 0, pos.z - 3.8);
+      if (distDoor < 9.0) {
         nearDoorSentRef.current = true;
         onNearOfficeDoorRef.current();
       }
     }
 
-    const keys = keysPressedRef.current;
     let kx = 0;
     let kz = 0;
     if (keys.has('KeyW') || keys.has('ArrowUp')) kz -= 1;
@@ -178,17 +188,15 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       const dx = target.x - pos.x;
       const dz = target.z - pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist <= 0.15) {
+      if (dist <= 0.16) {
         walkTargetRef.current = null;
         if (inInterior && pendingStationRef.current) {
           const st = pendingStationRef.current;
           pendingStationRef.current = null;
-          lastTriggeredStationIdRef.current = st.id;
           onArriveStationRef.current(st);
         } else if (!inInterior && pendingPinRef.current) {
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;
-          lastTriggeredPinIdRef.current = pin.id;
           onArrivePinRef.current(pin);
         }
       } else {
@@ -217,12 +225,10 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         if (inInterior && pendingStationRef.current) {
           const st = pendingStationRef.current;
           pendingStationRef.current = null;
-          lastTriggeredStationIdRef.current = st.id;
           onArriveStationRef.current(st);
         } else if (!inInterior && pendingPinRef.current) {
           const pin = pendingPinRef.current;
           pendingPinRef.current = null;
-          lastTriggeredPinIdRef.current = pin.id;
           onArrivePinRef.current(pin);
         }
       }
@@ -234,39 +240,22 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         while (diff < -Math.PI) diff += Math.PI * 2;
         yawRef.current += diff * Math.min(1, TURN_SPEED * delta);
       }
+    }
 
-      if (inInterior && !pendingStationRef.current) {
-        let insideAny: string | null = null;
-        for (const st of INTERIOR_PINS) {
-          const d = Math.hypot(pos.x - st.walkStop[0], pos.z - st.walkStop[1]);
-          if (d < 0.55) {
-            insideAny = st.id;
-            if (lastTriggeredStationIdRef.current !== st.id) {
-              lastTriggeredStationIdRef.current = st.id;
-              walkTargetRef.current = null;
-              onArriveStationRef.current(st);
-            }
-            break;
-          }
+    // Deliberate Case Room activation: walking near a station ONLY highlights it + prompts OPEN; never auto-opens
+    if (inInterior) {
+      let nearestId: InteriorPin['id'] | null = null;
+      let nearestDist = 1.25;
+      for (const st of INTERIOR_PINS) {
+        const d = Math.hypot(pos.x - st.walkStop[0], pos.z - st.walkStop[1]);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestId = st.id;
         }
-        if (!insideAny) lastTriggeredStationIdRef.current = null;
-      } else if (!inInterior && !pendingPinRef.current) {
-        let insideAnyPin: string | null = null;
-        for (const pin of WORLD_PINS) {
-          const dPin = Math.hypot(pos.x - pin.position[0], pos.z - pin.position[2]);
-          if (dPin < 1.15) {
-            insideAnyPin = pin.id;
-            if (lastTriggeredPinIdRef.current !== pin.id) {
-              lastTriggeredPinIdRef.current = pin.id;
-              walkTargetRef.current = null;
-              onArrivePinRef.current(pin);
-            }
-            break;
-          }
-        }
-        if (!insideAnyPin) {
-          lastTriggeredPinIdRef.current = null;
-        }
+      }
+      if (nearestId !== lastNearbyStationRef.current) {
+        lastNearbyStationRef.current = nearestId;
+        onNearbyStationRef.current(nearestId);
       }
     }
 
