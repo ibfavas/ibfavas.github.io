@@ -113,7 +113,7 @@ export const CaseSequenceDiagram: React.FC<{ slug: DossierSlug | ProjectSlug }> 
 
   return (
     <figure
-      className="rounded-card bg-paper-2 border-l-2 border-l-practical p-4 space-y-3"
+      className="rounded-card bg-paper-2/65 border-l-2 border-l-practical p-4 space-y-3"
       aria-label={cfg.heading}
     >
       <figcaption className="nw-hud-label text-muted">{cfg.heading}</figcaption>

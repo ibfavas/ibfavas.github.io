@@ -97,7 +97,7 @@ export const HudBar: React.FC<HudBarProps> = ({
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-[300] pointer-events-none px-3 py-3 md:px-6 md:py-4">
+      <header className="nw-hud-bar fixed top-0 inset-x-0 z-[300] pointer-events-none px-3 py-3 md:px-6 md:py-4">
         <div className="mx-auto max-w-[1440px] flex flex-wrap items-center justify-between gap-2">
           <div className="pointer-events-auto flex items-center gap-2">
             <a
@@ -107,7 +107,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                 if (inInterior) onExitInterior();
                 onBackToFavas();
               }}
-              className="nw-panel-surface px-3 py-2 flex items-center gap-2.5 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus"
+              className="nw-hud-glass px-3 py-2 flex items-center gap-2.5 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus"
               aria-label="Mohammad Favas S, return to world center"
             >
               <span className="font-display font-bold text-base tracking-tight text-ink">
@@ -248,7 +248,7 @@ export const HudBar: React.FC<HudBarProps> = ({
         </div>
       </header>
 
-      <div className="fixed bottom-0 inset-x-0 z-[250] pointer-events-none px-3 py-3 md:px-6 md:py-4">
+      <div className="nw-hud-bar fixed bottom-0 inset-x-0 z-[250] pointer-events-none px-3 py-3 md:px-6 md:py-4">
         {!classicView && inInterior && nearbyStation && onOpenNearbyStation && (
           <div className="mx-auto max-w-[1440px] flex justify-center mb-2">
             <button

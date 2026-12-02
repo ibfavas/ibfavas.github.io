@@ -23,7 +23,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="help-modal-title"
-      className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-paper/85"
+      className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-paper/20"
       onClick={onClose}
     >
       <div

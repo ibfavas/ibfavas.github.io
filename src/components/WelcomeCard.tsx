@@ -17,7 +17,7 @@ export const WelcomeCard: React.FC<WelcomeCardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-heading"
-      className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-paper/85"
+      className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-paper/25"
     >
       <div className="nw-panel-surface max-w-lg w-full p-6 md:p-8 space-y-5">
         <div className="space-y-2">

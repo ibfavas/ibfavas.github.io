@@ -41,7 +41,7 @@ export const ClosingCard: React.FC<ClosingCardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="closing-card-title"
-      className="fixed inset-0 z-[410] flex items-center justify-center p-4 bg-paper/80"
+      className="fixed inset-0 z-[410] flex items-center justify-center p-4 bg-paper/20"
       onClick={onDismiss}
     >
       <div

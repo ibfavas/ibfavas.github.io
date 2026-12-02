@@ -9,6 +9,12 @@
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
   --color-paper: oklch(15% 0.02 205); --color-paper-2: oklch(19% 0.024 205); --color-paper-3: oklch(24% 0.026 205);
   --color-ink: oklch(93% 0.01 95); --color-ink-2: oklch(80% 0.014 200); --color-muted: oklch(67% 0.018 205);
+  --color-ink-2-glass: oklch(84% 0.014 200);
+  --color-muted-glass: oklch(81% 0.018 190);
+  --color-practical-glass: oklch(82% 0.14 75);
+  --color-panel-glass: oklch(19% 0.035 202 / 0.75); --color-panel-glass-phone: oklch(19% 0.032 202 / 0.84);
+  --color-hud-glass: oklch(18% 0.03 202 / 0.86); --color-hud-glass-phone: oklch(18% 0.03 202 / 0.89);
+  --color-glass-border: oklch(52% 0.035 202 / 0.36);
   --color-rule: oklch(31% 0.026 205);
   --color-practical: oklch(79% 0.145 75); --color-practical-dim: oklch(25% 0.045 75);
   --color-accent: oklch(88% 0.195 125); --color-accent-ink: oklch(15% 0.025 205); --color-focus: oklch(88% 0.195 125);

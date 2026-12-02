@@ -166,7 +166,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[360] flex justify-end bg-paper/75"
+      className="fixed inset-0 z-[360] flex justify-end bg-transparent"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -177,7 +177,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Case-file index header bar (tab never clipped; Prev/Next sit cleanly in sub-bar) */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2/45">
           <span className="nw-hud-label text-practical shrink-0">{fileTab}</span>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -215,7 +215,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
         </div>
 
         {prevTarget && nextTarget && (
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-7 border-b border-rule bg-paper/60">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 md:px-7 border-b border-rule bg-paper/35">
             <button
               type="button"
               onClick={() => onSelectTarget(prevTarget!)}
@@ -637,7 +637,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               return (
                 <div className="space-y-6">
                   <header
-                    className={`space-y-3 p-4 rounded-card bg-paper-2 border-l-4 ${
+                    className={`space-y-3 p-4 rounded-card bg-paper-2/60 border-l-4 ${
                       isAccent ? 'border-l-accent' : 'border-l-practical'
                     }`}
                   >

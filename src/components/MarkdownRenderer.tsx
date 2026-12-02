@@ -51,7 +51,7 @@ const components: Components = {
   ),
   li: ({ children }) => <li className="text-ink-2 leading-relaxed">{children}</li>,
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 border-practical pl-4 py-2 my-5 bg-paper-2 rounded-r text-ink-2 italic font-mono text-sm">
+    <blockquote className="border-l-2 border-practical pl-4 py-2 my-5 bg-paper-2/70 rounded-r text-ink-2 italic font-mono text-sm">
       {children}
     </blockquote>
   ),
@@ -62,7 +62,7 @@ const components: Components = {
     if (isInline) {
       return (
         <code
-          className="bg-paper-3 border border-rule text-accent px-1.5 py-0.5 rounded font-mono text-[13px]"
+          className="bg-paper-3/85 border border-rule text-accent px-1.5 py-0.5 rounded font-mono text-[13px]"
           {...props}
         >
           {children}
@@ -70,9 +70,9 @@ const components: Components = {
       );
     }
     return (
-      <div className="relative my-5 rounded-card overflow-hidden border border-rule bg-paper">
+      <div className="relative my-5 rounded-card overflow-hidden border border-rule bg-paper/85">
         {match && (
-          <div className="bg-paper-2 border-b border-rule px-4 py-1.5 nw-hud-label text-muted flex justify-between items-center">
+          <div className="bg-paper-2/80 border-b border-rule px-4 py-1.5 nw-hud-label text-muted flex justify-between items-center">
             <span>{match[1]}</span>
             <span>RAW</span>
           </div>
@@ -86,12 +86,12 @@ const components: Components = {
     );
   },
   table: ({ children }) => (
-    <div className="overflow-x-auto my-6 border border-rule rounded-card bg-paper-2">
+    <div className="overflow-x-auto my-6 border border-rule rounded-card bg-paper-2/75">
       <table className="w-full text-left text-sm font-mono border-collapse">{children}</table>
     </div>
   ),
   thead: ({ children }) => (
-    <thead className="bg-paper-3 border-b border-rule text-ink nw-hud-label">{children}</thead>
+    <thead className="bg-paper-3/85 border-b border-rule text-ink nw-hud-label">{children}</thead>
   ),
   th: ({ children }) => (
     <th className="px-4 py-2.5 font-semibold border-r border-rule last:border-r-0">{children}</th>
