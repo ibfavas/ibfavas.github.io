@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CameraAngle } from './CameraRig';
 import { soundEngine } from '../lib/soundEngine';
+import { resolvePinLabelLayout, type LabelEntry } from './labelPlacement';
 import { WORLD_PINS, type WorldPin } from './worldLayout';
 
 interface WorldPinsProps {
@@ -148,16 +149,8 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
   const scratchVec = useRef(new THREE.Vector3());
 
   useFrame(({ clock }) => {
-    // 1. Project every pin label to 2D screen coordinates & sort nearest-first (tie-break by pin.id)
-    const entries: Array<{
-      pin: WorldPin;
-      btn: HTMLButtonElement;
-      dist: number;
-      sx: number;
-      sy: number;
-      w: number;
-      h: number;
-    }> = [];
+    // 1. Project every pin label to 2D screen coordinates & clamp inside viewport bounds
+    const rawEntries: LabelEntry[] = [];
 
     for (const pin of WORLD_PINS) {
       const btn = btnMapRef.current.get(pin.id);
@@ -172,70 +165,51 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       // Skip labels behind the camera
       if (scratchVec.current.z > 1) {
         btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
         continue;
       }
       const sx = (scratchVec.current.x * 0.5 + 0.5) * size.width;
       const sy = (-scratchVec.current.y * 0.5 + 0.5) * size.height;
-      entries.push({
-        pin,
+      rawEntries.push({
+        key: pin.id,
         btn,
         dist,
         sx,
         sy,
         w: btn.offsetWidth || 120,
         h: btn.offsetHeight || 26,
+        isPriority: activePinRef.current === pin.id,
       });
     }
 
-    entries.sort((a, b) => a.dist - b.dist || a.pin.id.localeCompare(b.pin.id));
-
-    const placed: Array<{ left: number; right: number; top: number; bottom: number }> = [];
     const isOverview = cameraAngleRef.current === 'watchtower';
+    const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 6);
 
-    entries.forEach((item, rank) => {
-      const isNearest = rank === 0;
-      const isSelected = activePinRef.current === item.pin.id;
-      const pad = 6;
-      let offsetY = 0;
-
-      // Deterministic upward stacking if intersecting any higher-priority label
-      for (let step = 0; step < 5; step++) {
-        const cy = item.sy + offsetY;
-        const rect = {
-          left: item.sx - item.w * 0.5 - pad,
-          right: item.sx + item.w * 0.5 + pad,
-          top: cy - item.h * 0.5 - pad,
-          bottom: cy + item.h * 0.5 + pad,
-        };
-        const overlaps = placed.some(
-          (p) =>
-            rect.left < p.right &&
-            rect.right > p.left &&
-            rect.top < p.bottom &&
-            rect.bottom > p.top
-        );
-        if (!overlaps) {
-          placed.push(rect);
-          break;
-        }
-        offsetY -= item.h + 10;
-        if (step === 4) placed.push(rect);
+    resolved.forEach((res) => {
+      const id = res.btn.dataset.pinId;
+      const isSelected = Boolean(id && activePinRef.current === id);
+      if (!res.visible) {
+        res.btn.style.opacity = '0';
+        res.btn.style.pointerEvents = 'none';
+        return;
       }
+      res.btn.style.pointerEvents = 'auto';
+      res.btn.style.transform =
+        res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;
 
-      item.btn.style.transform = offsetY === 0 ? '' : `translateY(${offsetY}px)`;
-
+      const isNearest = res.rank === 0;
       let opacity = 1;
       if (!isNearest && !isSelected) {
         opacity = isOverview
-          ? THREE.MathUtils.clamp(1 - (item.dist - 54) / 48, 0.58, 0.96)
-          : THREE.MathUtils.clamp(1 - (item.dist - 36) / 34, 0.38, 1);
+          ? THREE.MathUtils.clamp(1 - (res.dist - 54) / 48, 0.58, 0.96)
+          : THREE.MathUtils.clamp(1 - (res.dist - 36) / 34, 0.38, 1);
       }
-      item.btn.style.opacity = opacity.toFixed(2);
+      res.btn.style.opacity = opacity.toFixed(2);
 
-      const wrapper = item.btn.parentElement;
+      const wrapper = res.btn.parentElement;
       if (wrapper) {
         wrapper.style.zIndex =
-          isNearest || isSelected ? '32' : String(Math.max(1, 25 - rank));
+          isNearest || isSelected ? '32' : String(Math.max(1, 25 - res.rank));
       }
     });
 

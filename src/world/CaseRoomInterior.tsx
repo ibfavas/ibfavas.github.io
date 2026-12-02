@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createCaseRoomTextures } from './caseRoomTextures';
 import { soundEngine } from '../lib/soundEngine';
+import { resolvePinLabelLayout, type LabelEntry } from './labelPlacement';
 import { disposeObjectTree } from './ProgressiveZones';
 import {
   clampToInterior,
@@ -246,16 +247,8 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     fadeGroup(wallGroups.west, camPos.x < -2.35);
     fadeGroup(wallGroups.north, camPos.z < -2.25);
 
-    // 2. Overlap-free station labels indoors
-    const entries: Array<{
-      pin: InteriorPin;
-      btn: HTMLButtonElement;
-      dist: number;
-      sx: number;
-      sy: number;
-      w: number;
-      h: number;
-    }> = [];
+    // 2. Overlap-free, viewport-clamped station labels indoors
+    const rawEntries: LabelEntry[] = [];
 
     for (const pin of INTERIOR_PINS) {
       const btn = btnMapRef.current.get(pin.id);
@@ -269,53 +262,34 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
       scratchVec.current.project(camera);
       if (scratchVec.current.z > 1) {
         btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
         continue;
       }
-      entries.push({
-        pin,
+      rawEntries.push({
+        key: pin.id,
         btn,
         dist,
         sx: (scratchVec.current.x * 0.5 + 0.5) * size.width,
         sy: (-scratchVec.current.y * 0.5 + 0.5) * size.height,
         w: btn.offsetWidth || 120,
         h: btn.offsetHeight || 24,
+        isPriority: activeStationId === pin.id,
       });
     }
 
-    entries.sort((a, b) => a.dist - b.dist || a.pin.id.localeCompare(b.pin.id));
-    const placed: Array<{ left: number; right: number; top: number; bottom: number }> = [];
-
-    entries.forEach((item, rank) => {
-      const isNearest = rank === 0;
-      const isSelected = activeStationId === item.pin.id;
-      const pad = 8;
-      let offsetY = 0;
-
-      for (let step = 0; step < 5; step++) {
-        const cy = item.sy + offsetY;
-        const rect = {
-          left: item.sx - item.w * 0.5 - pad,
-          right: item.sx + item.w * 0.5 + pad,
-          top: cy - item.h * 0.5 - pad,
-          bottom: cy + item.h * 0.5 + pad,
-        };
-        const overlaps = placed.some(
-          (p) =>
-            rect.left < p.right &&
-            rect.right > p.left &&
-            rect.top < p.bottom &&
-            rect.bottom > p.top
-        );
-        if (!overlaps) {
-          placed.push(rect);
-          break;
-        }
-        offsetY -= item.h + 12;
-        if (step === 4) placed.push(rect);
+    const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 8);
+    resolved.forEach((res) => {
+      const id = res.btn.dataset.stationId;
+      if (!res.visible) {
+        res.btn.style.opacity = '0';
+        res.btn.style.pointerEvents = 'none';
+        return;
       }
-
-      item.btn.style.transform = offsetY === 0 ? '' : `translateY(${offsetY}px)`;
-      item.btn.style.opacity = isNearest || isSelected ? '1' : '0.92';
+      res.btn.style.pointerEvents = 'auto';
+      res.btn.style.transform =
+        res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;
+      const isSelected = Boolean(id && activeStationId === id);
+      res.btn.style.opacity = res.rank === 0 || isSelected ? '1' : '0.92';
     });
   });
 

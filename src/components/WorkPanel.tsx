@@ -176,27 +176,29 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
         className="nw-drawer nw-case-drawer relative w-full md:max-w-2xl h-full flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Case-file index header bar (tab never clipped; Prev/Next sit cleanly in sub-bar) */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2/45">
-          <span className="nw-hud-label text-practical shrink-0">{fileTab}</span>
+        {/* Case-file index header bar (tab never clipped; hash badge shrinks/wraps first) */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2/45">
+          <span className="nw-hud-label text-practical shrink-0 whitespace-nowrap">{fileTab}</span>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 ml-auto">
             {currentHash && (
               <button
                 type="button"
                 onClick={handleCopyDeepLink}
-                className="nw-btn min-h-[34px] px-2.5"
+                className="nw-btn min-h-[34px] px-2.5 min-w-0"
                 title={`Copy link ${currentHash}`}
               >
                 {copiedHash ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                    <span>Link copied</span>
+                    <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+                    <span className="whitespace-nowrap">Link copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-                    <span className="hidden sm:inline">{currentHash}</span>
+                    <Copy className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline truncate max-w-[130px] md:max-w-[180px]">
+                      {currentHash}
+                    </span>
                   </>
                 )}
               </button>
@@ -206,9 +208,9 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               type="button"
               onClick={onClose}
               aria-label="CLOSE FILE"
-              className="nw-btn min-h-[34px] px-2.5"
+              className="nw-btn min-h-[34px] px-2.5 shrink-0"
             >
-              <span className="font-mono text-xs">CLOSE FILE</span>
+              <span className="font-mono text-xs whitespace-nowrap">CLOSE FILE</span>
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -220,26 +222,26 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               type="button"
               onClick={() => onSelectTarget(prevTarget!)}
               aria-label={`PREVIOUS FILE: ${getFileTabLabel(prevTarget)}`}
-              className="nw-btn min-h-[32px] px-2.5"
+              className="nw-btn min-h-[32px] px-2.5 shrink-0"
             >
-              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>PREVIOUS FILE</span>
-              <span className="hidden sm:inline text-muted font-mono">
+              <span className="hidden sm:inline text-muted font-mono truncate max-w-[110px] md:max-w-[150px]">
                 {getFileTabLabel(prevTarget)}
               </span>
             </button>
-            <span className="nw-hud-label text-muted num">{navPositionLabel}</span>
+            <span className="nw-hud-label text-muted num shrink-0">{navPositionLabel}</span>
             <button
               type="button"
               onClick={() => onSelectTarget(nextTarget!)}
               aria-label={`NEXT FILE: ${getFileTabLabel(nextTarget)}`}
-              className="nw-btn min-h-[32px] px-2.5"
+              className="nw-btn min-h-[32px] px-2.5 shrink-0"
             >
-              <span className="hidden sm:inline text-muted font-mono">
+              <span className="hidden sm:inline text-muted font-mono truncate max-w-[110px] md:max-w-[150px]">
                 {getFileTabLabel(nextTarget)}
               </span>
               <span>NEXT FILE</span>
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </button>
           </div>
         )}
