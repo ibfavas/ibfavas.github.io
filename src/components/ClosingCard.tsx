@@ -8,6 +8,7 @@ interface ClosingCardProps {
   open: boolean;
   collected: DossierSlug[];
   onWalkAgain: () => void;
+  onOpenMorningEdition?: () => void;
   onDismiss: () => void;
 }
 
@@ -15,6 +16,7 @@ export const ClosingCard: React.FC<ClosingCardProps> = ({
   open,
   collected,
   onWalkAgain,
+  onOpenMorningEdition,
   onDismiss,
 }) => {
   const walkAgainRef = useRef<HTMLButtonElement>(null);
@@ -121,12 +123,21 @@ export const ClosingCard: React.FC<ClosingCardProps> = ({
           </a>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-rule">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-rule">
+          {onOpenMorningEdition && (
+            <button
+              type="button"
+              onClick={onOpenMorningEdition}
+              className="nw-btn nw-btn--practical"
+            >
+              <span>READ THE MORNING EDITION</span>
+            </button>
+          )}
           <button
             ref={walkAgainRef}
             type="button"
             onClick={onWalkAgain}
-            className="nw-btn nw-btn--primary"
+            className="nw-btn nw-btn--primary ml-auto"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span>WALK AGAIN</span>

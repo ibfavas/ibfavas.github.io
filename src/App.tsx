@@ -346,7 +346,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     <div
       className={
         classicView
-          ? 'min-h-[100dvh] bg-paper text-ink relative'
+          ? 'nw-dawn-theme min-h-[100dvh] bg-paper text-ink relative'
           : 'h-[100dvh] overflow-hidden bg-paper text-ink relative'
       }
     >
@@ -496,6 +496,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         target={panelTarget}
         collectedDossiers={collectedDossiers}
         reducedMotion={reducedMotion}
+        dawnEdition={classicView}
         onClose={closePanel}
         onSelectTarget={openPanel}
       />
@@ -513,6 +514,10 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         open={closingCardOpen}
         collected={collectedDossiers}
         onWalkAgain={handleWalkAgain}
+        onOpenMorningEdition={() => {
+          setClosingCardOpen(false);
+          setClassicView(true);
+        }}
         onDismiss={() => setClosingCardOpen(false)}
       />
     </div>

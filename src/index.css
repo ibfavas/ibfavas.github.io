@@ -186,6 +186,85 @@
     border-top: 2px solid color-mix(in oklab, var(--color-practical) 55%, transparent);
   }
 
+  .nw-dawn-theme {
+    --color-paper: var(--color-dawn-paper);
+    --color-paper-2: var(--color-dawn-paper-2);
+    --color-paper-3: var(--color-dawn-paper-3);
+    --color-ink: var(--color-dawn-ink);
+    --color-ink-2: var(--color-dawn-ink-2);
+    --color-muted: var(--color-dawn-muted);
+    --color-rule: var(--color-dawn-rule);
+    --color-practical: var(--color-dawn-accent);
+    --color-accent: var(--color-dawn-accent);
+    --color-accent-ink: var(--color-dawn-accent-ink);
+    --color-focus: var(--color-dawn-accent);
+    color: var(--color-ink);
+  }
+
+  .nw-dawn-theme .nw-panel-surface,
+  .nw-dawn-theme .nw-case-drawer {
+    background: var(--color-dawn-paper);
+    color: var(--color-dawn-ink);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: var(--color-dawn-rule);
+    --color-ink-2: var(--color-dawn-ink-2);
+    --color-muted: var(--color-dawn-muted);
+    --color-practical: var(--color-dawn-accent);
+  }
+
+  .nw-dawn-theme .nw-case-drawer {
+    border-left: 2px solid var(--color-dawn-accent);
+  }
+
+  .nw-dawn-theme .nw-dawn-hud {
+    background: color-mix(in oklab, var(--color-dawn-paper) 94%, transparent);
+    border-bottom: 1px solid var(--color-dawn-rule);
+    color: var(--color-dawn-ink);
+  }
+
+  .nw-dawn-theme .nw-btn {
+    background: var(--color-dawn-paper-2);
+    color: var(--color-dawn-ink);
+    border-color: var(--color-dawn-rule);
+  }
+
+  .nw-dawn-theme .nw-btn:hover {
+    background: var(--color-dawn-paper-3);
+    border-color: var(--color-dawn-accent);
+  }
+
+  .nw-dawn-theme .nw-btn--primary {
+    background: var(--color-dawn-ink);
+    color: var(--color-dawn-paper);
+    border-color: var(--color-dawn-ink);
+  }
+
+  .nw-dawn-theme .nw-btn--primary:hover {
+    background: var(--color-dawn-accent);
+    color: var(--color-dawn-paper);
+    border-color: var(--color-dawn-accent);
+  }
+
+  .nw-dawn-theme .nw-btn--practical {
+    background: transparent;
+    color: var(--color-dawn-accent);
+    border-color: var(--color-dawn-accent);
+  }
+
+  .nw-dawn-theme code,
+  .nw-dawn-theme pre {
+    background: var(--color-dawn-code-bg);
+    color: var(--color-dawn-ink);
+    border-color: var(--color-dawn-rule);
+  }
+
+  .nw-dawn-double-rule {
+    border-top: 2px solid var(--color-dawn-ink);
+    border-bottom: 1px solid var(--color-dawn-ink);
+    height: 5px;
+  }
+
   .nw-drawer {
     transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-short) var(--ease-out);
   }
@@ -288,5 +367,51 @@
     to {
       opacity: 1;
     }
+  }
+}
+
+@media print {
+  header.nw-hud-bar,
+  header.nw-dawn-hud,
+  nav[aria-label="Primary portfolio shortcuts"],
+  .nw-no-print {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #classic-archive {
+    background: var(--color-dawn-paper) !important;
+    color: var(--color-dawn-ink) !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+  }
+
+  #classic-archive {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    white-space: normal !important;
+  }
+
+  #classic-archive section,
+  #classic-archive article,
+  #classic-archive li,
+  #classic-archive blockquote {
+    break-inside: avoid;
+  }
+
+  .nw-case-drawer {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    border: none !important;
+    background: var(--color-dawn-paper) !important;
+    color: var(--color-dawn-ink) !important;
   }
 }

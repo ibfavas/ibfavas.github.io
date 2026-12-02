@@ -15,6 +15,10 @@
   --color-panel-glass: oklch(19% 0.035 202 / 0.75); --color-panel-glass-phone: oklch(19% 0.032 202 / 0.84);
   --color-hud-glass: oklch(18% 0.03 202 / 0.86); --color-hud-glass-phone: oklch(18% 0.03 202 / 0.89);
   --color-glass-border: oklch(52% 0.035 202 / 0.36);
+  --color-dawn-paper: #F4EFE3; --color-dawn-paper-2: #EAE3D1; --color-dawn-paper-3: #E2DAC6;
+  --color-dawn-ink: #1C1A14; --color-dawn-ink-2: #353024; --color-dawn-muted: #5A5344;
+  --color-dawn-rule: #D8CFB8; --color-dawn-accent: #8A5A12; --color-dawn-accent-ink: #F4EFE3;
+  --color-dawn-code-bg: #E7E0CE;
   --color-rule: oklch(31% 0.026 205);
   --color-practical: oklch(79% 0.145 75); --color-practical-dim: oklch(25% 0.045 75);
   --color-accent: oklch(88% 0.195 125); --color-accent-ink: oklch(15% 0.025 205); --color-focus: oklch(88% 0.195 125);

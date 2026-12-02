@@ -29,6 +29,7 @@ interface WorkPanelProps {
   target: PanelTarget | null;
   collectedDossiers: DossierSlug[];
   reducedMotion?: boolean;
+  dawnEdition?: boolean;
   onClose: () => void;
   onSelectTarget: (target: PanelTarget) => void;
 }
@@ -56,6 +57,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
   target,
   collectedDossiers,
   reducedMotion = false,
+  dawnEdition = false,
   onClose,
   onSelectTarget,
 }) => {
@@ -166,18 +168,26 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[360] flex justify-end bg-transparent"
+      className={`fixed inset-0 z-[360] flex ${
+        dawnEdition ? 'justify-center bg-paper' : 'justify-end bg-transparent'
+      }`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Portfolio dossier panel"
     >
       <div
-        className="nw-drawer nw-case-drawer relative w-full md:max-w-2xl h-full flex flex-col overflow-hidden"
+        className={`nw-drawer nw-case-drawer relative w-full h-full flex flex-col overflow-hidden ${
+          dawnEdition ? 'md:max-w-4xl border-x border-rule' : 'md:max-w-2xl'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Case-file index header bar (tab never clipped; hash badge shrinks/wraps first) */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule bg-paper-2/45">
+        <div
+          className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule ${
+            dawnEdition ? 'bg-paper' : 'bg-paper-2/45'
+          }`}
+        >
           <span className="nw-hud-label text-practical shrink-0 whitespace-nowrap">{fileTab}</span>
 
           <div className="flex items-center gap-1.5 min-w-0 ml-auto">

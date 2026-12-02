@@ -97,7 +97,11 @@ export const HudBar: React.FC<HudBarProps> = ({
 
   return (
     <>
-      <header className="nw-hud-bar fixed top-0 inset-x-0 z-[300] pointer-events-none px-3 py-3 md:px-6 md:py-4">
+      <header
+        className={`${
+          classicView ? 'nw-dawn-hud nw-no-print sticky top-0' : 'nw-hud-bar fixed top-0 inset-x-0'
+        } z-[300] pointer-events-none px-3 py-3 md:px-6 md:py-4`}
+      >
         <div className="mx-auto max-w-[1440px] flex flex-wrap items-center justify-between gap-2">
           <div className="pointer-events-auto flex items-center gap-2">
             <a
@@ -107,7 +111,11 @@ export const HudBar: React.FC<HudBarProps> = ({
                 if (inInterior) onExitInterior();
                 onBackToFavas();
               }}
-              className="nw-hud-glass px-3 py-2 flex items-center gap-2.5 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus"
+              className={`${
+                classicView
+                  ? 'border border-rule bg-paper-2 rounded-card'
+                  : 'nw-hud-glass'
+              } px-3 py-2 flex items-center gap-2.5 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus`}
               aria-label="Mohammad Favas S, return to world center"
             >
               <span className="font-display font-bold text-base tracking-tight text-ink">
@@ -162,13 +170,15 @@ export const HudBar: React.FC<HudBarProps> = ({
                 <div
                   role="menu"
                   aria-label="Work categories"
-                  className="absolute right-0 mt-2 w-52 nw-panel-surface p-1.5 z-[350]"
+                  className={`absolute right-0 mt-2 w-52 ${
+                    classicView ? 'bg-paper border border-rule rounded-card' : 'nw-panel-surface'
+                  } p-1.5 z-[350]`}
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => openFromMenu({ kind: 'work-directory', tab: 'cves' })}
-                    className="w-full text-left px-3 py-2.5 rounded-card nw-hud-label text-ink hover:bg-paper-3 hover:text-accent flex items-center justify-between"
+                    className="w-full text-left px-3 py-2.5 nw-hud-label text-ink hover:bg-paper-3 hover:text-accent flex items-center justify-between"
                   >
                     <span>CVEs</span>
                     <span className="text-practical">2</span>
@@ -177,7 +187,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                     type="button"
                     role="menuitem"
                     onClick={() => openFromMenu({ kind: 'work-directory', tab: 'projects' })}
-                    className="w-full text-left px-3 py-2.5 rounded-card nw-hud-label text-ink hover:bg-paper-3 hover:text-accent flex items-center justify-between"
+                    className="w-full text-left px-3 py-2.5 nw-hud-label text-ink hover:bg-paper-3 hover:text-accent flex items-center justify-between"
                   >
                     <span>Projects</span>
                     <span className="text-practical">6</span>
@@ -186,7 +196,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                     type="button"
                     role="menuitem"
                     onClick={() => openFromMenu({ kind: 'work-directory', tab: 'writeups' })}
-                    className="w-full text-left px-3 py-2.5 rounded-card nw-hud-label text-ink hover:bg-paper-3 hover:text-accent flex items-center justify-between"
+                    className="w-full text-left px-3 py-2.5 nw-hud-label text-ink hover:bg-paper-3 hover:text-accent flex items-center justify-between"
                   >
                     <span>Writeups</span>
                     <span className="text-practical">7</span>
@@ -196,7 +206,7 @@ export const HudBar: React.FC<HudBarProps> = ({
                     type="button"
                     role="menuitem"
                     onClick={() => openFromMenu({ kind: 'credentials' })}
-                    className="w-full text-left px-3 py-2.5 rounded-card nw-hud-label text-ink-2 hover:bg-paper-3 hover:text-accent whitespace-nowrap"
+                    className="w-full text-left px-3 py-2.5 nw-hud-label text-ink-2 hover:bg-paper-3 hover:text-accent whitespace-nowrap"
                   >
                     Credentials
                   </button>
@@ -248,59 +258,59 @@ export const HudBar: React.FC<HudBarProps> = ({
         </div>
       </header>
 
-      <div className="nw-hud-bar fixed bottom-0 inset-x-0 z-[250] pointer-events-none px-3 py-3 md:px-6 md:py-4">
-        {!classicView && inInterior && nearbyStation && onOpenNearbyStation && (
-          <div className="mx-auto max-w-[1440px] flex justify-center mb-2">
-            <button
-              type="button"
-              onClick={onOpenNearbyStation}
-              className="pointer-events-auto nw-btn nw-btn--primary"
-            >
-              <span>{nearbyStation.label}</span>
-              <span className="font-mono text-xs ml-1.5 opacity-90">[E] OPEN</span>
-            </button>
-          </div>
-        )}
-        <div className="mx-auto max-w-[1440px] flex items-end justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <button
-              key={collectedCount}
-              type="button"
-              onClick={onOpenDossierModal}
-              className={`nw-btn ${collectedCount > 0 ? 'nw-counter-tick' : ''}`}
-              aria-label={`Dossiers collected: ${collectedCount} of ${totalDossiers}`}
-            >
-              <BookOpen className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-              <span className="num">
-                Dossiers {collectedCount}/{totalDossiers}
-              </span>
-            </button>
-            {!classicView && isDawn && onOpenClosingCard && (
+      {!classicView && (
+        <div className="nw-hud-bar nw-no-print fixed bottom-0 inset-x-0 z-[250] pointer-events-none px-3 py-3 md:px-6 md:py-4">
+          {inInterior && nearbyStation && onOpenNearbyStation && (
+            <div className="mx-auto max-w-[1440px] flex justify-center mb-2">
               <button
                 type="button"
-                onClick={onOpenClosingCard}
-                className="nw-btn nw-btn--practical"
+                onClick={onOpenNearbyStation}
+                className="pointer-events-auto nw-btn nw-btn--primary"
               >
-                <span className="font-mono text-xs">Watch complete</span>
+                <span>{nearbyStation.label}</span>
+                <span className="font-mono text-xs ml-1.5 opacity-90">[E] OPEN</span>
               </button>
-            )}
-            {!classicView && !inInterior && onSprintHoldChange && (
+            </div>
+          )}
+          <div className="mx-auto max-w-[1440px] flex items-end justify-between gap-2">
+            <div className="pointer-events-auto flex items-center gap-1.5">
               <button
+                key={collectedCount}
                 type="button"
-                onPointerDown={() => onSprintHoldChange(true)}
-                onPointerUp={() => onSprintHoldChange(false)}
-                onPointerLeave={() => onSprintHoldChange(false)}
-                onPointerCancel={() => onSprintHoldChange(false)}
-                className="nw-btn"
-                title="Hold to sprint (or hold Shift)"
-                aria-label="Hold to sprint"
+                onClick={onOpenDossierModal}
+                className={`nw-btn ${collectedCount > 0 ? 'nw-counter-tick' : ''}`}
+                aria-label={`Dossiers collected: ${collectedCount} of ${totalDossiers}`}
               >
-                <span className="font-mono text-xs text-practical">Sprint</span>
+                <BookOpen className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                <span className="num">
+                  Dossiers {collectedCount}/{totalDossiers}
+                </span>
               </button>
-            )}
-          </div>
+              {isDawn && onOpenClosingCard && (
+                <button
+                  type="button"
+                  onClick={onOpenClosingCard}
+                  className="nw-btn nw-btn--practical"
+                >
+                  <span className="font-mono text-xs">Watch complete</span>
+                </button>
+              )}
+              {!inInterior && onSprintHoldChange && (
+                <button
+                  type="button"
+                  onPointerDown={() => onSprintHoldChange(true)}
+                  onPointerUp={() => onSprintHoldChange(false)}
+                  onPointerLeave={() => onSprintHoldChange(false)}
+                  onPointerCancel={() => onSprintHoldChange(false)}
+                  className="nw-btn"
+                  title="Hold to sprint (or hold Shift)"
+                  aria-label="Hold to sprint"
+                >
+                  <span className="font-mono text-xs text-practical">Sprint</span>
+                </button>
+              )}
+            </div>
 
-          {!classicView && (
             <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
               <button
                 type="button"
@@ -359,9 +369,9 @@ export const HudBar: React.FC<HudBarProps> = ({
                 <HelpCircle className="w-4 h-4 text-practical" aria-hidden="true" />
               </button>
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 };
