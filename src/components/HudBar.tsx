@@ -510,7 +510,7 @@ export const HudBar: React.FC<HudBarProps> = ({
               type="button"
               onClick={onToggleSound}
               aria-pressed={soundEnabled}
-              aria-label={soundEnabled ? 'Mute ambient rain' : 'Unmute ambient rain'}
+              aria-label={soundEnabled ? 'Mute Night Watch theme' : 'Play Night Watch theme'}
               className="nw-btn px-2.5"
               title={soundEnabled ? 'Sound on' : 'Sound muted'}
             >

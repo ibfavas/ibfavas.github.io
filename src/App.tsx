@@ -164,9 +164,27 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   useEffect(() => {
     soundEngine.setDucked(
-      Boolean(panelTarget || dossierModalOpen || activeGame || helpOpen || closingCardOpen || inayaNodeId)
+      Boolean(
+        panelTarget ||
+          dossierModalOpen ||
+          activeGame ||
+          helpOpen ||
+          closingCardOpen ||
+          inayaNodeId ||
+          inInterior ||
+          classicView
+      )
     );
-  }, [panelTarget, dossierModalOpen, activeGame, helpOpen, closingCardOpen, inayaNodeId]);
+  }, [
+    panelTarget,
+    dossierModalOpen,
+    activeGame,
+    helpOpen,
+    closingCardOpen,
+    inayaNodeId,
+    inInterior,
+    classicView,
+  ]);
 
   useEffect(() => {
     soundEngine.setDawnLevel(dawnProgress);
@@ -237,16 +255,14 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   }, [collectedDossiers.length, clearDawnSequence, navigate, reducedMotion]);
 
   const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(SOUND_STORAGE_KEY, String(next));
-      } catch {
-      }
-      soundEngine.setEnabled(next, next);
-      return next;
-    });
-  }, []);
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    try {
+      window.localStorage.setItem(SOUND_STORAGE_KEY, String(next));
+    } catch {
+    }
+    soundEngine.setEnabled(next, next);
+  }, [soundEnabled]);
 
   const handleWalkAgain = useCallback(() => {
     clearDawnSequence();

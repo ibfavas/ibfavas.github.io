@@ -81,7 +81,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
           <div className="flex justify-between gap-4">
             <dt className="nw-hud-label text-ink shrink-0">Sound &amp; list</dt>
             <dd className="text-ink-2 text-right">
-              Mute/unmute rain or switch Classic view top-right · Esc closes
+              Mute/unmute theme or switch Classic view top-right · Esc closes
             </dd>
           </div>
         </dl>
