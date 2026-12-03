@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -147,10 +147,20 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
   activePinRef.current = activePinId;
   const { camera, size } = useThree();
   const scratchVec = useRef(new THREE.Vector3());
+  const btnSizeCacheRef = useRef<Map<string, { w: number; h: number }>>(new Map());
+  const prevStyleRef = useRef<
+    Map<string, { vis: string; pe: string; op: string; tr: string; z: string }>
+  >(new Map());
+  const entriesPoolRef = useRef<LabelEntry[]>([]);
+
+  useEffect(() => {
+    btnSizeCacheRef.current.clear();
+  }, [size.width, size.height, visible]);
 
   useFrame(({ clock }) => {
-    // 1. Project every pin label to 2D screen coordinates & clamp inside viewport bounds
-    const rawEntries: LabelEntry[] = [];
+    // Project every pin label to 2D screen coordinates without per-frame DOM reads
+    const rawEntries = entriesPoolRef.current;
+    rawEntries.length = 0;
 
     for (const pin of WORLD_PINS) {
       const btn = btnMapRef.current.get(pin.id);
@@ -162,12 +172,26 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       );
       const dist = camera.position.distanceTo(scratchVec.current);
       scratchVec.current.project(camera);
-      // Skip labels behind the camera
       if (scratchVec.current.z > 1) {
-        btn.style.opacity = '0';
-        btn.style.visibility = 'hidden';
-        btn.style.pointerEvents = 'none';
+        const prev = prevStyleRef.current.get(pin.id);
+        if (!prev || prev.vis !== 'hidden' || prev.op !== '0') {
+          btn.style.opacity = '0';
+          btn.style.visibility = 'hidden';
+          btn.style.pointerEvents = 'none';
+          prevStyleRef.current.set(pin.id, {
+            vis: 'hidden',
+            pe: 'none',
+            op: '0',
+            tr: prev?.tr ?? '',
+            z: prev?.z ?? '',
+          });
+        }
         continue;
+      }
+      let dims = btnSizeCacheRef.current.get(pin.id);
+      if (!dims) {
+        dims = { w: btn.offsetWidth || 120, h: btn.offsetHeight || 26 };
+        btnSizeCacheRef.current.set(pin.id, dims);
       }
       const sx = (scratchVec.current.x * 0.5 + 0.5) * size.width;
       const sy = (-scratchVec.current.y * 0.5 + 0.5) * size.height;
@@ -177,8 +201,8 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
         dist,
         sx,
         sy,
-        w: btn.offsetWidth || 120,
-        h: btn.offsetHeight || 26,
+        w: dims.w,
+        h: dims.h,
         isPriority: activePinRef.current === pin.id,
       });
     }
@@ -186,20 +210,26 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
     const isOverview = cameraAngleRef.current === 'watchtower';
     const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 6);
 
-    resolved.forEach((res) => {
-      const id = res.btn.dataset.pinId;
+    for (const res of resolved) {
+      const id = res.btn.dataset.pinId || '';
       const isSelected = Boolean(id && activePinRef.current === id);
+      const prev = prevStyleRef.current.get(id);
       if (!res.visible) {
-        res.btn.style.opacity = '0';
-        res.btn.style.visibility = 'hidden';
-        res.btn.style.pointerEvents = 'none';
-        return;
+        if (!prev || prev.vis !== 'hidden' || prev.op !== '0') {
+          res.btn.style.opacity = '0';
+          res.btn.style.visibility = 'hidden';
+          res.btn.style.pointerEvents = 'none';
+          prevStyleRef.current.set(id, {
+            vis: 'hidden',
+            pe: 'none',
+            op: '0',
+            tr: prev?.tr ?? '',
+            z: prev?.z ?? '',
+          });
+        }
+        continue;
       }
-      res.btn.style.visibility = 'visible';
-      res.btn.style.pointerEvents = 'auto';
-      res.btn.style.transform =
-        res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;
-
+      const tr = res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;
       const isNearest = res.rank === 0;
       let opacity = 1;
       if (!isNearest && !isSelected) {
@@ -207,14 +237,19 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
           ? THREE.MathUtils.clamp(1 - (res.dist - 54) / 48, 0.58, 0.96)
           : THREE.MathUtils.clamp(1 - (res.dist - 36) / 34, 0.38, 1);
       }
-      res.btn.style.opacity = opacity.toFixed(2);
+      const op = opacity.toFixed(2);
+      const z = isNearest || isSelected ? '32' : String(Math.max(1, 25 - res.rank));
 
-      const wrapper = res.btn.parentElement;
-      if (wrapper) {
-        wrapper.style.zIndex =
-          isNearest || isSelected ? '32' : String(Math.max(1, 25 - res.rank));
+      if (!prev || prev.vis !== 'visible') res.btn.style.visibility = 'visible';
+      if (!prev || prev.pe !== 'auto') res.btn.style.pointerEvents = 'auto';
+      if (!prev || prev.tr !== tr) res.btn.style.transform = tr;
+      if (!prev || prev.op !== op) res.btn.style.opacity = op;
+      if (!prev || prev.z !== z) {
+        const wrapper = res.btn.parentElement;
+        if (wrapper) wrapper.style.zIndex = z;
       }
-    });
+      prevStyleRef.current.set(id, { vis: 'visible', pe: 'auto', op, tr, z });
+    }
 
     // 2. Ground target pulse ring
     const ring = targetRingRef.current;

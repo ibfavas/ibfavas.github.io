@@ -2,16 +2,18 @@ import * as THREE from 'three';
 import { cves, projects } from '../data/archiveData';
 
 function makeCanvasTexture(
-  width: number,
-  height: number,
-  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+  logicalW: number,
+  logicalH: number,
+  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
+  scale = 0.75
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(logicalW * scale);
+  canvas.height = Math.round(logicalH * scale);
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    draw(ctx, width, height);
+    ctx.scale(scale, scale);
+    draw(ctx, logicalW, logicalH);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.flipY = false;
@@ -19,7 +21,7 @@ function makeCanvasTexture(
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   tex.needsUpdate = true;
   return tex;
 }

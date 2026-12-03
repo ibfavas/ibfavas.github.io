@@ -141,13 +141,19 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
   onSelectStation,
   onWalkFloor,
 }) => {
-  const { scene } = useGLTF('/models/office_interior.glb');
+  const { scene } = useGLTF('/models/office_interior.glb', false, false);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const btnMapRef = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const btnSizeCacheRef = useRef<Map<string, { w: number; h: number }>>(new Map());
+  const entriesPoolRef = useRef<LabelEntry[]>([]);
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const { camera, size } = useThree();
   const scratchVec = useRef(new THREE.Vector3());
+
+  useEffect(() => {
+    btnSizeCacheRef.current.clear();
+  }, [size.width, size.height, visible]);
 
   const textures = useMemo(() => createCaseRoomTextures(), []);
 
@@ -166,16 +172,20 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     copy.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = true;
+      const isFadingWall =
+        mesh.name.startsWith('wall_') || mesh.name.startsWith('exit_door');
+      mesh.castShadow = isFadingWall || mesh.name.startsWith('desk') || mesh.name.startsWith('chair');
       mesh.receiveShadow = true;
 
-      if (Array.isArray(mesh.material)) {
-        mesh.material = mesh.material.map((m) => m.clone());
-      } else if (mesh.material) {
-        mesh.material = mesh.material.clone();
+      const tex = textureMap[mesh.name];
+      if (tex || isFadingWall) {
+        if (Array.isArray(mesh.material)) {
+          mesh.material = mesh.material.map((m) => m.clone());
+        } else if (mesh.material) {
+          mesh.material = mesh.material.clone();
+        }
       }
 
-      const tex = textureMap[mesh.name];
       if (tex && !Array.isArray(mesh.material)) {
         const std = mesh.material as THREE.MeshStandardMaterial;
         std.map = tex;
@@ -242,8 +252,9 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     fadeGroup(wallGroups.west, camPos.x < -2.35);
     fadeGroup(wallGroups.north, camPos.z < -2.25);
 
-    // 2. Overlap-free, viewport-clamped station labels indoors
-    const rawEntries: LabelEntry[] = [];
+    // 2. Overlap-free, viewport-clamped station labels indoors (cached dims)
+    const rawEntries = entriesPoolRef.current;
+    rawEntries.length = 0;
 
     for (const pin of INTERIOR_PINS) {
       const btn = btnMapRef.current.get(pin.id);
@@ -260,14 +271,19 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
         btn.style.pointerEvents = 'none';
         continue;
       }
+      let dims = btnSizeCacheRef.current.get(pin.id);
+      if (!dims) {
+        dims = { w: btn.offsetWidth || 120, h: btn.offsetHeight || 24 };
+        btnSizeCacheRef.current.set(pin.id, dims);
+      }
       rawEntries.push({
         key: pin.id,
         btn,
         dist,
         sx: (scratchVec.current.x * 0.5 + 0.5) * size.width,
         sy: (-scratchVec.current.y * 0.5 + 0.5) * size.height,
-        w: btn.offsetWidth || 120,
-        h: btn.offsetHeight || 24,
+        w: dims.w,
+        h: dims.h,
         isPriority: activeStationId === pin.id,
       });
     }
@@ -293,22 +309,6 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
   return (
     <group name="case-room-interior">
       <primitive object={cloned} position={[0, 0.11, 0]} />
-
-      {/* Warm desk lamp practical + soft cool fill across enlarged room */}
-      <pointLight
-        position={[-0.65, 1.85, -1.65]}
-        color="#f7b34c"
-        intensity={13.0}
-        distance={11.0}
-        decay={2}
-      />
-      <pointLight
-        position={[1.15, 2.35, 0.55]}
-        color="#7da8b3"
-        intensity={8.0}
-        distance={11.0}
-        decay={2}
-      />
 
       {/* Interior floor walk target plane */}
       <mesh

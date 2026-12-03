@@ -70,7 +70,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   onNearOfficeDoor,
   onUserWalkStart,
 }) => {
-  const { scene } = useGLTF('/models/character.glb');
+  const { scene } = useGLTF('/models/character.glb', false, false);
   const groupRef = useRef<THREE.Group>(null);
   const walkPhaseRef = useRef(0);
   const yawRef = useRef(0);

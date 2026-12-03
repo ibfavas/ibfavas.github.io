@@ -20,7 +20,7 @@ export const CatsEntity: React.FC<CatsEntityProps> = ({
   isDawn = false,
   onSelectCat,
 }) => {
-  const { scene } = useGLTF('/models/cats.glb');
+  const { scene } = useGLTF('/models/cats.glb', false, false);
 
   const cloned = useMemo(() => {
     const copy = scene.clone(true);

@@ -1160,6 +1160,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                           alt={cert.title}
                           className="w-full h-full object-cover"
                           loading="lazy"
+                          decoding="async"
                         />
                       </button>
                       <div className="min-w-0 space-y-1 flex-1">
@@ -1203,6 +1204,8 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     src={expandedCertImage.src}
                     alt={expandedCertImage.title}
                     className="w-full rounded-card border border-rule"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               )}

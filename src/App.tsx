@@ -6,7 +6,6 @@ import { HudBar } from './components/HudBar';
 import { NightWatchLoader } from './components/NightWatchLoader';
 import { SpotPopupCard, type SpotPopupScreenAnchor } from './components/SpotPopupCard';
 import { WelcomeCard } from './components/WelcomeCard';
-import { WorkPanel } from './components/WorkPanel';
 import {
   DOSSIER_SLUGS,
   resolveHashToTarget,
@@ -24,6 +23,9 @@ import type { CameraAngle, CameraCommand } from './world/CameraRig';
 
 const NightWatchCanvas = React.lazy(() =>
   import('./world/NightWatchCanvas').then((m) => ({ default: m.NightWatchCanvas }))
+);
+const WorkPanel = React.lazy(() =>
+  import('./components/WorkPanel').then((m) => ({ default: m.WorkPanel }))
 );
 const FairgroundGamesModal = React.lazy(() =>
   import('./components/FairgroundGamesModal').then((m) => ({ default: m.FairgroundGamesModal }))
@@ -105,6 +107,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [activeGame, setActiveGame] = useState<MiniGameId | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [worldCoreReady, setWorldCoreReady] = useState(false);
+  const [loadStageLine, setLoadStageLine] = useState('Lighting the lamps…');
   const [dawnWashActive, setDawnWashActive] = useState(false);
   const [isRiding, setIsRiding] = useState(false);
   const [nearCycle, setNearCycle] = useState(false);
@@ -529,6 +532,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         <>
           <NightWatchLoader
             visible={!classicView && !worldCoreReady}
+            stageLine={loadStageLine}
             reducedMotion={reducedMotion}
           />
           <Suspense fallback={null}>
@@ -574,6 +578,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
                 setInInterior(false);
               }}
               onCoreReady={() => setWorldCoreReady(true)}
+              onLoadStage={setLoadStageLine}
             />
           </Suspense>
         </>
@@ -643,41 +648,51 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         />
       )}
 
-      <WorkPanel
-        target={panelTarget}
-        collectedDossiers={collectedDossiers}
-        reducedMotion={reducedMotion}
-        dawnEdition={classicView}
-        onClose={closePanel}
-        onSelectTarget={openPanel}
-      />
+      {panelTarget && (
+        <Suspense fallback={null}>
+          <WorkPanel
+            target={panelTarget}
+            collectedDossiers={collectedDossiers}
+            reducedMotion={reducedMotion}
+            dawnEdition={classicView}
+            onClose={closePanel}
+            onSelectTarget={openPanel}
+          />
+        </Suspense>
+      )}
 
       <Suspense fallback={null}>
-        <DossierModal
-          open={dossierModalOpen}
-          collected={collectedDossiers}
-          onClose={() => setDossierModalOpen(false)}
-          onSelectDossier={openPanel}
-        />
+        {dossierModalOpen && (
+          <DossierModal
+            open={dossierModalOpen}
+            collected={collectedDossiers}
+            onClose={() => setDossierModalOpen(false)}
+            onSelectDossier={openPanel}
+          />
+        )}
 
-        <FairgroundGamesModal
-          activeGame={activeGame}
-          onSelectGame={setActiveGame}
-          onClose={() => setActiveGame(null)}
-        />
+        {activeGame && (
+          <FairgroundGamesModal
+            activeGame={activeGame}
+            onSelectGame={setActiveGame}
+            onClose={() => setActiveGame(null)}
+          />
+        )}
 
-        <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+        {helpOpen && <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />}
 
-        <ClosingCard
-          open={closingCardOpen}
-          collected={collectedDossiers}
-          onWalkAgain={handleWalkAgain}
-          onOpenMorningEdition={() => {
-            setClosingCardOpen(false);
-            setClassicView(true);
-          }}
-          onDismiss={() => setClosingCardOpen(false)}
-        />
+        {closingCardOpen && (
+          <ClosingCard
+            open={closingCardOpen}
+            collected={collectedDossiers}
+            onWalkAgain={handleWalkAgain}
+            onOpenMorningEdition={() => {
+              setClosingCardOpen(false);
+              setClassicView(true);
+            }}
+            onDismiss={() => setClosingCardOpen(false)}
+          />
+        )}
       </Suspense>
     </div>
   );

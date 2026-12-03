@@ -3,8 +3,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Atmosphere } from './Atmosphere';
 import { CameraRig, type CameraAngle, type CameraCommand } from './CameraRig';
-import { CaseRoomInterior } from './CaseRoomInterior';
 import { CatsEntity, type CatId } from './CatsEntity';
+
+const CaseRoomInterior = React.lazy(() =>
+  import('./CaseRoomInterior').then((m) => ({ default: m.CaseRoomInterior }))
+);
 import { CycleEntity } from './CycleEntity';
 import { FairgroundZone } from './FairgroundZone';
 import { FavasCharacter } from './FavasCharacter';
@@ -70,39 +73,33 @@ interface NightWatchCanvasProps {
   onNearCycleChange: (near: boolean) => void;
   onExitInterior: () => void;
   onCoreReady?: () => void;
+  onLoadStage?: (line: string) => void;
 }
 
-const STREAM_ORDER: Array<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'> = [
-  'watchtower',
-  'workshop',
-  'houseboat',
-  'old-tree',
-];
-
-const STREAM_LABELS: Record<'watchtower' | 'workshop' | 'houseboat' | 'old-tree', string> = {
-  watchtower: 'Loading the watchtower…',
-  workshop: 'Loading the workshop…',
-  houseboat: 'Loading the houseboat…',
-  'old-tree': 'Loading the old tree…',
-};
-
-const ShaderWarmup: React.FC<{ coreReady: boolean; onCoreReady?: () => void }> = ({
-  coreReady,
+const ShaderWarmup: React.FC<{ allExteriorReady: boolean; onCoreReady?: () => void }> = ({
+  allExteriorReady,
   onCoreReady,
 }) => {
   const { gl, scene, camera } = useThree();
   const warmedRef = useRef(false);
 
   useEffect(() => {
-    if (!coreReady || warmedRef.current) return;
+    if (!allExteriorReady || warmedRef.current) return;
     warmedRef.current = true;
     try {
       gl.compile(scene, camera);
+      gl.render(scene, camera);
     } catch {
       // Ignore WebGL shader warmup failures on constrained drivers.
     }
-    onCoreReady?.();
-  }, [camera, coreReady, gl, onCoreReady, scene]);
+    const raf1 = window.requestAnimationFrame(() => {
+      const raf2 = window.requestAnimationFrame(() => {
+        onCoreReady?.();
+      });
+      return () => window.cancelAnimationFrame(raf2);
+    });
+    return () => window.cancelAnimationFrame(raf1);
+  }, [allExteriorReady, camera, gl, onCoreReady, scene]);
 
   return null;
 };
@@ -133,6 +130,8 @@ const PerfProbe: React.FC<{
       __nwPerf?: {
         calls: number;
         triangles: number;
+        textures: number;
+        geometries: number;
         fps: number;
         x: number;
         y: number;
@@ -150,6 +149,8 @@ const PerfProbe: React.FC<{
     win.__nwPerf = {
       calls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
+      textures: gl.info.memory.textures,
+      geometries: gl.info.memory.geometries,
       fps: fpsRef.current,
       x: Number(pos.x.toFixed(3)),
       y: Number(pos.y.toFixed(3)),
@@ -404,17 +405,65 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   onDismountCycle,
   onNearCycleChange,
   onCoreReady,
+  onLoadStage,
 }) => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
   const [coreReady, setCoreReady] = useState(false);
+  const [mountTier, setMountTier] = useState(0);
+  const [fairgroundReady, setFairgroundReady] = useState(false);
+  const [warmedReady, setWarmedReady] = useState(false);
   const [loadedZones, setLoadedZones] = useState<Set<string>>(() => new Set());
   const [shouldLoadInterior, setShouldLoadInterior] = useState(false);
   const [interiorReady, setInteriorReady] = useState(false);
   const [activePinId, setActivePinId] = useState<string | null>(null);
   const [activeStationId, setActiveStationId] = useState<string | null>(null);
   const [nearbyStationId, setNearbyStationId] = useState<InteriorPin['id'] | null>(null);
+
+  const onLoadStageRef = useRef(onLoadStage);
+  onLoadStageRef.current = onLoadStage;
+
+  // Stagger exterior zones behind loader so GLB parsing never stalls one frame
+  useEffect(() => {
+    if (!coreReady) return;
+    onLoadStageRef.current?.('Raising the watchtower…');
+    const t1 = window.setTimeout(() => setMountTier(1), 16);
+    const t2 = window.setTimeout(() => {
+      onLoadStageRef.current?.('Waking the cats…');
+      setMountTier(2);
+    }, 64);
+    const ceiling = window.setTimeout(() => setWarmedReady(true), 4500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(ceiling);
+    };
+  }, [coreReady]);
+
+  const allExteriorReady =
+    warmedReady || (coreReady && mountTier >= 2 && loadedZones.size >= 4 && fairgroundReady);
+
+  // Idle-prefetch CaseRoomInterior after Home is interactive and first-5s window clears
+  useEffect(() => {
+    if (!allExteriorReady || shouldLoadInterior) return;
+    let idleId: number | null = null;
+    const timer = window.setTimeout(() => {
+      const ric = (window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      }).requestIdleCallback;
+      if (ric) {
+        idleId = ric(() => setShouldLoadInterior(true), { timeout: 1000 });
+      } else {
+        setShouldLoadInterior(true);
+      }
+    }, 6800);
+    return () => {
+      window.clearTimeout(timer);
+      const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+      if (idleId !== null && cic) cic(idleId);
+    };
+  }, [allExteriorReady, shouldLoadInterior]);
 
   const exteriorSpots = useMemo(() => getExteriorSpotNodes(), []);
   const interiorSpots = useMemo(() => getInteriorSpotNodes(), []);
@@ -537,13 +586,11 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   );
 
   const loadingLine = useMemo(() => {
-    if (!coreReady) return 'Loading Home & Case Room…';
-    if (shouldLoadInterior && !interiorReady) return 'Loading the Case Room…';
-    for (const key of STREAM_ORDER) {
-      if (!loadedZones.has(key)) return STREAM_LABELS[key];
+    if (inInterior && shouldLoadInterior && !interiorReady) {
+      return 'Loading the Case Room…';
     }
     return null;
-  }, [coreReady, loadedZones, shouldLoadInterior, interiorReady]);
+  }, [inInterior, shouldLoadInterior, interiorReady]);
 
   const openPinPopup = useCallback(
     (pin: WorldPin) => {
@@ -904,7 +951,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           toneMappingExposure: 0.96,
         }}
       >
-        <ShaderWarmup coreReady={coreReady} onCoreReady={onCoreReady} />
+        <ShaderWarmup allExteriorReady={allExteriorReady} onCoreReady={onCoreReady} />
         <PerfProbe
           characterPosRef={characterPosRef}
           cycleSpeedRef={cycleSpeedRef}
@@ -915,6 +962,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         <Atmosphere
           isMobile={isMobile}
           reducedMotion={reducedMotion}
+          inInterior={inInterior}
           dawnProgress={dawnProgress}
         />
 
@@ -1013,7 +1061,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           onNearCycleChange={onNearCycleChange}
         />
 
-        {coreReady && (
+        {mountTier >= 1 && (
           <Suspense fallback={null}>
             <CatsEntity
               characterPosRef={characterPosRef}
@@ -1048,16 +1096,18 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
 
         <StreamedZones
           tierReady={coreReady}
+          mountTier={mountTier}
           reducedMotion={reducedMotion}
           dawnProgress={dawnProgress}
           onZoneLoaded={handleZoneLoaded}
         />
 
-        {coreReady && (
+        {mountTier >= 2 && (
           <Suspense fallback={null}>
             <FairgroundZone
               dawnProgress={dawnProgress}
               reducedMotion={reducedMotion}
+              onReady={() => setFairgroundReady(true)}
             />
           </Suspense>
         )}

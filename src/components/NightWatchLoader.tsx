@@ -1,35 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 interface NightWatchLoaderProps {
   visible: boolean;
+  stageLine?: string;
   reducedMotion: boolean;
 }
 
-const NIGHT_LINES = [
-  'Lighting the lamps…',
-  'Raising the watchtower…',
-  'Waking the cats…',
-];
-
 export const NightWatchLoader: React.FC<NightWatchLoaderProps> = ({
   visible,
+  stageLine = 'Lighting the lamps…',
   reducedMotion,
 }) => {
-  const [lineIndex, setLineIndex] = useState(0);
-
-  useEffect(() => {
-    if (!visible || reducedMotion) return;
-    const id = window.setInterval(() => {
-      setLineIndex((prev) => (prev + 1) % NIGHT_LINES.length);
-    }, 1150);
-    return () => window.clearInterval(id);
-  }, [visible, reducedMotion]);
-
   if (!visible) return null;
 
   const statusLine = reducedMotion
     ? 'Preparing the canal, lamps, and Case Room…'
-    : NIGHT_LINES[lineIndex];
+    : stageLine;
 
   return (
     <div

@@ -228,7 +228,7 @@ export const certifications: CertificationEntry[] = [
     issuer: 'EC-Council',
     date: 'Apr 2026',
     evidence: 'Credential ECC3194250687',
-    image: '/assets/ui/cert-csa-1.png',
+    image: '/assets/ui/cert-csa-1.webp',
     thumb: '/assets/ui/cert-csa-1-thumb.webp',
   },
   {
@@ -237,7 +237,7 @@ export const certifications: CertificationEntry[] = [
     issuer: 'LinkedIn Learning and Docker',
     date: 'May 2026',
     evidence: 'Learning path completed',
-    image: '/assets/ui/cert-docker-1.png',
+    image: '/assets/ui/cert-docker-1.webp',
     thumb: '/assets/ui/cert-docker-1-thumb.webp',
   },
   {
@@ -246,7 +246,7 @@ export const certifications: CertificationEntry[] = [
     issuer: 'ISC2',
     date: 'Feb 2026',
     evidence: 'Completed the ISC2 Certified in Cybersecurity final assessment',
-    image: '/assets/ui/cert-isc2-1.png',
+    image: '/assets/ui/cert-isc2-1.webp',
     thumb: '/assets/ui/cert-isc2-1-thumb.webp',
     isCourseAssessmentOnly: true,
   },
@@ -256,7 +256,7 @@ export const certifications: CertificationEntry[] = [
     issuer: 'RedTeam Hacker Academy',
     date: '2025 - 2026',
     evidence: 'Academy certification program completed',
-    image: '/assets/ui/cert-redteam-1.png',
+    image: '/assets/ui/cert-redteam-1.webp',
     thumb: '/assets/ui/cert-redteam-1-thumb.webp',
   },
 ];

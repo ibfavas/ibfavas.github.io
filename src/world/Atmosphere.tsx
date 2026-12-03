@@ -6,8 +6,22 @@ import { PADDY_RECTS, RAIN_SHELTER_BOXES } from './worldLayout';
 interface AtmosphereProps {
   isMobile: boolean;
   reducedMotion: boolean;
+  inInterior?: boolean;
   dawnProgress?: number;
 }
+
+const NIGHT_BG = new THREE.Color('#0c1e24');
+const DAWN_BG = new THREE.Color('#4e6d7d');
+const LIGHTNING_BG = new THREE.Color('#4e7588');
+const NIGHT_FOG = new THREE.Color('#0d2026');
+const DAWN_FOG = new THREE.Color('#8d7462');
+const LIGHTNING_FOG = new THREE.Color('#6a95ab');
+const NIGHT_HEMI = new THREE.Color('#6ea5b5');
+const DAWN_HEMI = new THREE.Color('#f0cd98');
+const NIGHT_DIR = new THREE.Color('#9ed0e0');
+const DAWN_DIR = new THREE.Color('#ffd79c');
+const POINT_LIGHT_BASE = [14, 15, 19, 14, 11];
+const INTERIOR_LIGHT_BASE = [13.0, 8.0];
 
 function isInsideShelter(x: number, y: number, z: number): boolean {
   for (const box of RAIN_SHELTER_BOXES) {
@@ -42,6 +56,7 @@ function pickDrySafeDropXZ(seedRef: { v: number }): [number, number] {
 export const Atmosphere: React.FC<AtmosphereProps> = ({
   isMobile,
   reducedMotion,
+  inInterior = false,
   dawnProgress = 0,
 }) => {
   const rainCount = reducedMotion ? 0 : isMobile ? 280 : 670;
@@ -556,27 +571,34 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     }
 
     if (bgColorRef.current) {
-      bgColorRef.current.set('#0c1e24').lerp(new THREE.Color('#4e6d7d'), skyT);
-      if (lightning > 0) bgColorRef.current.lerp(new THREE.Color('#4e7588'), lightning * 0.35);
+      bgColorRef.current.copy(NIGHT_BG).lerp(DAWN_BG, skyT);
+      if (lightning > 0) bgColorRef.current.lerp(LIGHTNING_BG, lightning * 0.35);
     }
     if (fogRef.current) {
-      fogRef.current.color.set('#0d2026').lerp(new THREE.Color('#8d7462'), skyT);
-      if (lightning > 0) fogRef.current.color.lerp(new THREE.Color('#6a95ab'), lightning * 0.32);
+      fogRef.current.color.copy(NIGHT_FOG).lerp(DAWN_FOG, skyT);
+      if (lightning > 0) fogRef.current.color.lerp(LIGHTNING_FOG, lightning * 0.32);
       fogRef.current.density = THREE.MathUtils.lerp(0.0135, 0.0072, skyT);
     }
     if (hemiRef.current) {
       hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.35, skyT) + lightning * 0.45;
-      hemiRef.current.color.set('#6ea5b5').lerp(new THREE.Color('#f0cd98'), skyT);
+      hemiRef.current.color.copy(NIGHT_HEMI).lerp(DAWN_HEMI, skyT);
     }
     if (dirRef.current) {
       dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.65, skyT) + lightning * 0.55;
-      dirRef.current.color.set('#9ed0e0').lerp(new THREE.Color('#ffd79c'), skyT);
+      dirRef.current.color.copy(NIGHT_DIR).lerp(DAWN_DIR, skyT);
     }
     // Slight subtle porch light warmth pulse at night for Home (-17.5, -2.5), halted under reduced-motion
     const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.04;
-    const baseIntensities = [14 * porchFlicker, 15, 19, 14, 11];
+    const lampScale = THREE.MathUtils.lerp(0.14, 1.0, lampFade);
     pLightsRef.current.forEach((pl, idx) => {
-      if (pl) pl.intensity = baseIntensities[idx] * THREE.MathUtils.lerp(0.14, 1.0, lampFade);
+      if (!pl) return;
+      if (idx < 5) {
+        pl.intensity = inInterior
+          ? 0
+          : POINT_LIGHT_BASE[idx] * (idx === 0 ? porchFlicker : 1) * lampScale;
+      } else {
+        pl.intensity = inInterior ? INTERIOR_LIGHT_BASE[idx - 5] : 0;
+      }
     });
     if (rainMatRef.current) {
       rainMatRef.current.opacity = 0.35 * rainFade;
@@ -744,6 +766,23 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         color="#f5ac49"
         intensity={18}
         distance={15}
+        decay={2}
+      />
+      {/* Permanently mounted Case Room interior lights to avoid runtime shader recompiles */}
+      <pointLight
+        ref={(el) => { pLightsRef.current[5] = el; }}
+        position={[-0.65, 1.85, -1.65]}
+        color="#f7b34c"
+        intensity={0}
+        distance={11.0}
+        decay={2}
+      />
+      <pointLight
+        ref={(el) => { pLightsRef.current[6] = el; }}
+        position={[1.15, 2.35, 0.55]}
+        color="#7da8b3"
+        intensity={0}
+        distance={11.0}
         decay={2}
       />
 

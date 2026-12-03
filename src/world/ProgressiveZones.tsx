@@ -29,7 +29,7 @@ function usePreparedGLB(
   cloneMaterials = false,
   castShadow = true
 ) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(url, false, false);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
 
@@ -72,6 +72,7 @@ export const CoreTerrainAndZones: React.FC<{
   const office = usePreparedGLB('/models/office.glb', onReady, true);
   const officeRef = useRef<THREE.Group>(null);
   const opacityRef = useRef(1);
+  const lastAppliedOpacityRef = useRef(1);
 
   const flickerMats = useMemo(() => {
     const out: THREE.MeshStandardMaterial[] = [];
@@ -90,16 +91,22 @@ export const CoreTerrainAndZones: React.FC<{
     const step = reducedMotion ? 1 : Math.min(1, Math.min(rawDelta, 0.1) * 5.5);
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, step);
 
-    if (officeRef.current) {
-      officeRef.current.visible = opacityRef.current > 0.02;
+    if (
+      officeRef.current &&
+      Math.abs(opacityRef.current - lastAppliedOpacityRef.current) > 0.004
+    ) {
+      const nextOp = Math.abs(opacityRef.current - target) <= 0.004 ? target : opacityRef.current;
+      opacityRef.current = nextOp;
+      lastAppliedOpacityRef.current = nextOp;
+      officeRef.current.visible = nextOp > 0.02;
       officeRef.current.traverse((child) => {
         const mesh = child as THREE.Mesh;
         if (!mesh.isMesh || !mesh.material) return;
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const mat of mats) {
-          mat.transparent = opacityRef.current < 0.99;
-          mat.opacity = opacityRef.current;
-          mat.depthWrite = opacityRef.current > 0.9;
+          mat.transparent = nextOp < 0.99;
+          mat.opacity = nextOp;
+          mat.depthWrite = nextOp > 0.9;
         }
       });
     }
@@ -245,6 +252,7 @@ const OldTreeZone: React.FC<{ onReady: () => void }> = ({ onReady }) => {
 
 interface StreamedZonesProps {
   tierReady: boolean;
+  mountTier?: number;
   reducedMotion: boolean;
   dawnProgress?: number;
   onZoneLoaded: (zoneKey: 'watchtower' | 'workshop' | 'houseboat' | 'old-tree') => void;
@@ -252,11 +260,12 @@ interface StreamedZonesProps {
 
 export const StreamedZones: React.FC<StreamedZonesProps> = ({
   tierReady,
+  mountTier = 2,
   reducedMotion,
   dawnProgress = 0,
   onZoneLoaded,
 }) => {
-  if (!tierReady) return null;
+  if (!tierReady || mountTier < 1) return null;
 
   return (
     <group name="streamed-zones">
@@ -270,22 +279,26 @@ export const StreamedZones: React.FC<StreamedZonesProps> = ({
       <Suspense fallback={null}>
         <WorkshopZone onReady={() => onZoneLoaded('workshop')} />
       </Suspense>
-      <Suspense fallback={null}>
-        <HouseboatZone
-          reducedMotion={reducedMotion}
-          onReady={() => onZoneLoaded('houseboat')}
-        />
-      </Suspense>
-      <Suspense fallback={null}>
-        <OldTreeZone onReady={() => onZoneLoaded('old-tree')} />
-      </Suspense>
+      {mountTier >= 2 && (
+        <>
+          <Suspense fallback={null}>
+            <HouseboatZone
+              reducedMotion={reducedMotion}
+              onReady={() => onZoneLoaded('houseboat')}
+            />
+          </Suspense>
+          <Suspense fallback={null}>
+            <OldTreeZone onReady={() => onZoneLoaded('old-tree')} />
+          </Suspense>
+        </>
+      )}
     </group>
   );
 };
 
-// Preload core playable slice immediately
-useGLTF.preload('/models/terrain.glb');
-useGLTF.preload('/models/office.glb');
-useGLTF.preload('/models/home.glb');
-useGLTF.preload('/models/character.glb');
-useGLTF.preload('/models/props.glb');
+// Preload core playable slice immediately so hero terrain and buildings parse first
+useGLTF.preload('/models/terrain.glb', false, false);
+useGLTF.preload('/models/office.glb', false, false);
+useGLTF.preload('/models/home.glb', false, false);
+useGLTF.preload('/models/character.glb', false, false);
+useGLTF.preload('/models/props.glb', false, false);

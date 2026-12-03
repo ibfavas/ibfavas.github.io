@@ -7,6 +7,7 @@ import { disposeObjectTree } from './ProgressiveZones';
 interface FairgroundZoneProps {
   dawnProgress?: number;
   reducedMotion?: boolean;
+  onReady?: () => void;
 }
 
 interface FestoonSpan {
@@ -38,8 +39,11 @@ function catenaryPoint(span: FestoonSpan, t: number): [number, number, number] {
 export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
   dawnProgress = 0,
   reducedMotion = false,
+  onReady,
 }) => {
-  const { scene } = useGLTF('/models/fairground.glb');
+  const { scene } = useGLTF('/models/fairground.glb', false, false);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
   const model = useMemo(() => {
     const copy = scene.clone(true);
@@ -240,6 +244,7 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
   }, [bulbPoints, buntingItems]);
 
   useEffect(() => {
+    onReadyRef.current?.();
     return () => {
       disposeObjectTree(model);
       signTex.dispose();
@@ -313,5 +318,3 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     </group>
   );
 };
-
-useGLTF.preload('/models/fairground.glb');

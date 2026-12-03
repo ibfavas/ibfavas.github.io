@@ -18,7 +18,7 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
   isDawn = false,
   onSelectInaya,
 }) => {
-  const { scene } = useGLTF('/models/inaya.glb');
+  const { scene } = useGLTF('/models/inaya.glb', false, false);
 
   const cloned = useMemo(() => {
     const copy = scene.clone(true);

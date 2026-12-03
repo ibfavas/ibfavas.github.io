@@ -105,19 +105,22 @@ const components: Components = {
     const mediaClassName = 'w-full aspect-video h-auto max-h-[520px] object-contain mx-auto';
     return (
       <figure className="my-6 rounded-card overflow-hidden border border-rule bg-paper">
-        {src === '/assets/ui/netpulse_demo.gif' ? (
+        {src === '/assets/ui/netpulse_demo.gif' || src === '/assets/ui/netpulse-demo.mp4' ? (
           <video
             className={mediaClassName}
             aria-label={alt || 'NetPulse recording'}
             poster="/assets/ui/netpulse-still.webp"
             src="/assets/ui/netpulse-demo.mp4"
-            preload="none"
+            preload="metadata"
             controls
+            autoPlay
+            muted
+            loop
             playsInline
             width="1280"
             height="720"
           >
-            <a href={src}>Open the original NetPulse recording</a>
+            <a href="/assets/ui/netpulse-demo.mp4">Open the NetPulse recording</a>
           </video>
         ) : (
           <img

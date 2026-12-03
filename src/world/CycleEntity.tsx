@@ -33,7 +33,7 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
   reducedMotion,
   onSelectCycle,
 }) => {
-  const { scene } = useGLTF('/models/cycle.glb');
+  const { scene } = useGLTF('/models/cycle.glb', false, false);
   const groupRef = useRef<THREE.Group>(null);
   const wheelAngleRef = useRef(0);
   const crankAngleRef = useRef(0);

@@ -69,7 +69,7 @@ export const InstancedProps: React.FC<{
   dawnProgress?: number;
   reducedMotion?: boolean;
 }> = ({ dawnProgress = 0, reducedMotion = false }) => {
-  const { nodes } = useGLTF('/models/props.glb');
+  const { nodes } = useGLTF('/models/props.glb', false, false);
   const coneMeshRef = useRef<THREE.InstancedMesh>(null);
   const streakMeshRef = useRef<THREE.InstancedMesh>(null);
   const glowMeshRef = useRef<THREE.InstancedMesh>(null);
