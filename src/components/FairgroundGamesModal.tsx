@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Award, CheckCircle2, ExternalLink, Gamepad2, HelpCircle, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import {
-  isOsintAnswerCorrect,
+  decodeOsintText,
+  evaluateOsintRound,
   OSINT_ROUNDS,
   PHISH_CASES,
   QUIZ_QUESTIONS,
@@ -16,9 +17,23 @@ interface FairgroundGamesModalProps {
 
 const BEST_STORAGE_KEYS: Record<MiniGameId, string> = {
   quiz: 'nightwatch.games.quiz.best',
-  osint: 'nightwatch.games.osint.best',
+  osint: 'nightwatch.games.osint.bestTotal',
   phish: 'nightwatch.games.phish.best',
 };
+
+const OSINT_HINT_PENALTIES = [15, 25, 40] as const;
+const OSINT_WRONG_PENALTY = 10;
+const OSINT_MAX_ROUND_SCORE = 100;
+const OSINT_MIN_SOLVE_SCORE = 10;
+
+function computeOsintRoundPotential(hintsShown: number, wrongAttempts: number): number {
+  let hintDeduction = 0;
+  for (let i = 0; i < hintsShown && i < OSINT_HINT_PENALTIES.length; i++) {
+    hintDeduction += OSINT_HINT_PENALTIES[i];
+  }
+  const raw = OSINT_MAX_ROUND_SCORE - hintDeduction - wrongAttempts * OSINT_WRONG_PENALTY;
+  return Math.max(OSINT_MIN_SOLVE_SCORE, raw);
+}
 
 function readBestScore(gameId: MiniGameId): number {
   try {
@@ -47,8 +62,8 @@ const GAME_META: Record<MiniGameId, { tab: string; title: string; subtitle: stri
   osint: {
     tab: 'OSINT',
     title: 'OSINT Challenge',
-    subtitle: '3 Kerala landmark geolocation rounds with progressive hints',
-    maxScore: OSINT_ROUNDS.length,
+    subtitle: "Answers are hashed. View-source won't save you. Real OSINT will.",
+    maxScore: OSINT_ROUNDS.length * OSINT_MAX_ROUND_SCORE,
   },
   phish: {
     tab: 'Spot the Phish',
@@ -75,9 +90,14 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
   const [quizDone, setQuizDone] = useState(false);
 
   const [osintIndex, setOsintIndex] = useState(0);
-  const [osintInput, setOsintInput] = useState('');
+  const [osintField1, setOsintField1] = useState('');
+  const [osintField2, setOsintField2] = useState('');
   const [osintHintsShown, setOsintHintsShown] = useState(0);
-  const [osintSubmitted, setOsintSubmitted] = useState<'correct' | 'wrong' | null>(null);
+  const [osintWrongAttempts, setOsintWrongAttempts] = useState(0);
+  const [osintFeedback, setOsintFeedback] = useState<string | null>(null);
+  const [osintStatus, setOsintStatus] = useState<'playing' | 'solved' | 'revealed'>('playing');
+  const [osintLastRoundScore, setOsintLastRoundScore] = useState(0);
+  const [osintChecking, setOsintChecking] = useState(false);
   const [osintScore, setOsintScore] = useState(0);
   const [osintDone, setOsintDone] = useState(false);
 
@@ -103,9 +123,14 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
 
   const resetOsint = () => {
     setOsintIndex(0);
-    setOsintInput('');
+    setOsintField1('');
+    setOsintField2('');
     setOsintHintsShown(0);
-    setOsintSubmitted(null);
+    setOsintWrongAttempts(0);
+    setOsintFeedback(null);
+    setOsintStatus('playing');
+    setOsintLastRoundScore(0);
+    setOsintChecking(false);
     setOsintScore(0);
     setOsintDone(false);
   };
@@ -157,17 +182,37 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
     }
   };
 
-  const handleOsintSubmit = (e: React.FormEvent) => {
+  const handleOsintSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (osintSubmitted !== null || !osintInput.trim()) return;
-    const round = OSINT_ROUNDS[osintIndex];
-    const ok = isOsintAnswerCorrect(round, osintInput);
-    setOsintSubmitted(ok ? 'correct' : 'wrong');
-    if (ok) {
-      const nextScore = osintScore + 1;
-      setOsintScore(nextScore);
-      commitBestScore('osint', nextScore);
+    if (osintStatus !== 'playing' || osintChecking || !osintField1.trim() || !osintField2.trim()) {
+      return;
     }
+    setOsintChecking(true);
+    try {
+      const round = OSINT_ROUNDS[osintIndex];
+      const result = await evaluateOsintRound(round, osintField1, osintField2);
+      if (result.status === 'solved') {
+        const earned = computeOsintRoundPotential(osintHintsShown, osintWrongAttempts);
+        const nextTotal = osintScore + earned;
+        setOsintLastRoundScore(earned);
+        setOsintScore(nextTotal);
+        setOsintFeedback(null);
+        setOsintStatus('solved');
+        commitBestScore('osint', nextTotal);
+      } else {
+        setOsintWrongAttempts((w) => w + 1);
+        setOsintFeedback(result.feedback ?? 'Not matched.');
+      }
+    } finally {
+      setOsintChecking(false);
+    }
+  };
+
+  const handleOsintReveal = () => {
+    if (osintStatus !== 'playing') return;
+    setOsintFeedback(null);
+    setOsintLastRoundScore(0);
+    setOsintStatus('revealed');
   };
 
   const handleOsintNext = () => {
@@ -176,9 +221,13 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
       setOsintDone(true);
     } else {
       setOsintIndex((i) => i + 1);
-      setOsintInput('');
+      setOsintField1('');
+      setOsintField2('');
       setOsintHintsShown(0);
-      setOsintSubmitted(null);
+      setOsintWrongAttempts(0);
+      setOsintFeedback(null);
+      setOsintStatus('playing');
+      setOsintLastRoundScore(0);
     }
   };
 
@@ -380,11 +429,11 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
               <div className="rounded-card border border-rule bg-paper/45 p-5 space-y-3">
                 <p className="nw-eyebrow text-practical">Challenge complete</p>
                 <p className="text-lg font-bold text-ink font-display">
-                  Final score: {osintScore} of {OSINT_ROUNDS.length}
+                  Final score: {osintScore} of {GAME_META.osint.maxScore}
                 </p>
                 <p className="text-sm text-muted">
                   Best recorded score on this browser: {Math.max(bestScores.osint, osintScore)}/
-                  {OSINT_ROUNDS.length}.
+                  {GAME_META.osint.maxScore}.
                 </p>
                 <button
                   type="button"
@@ -396,110 +445,185 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-mono text-muted">
-                  <span>{osintRound.title}</span>
-                  <span>
-                    {osintIndex + 1} / {OSINT_ROUNDS.length}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-muted">
+                  <div className="flex items-center gap-2">
+                    <span>{osintRound.title}</span>
+                    <span
+                      aria-label={`Difficulty ${osintRound.difficulty} of 3`}
+                      className="text-practical"
+                    >
+                      {'●'.repeat(osintRound.difficulty)}
+                      {'○'.repeat(3 - osintRound.difficulty)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-practical">
+                      {osintStatus === 'playing'
+                        ? `Round worth ${computeOsintRoundPotential(osintHintsShown, osintWrongAttempts)} pts`
+                        : `Earned ${osintLastRoundScore} pts`}
+                    </span>
+                    <span>
+                      {osintIndex + 1} / {OSINT_ROUNDS.length}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="overflow-hidden rounded-card border border-rule bg-paper/40">
+                  <div className="overflow-hidden rounded-card border border-rule bg-paper/70 p-1.5">
                     <img
                       src={osintRound.imageSrc}
                       alt={osintRound.imageAlt}
-                      className="w-full max-h-[240px] object-cover block"
+                      className="w-full max-h-[260px] object-contain mx-auto block rounded-[4px]"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted">
-                    <span>
-                      Photo: {osintRound.photoCredit} ({osintRound.photoLicense})
-                    </span>
-                    <a
-                      href={osintRound.photoSourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-practical hover:underline"
-                    >
-                      <span>Wikimedia Commons</span>
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </a>
-                  </div>
+                  {osintStatus !== 'playing' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted">
+                      <span>
+                        Photo: {decodeOsintText(osintRound.creditB64)} (
+                        {decodeOsintText(osintRound.licenseB64)})
+                      </span>
+                      <a
+                        href={decodeOsintText(osintRound.sourceUrlB64)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-practical hover:underline"
+                      >
+                        <span>Wikimedia Commons</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-card border border-rule bg-paper/45 p-3 space-y-1">
-                  <p className="text-xs font-mono text-practical">Field clue</p>
-                  <p className="text-[13px] text-muted">{osintRound.clue}</p>
-                  <p className="text-[14px] font-medium text-ink pt-1">{osintRound.prompt}</p>
+                  <p className="text-xs font-mono text-practical">Tasking</p>
+                  <p className="text-[14px] font-medium text-ink leading-relaxed">{osintRound.clue}</p>
                 </div>
 
                 {osintHintsShown > 0 && (
                   <div className="space-y-1.5">
-                    {osintRound.hints.slice(0, osintHintsShown).map((hintText, idx) => (
+                    {osintRound.hintsB64.slice(0, osintHintsShown).map((hintB64, idx) => (
                       <p
                         key={idx}
                         className="text-xs font-mono text-practical bg-practical/10 border border-practical/30 rounded-card px-3 py-2"
                       >
-                        {hintText}
+                        Hint {idx + 1} (−{OSINT_HINT_PENALTIES[idx]} pts): {decodeOsintText(hintB64)}
                       </p>
                     ))}
                   </div>
                 )}
 
-                {osintSubmitted === null ? (
+                {osintStatus === 'playing' ? (
                   <form onSubmit={handleOsintSubmit} className="space-y-2.5">
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <label htmlFor="osint-answer-input" className="visually-hidden">
-                        Your answer
-                      </label>
-                      <input
-                        id="osint-answer-input"
-                        type="text"
-                        value={osintInput}
-                        onChange={(e) => setOsintInput(e.target.value)}
-                        placeholder="Type landmark or structure name…"
-                        autoComplete="off"
-                        className="flex-1 min-h-[48px] px-3 rounded-card border border-rule bg-paper/75 text-sm text-ink placeholder:text-muted/70 focus-visible:outline-2 focus-visible:outline-focus"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="osint-field-1"
+                          className="block text-[11px] font-mono text-muted"
+                        >
+                          {osintRound.fields[0].label}
+                        </label>
+                        <input
+                          id="osint-field-1"
+                          type="text"
+                          value={osintField1}
+                          onChange={(e) => setOsintField1(e.target.value)}
+                          placeholder={osintRound.fields[0].placeholder}
+                          autoComplete="off"
+                          className="w-full min-h-[44px] px-3 rounded-card border border-rule bg-paper-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="osint-field-2"
+                          className="block text-[11px] font-mono text-muted"
+                        >
+                          {osintRound.fields[1].label}
+                        </label>
+                        <input
+                          id="osint-field-2"
+                          type="text"
+                          value={osintField2}
+                          onChange={(e) => setOsintField2(e.target.value)}
+                          placeholder={osintRound.fields[1].placeholder}
+                          autoComplete="off"
+                          className="w-full min-h-[44px] px-3 rounded-card border border-rule bg-paper-2 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-focus"
+                        />
+                      </div>
+                    </div>
+
+                    {osintFeedback && (
+                      <p
+                        role="status"
+                        className="text-xs font-mono text-practical bg-paper/65 border border-practical/40 rounded-card px-3 py-2"
+                      >
+                        {osintFeedback} (Wrong attempt −{OSINT_WRONG_PENALTY} pts)
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {osintHintsShown < osintRound.hintsB64.length && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOsintHintsShown((h) => Math.min(osintRound.hintsB64.length, h + 1))
+                            }
+                            className="nw-btn nw-btn--quiet px-3 min-h-[44px] text-xs"
+                          >
+                            <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              Hint {osintHintsShown + 1} (−{OSINT_HINT_PENALTIES[osintHintsShown]} pts)
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleOsintReveal}
+                          className="nw-btn nw-btn--quiet px-3 min-h-[44px] text-xs"
+                        >
+                          Reveal (0 pts)
+                        </button>
+                      </div>
                       <button
                         type="submit"
-                        disabled={!osintInput.trim()}
-                        className="nw-btn nw-btn--primary px-4 min-h-[48px] justify-center disabled:opacity-45"
+                        disabled={osintChecking || !osintField1.trim() || !osintField2.trim()}
+                        className="nw-btn nw-btn--primary px-4 min-h-[44px] justify-center disabled:opacity-45"
                       >
-                        Check Answer
+                        {osintChecking ? 'Checking…' : 'Check Answer'}
                       </button>
                     </div>
-                    {osintHintsShown < osintRound.hints.length && (
-                      <button
-                        type="button"
-                        onClick={() => setOsintHintsShown((h) => Math.min(2, h + 1))}
-                        className="nw-btn nw-btn--quiet px-3 min-h-[44px] text-xs"
-                      >
-                        <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Show Hint {osintHintsShown + 1}</span>
-                      </button>
-                    )}
                   </form>
                 ) : (
                   <div className="rounded-card border border-rule bg-paper/55 p-3.5 space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs font-mono">
-                      {osintSubmitted === 'correct' ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 text-accent" aria-hidden="true" />
-                          <span className="text-accent font-semibold">
-                            Matched: {osintRound.answerLabel}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <ShieldAlert className="w-4 h-4 text-practical" aria-hidden="true" />
-                          <span className="text-practical font-semibold">
-                            Answer: {osintRound.answerLabel}
-                          </span>
-                        </>
-                      )}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                      <div className="flex items-center gap-2">
+                        {osintStatus === 'solved' ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 text-accent" aria-hidden="true" />
+                            <span className="text-accent font-semibold">
+                              Solved (+{osintLastRoundScore} pts):{' '}
+                              {decodeOsintText(osintRound.answerLabelB64)}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <ShieldAlert className="w-4 h-4 text-practical" aria-hidden="true" />
+                            <span className="text-practical font-semibold">
+                              Revealed (0 pts): {decodeOsintText(osintRound.answerLabelB64)}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-[13px] text-ink/90 leading-relaxed">{osintRound.takeaway}</p>
+                    <div className="space-y-1">
+                      <p className="text-xs font-mono text-practical">Evidence chain</p>
+                      <ul className="space-y-1 text-[13px] text-ink/90 leading-relaxed list-disc pl-4">
+                        {osintRound.revealB64.map((lineB64, idx) => (
+                          <li key={idx}>{decodeOsintText(lineB64)}</li>
+                        ))}
+                      </ul>
+                    </div>
                     <div className="flex justify-end">
                       <button
                         type="button"

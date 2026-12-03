@@ -7,20 +7,36 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface OsintFieldSpec {
+  label: string;
+  placeholder: string;
+}
+
+export type OsintNearMatchRule =
+  | {
+      kind: 'part1_exact' | 'part2_exact' | 'part1_near' | 'part2_near';
+      messageB64: string;
+    };
+
 export interface OsintRound {
   id: string;
   title: string;
+  difficulty: 1 | 2 | 3;
   imageSrc: string;
   imageAlt: string;
-  photoCredit: string;
-  photoLicense: string;
-  photoSourceUrl: string;
   clue: string;
-  prompt: string;
-  acceptedAnswers: string[];
-  hints: [string, string];
-  answerLabel: string;
-  takeaway: string;
+  fields: [OsintFieldSpec, OsintFieldSpec];
+  part1Hashes: string[];
+  part2Hashes: string[];
+  nearPart1Hashes?: string[];
+  nearPart2Hashes?: string[];
+  hintsB64: [string, string, string];
+  nearMatchRules: OsintNearMatchRule[];
+  answerLabelB64: string;
+  revealB64: string[];
+  creditB64: string;
+  licenseB64: string;
+  sourceUrlB64: string;
 }
 
 export interface PhishCase {
@@ -162,90 +178,165 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
 
 export const OSINT_ROUNDS: OsintRound[] = [
   {
-    id: 'osint-nets',
-    title: 'Round 01 · Canal Tidewaters',
-    imageSrc: '/assets/games/osint-nets.webp',
-    imageAlt: 'Cantilevered wooden shore fishing frames over calm Kerala backwater.',
-    photoCredit: 'Amolnaik3k',
-    photoLicense: 'CC0 (Public Domain)',
-    photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Chinese_Fishing_Nets_Cherai.JPG',
-    clue: 'Fixed wooden-and-bamboo cantilevered frames weighted with stones along Cherai and Fort Kochi.',
-    prompt: 'Find the name of the structure used to catch fish beside this shore.',
-    acceptedAnswers: [
-      'chinese fishing net',
-      'chinese fishing nets',
-      'cheena vala',
-      'cheenavala',
-      'cantilever fishing net',
-      'cantilevered fishing net',
-      'kochi fishing net',
-      'kochi fishing nets',
-      'cherai fishing net',
-      'cherai fishing nets',
+    id: 'osint-r1',
+    title: 'Round 1 · The Crossing',
+    difficulty: 1,
+    imageSrc: '/assets/games/osint-r1.webp',
+    imageAlt: 'Electric passenger ferry on Kerala backwaters with gantry cranes behind it.',
+    clue: "An electric ferry on Kerala's backwaters. Name the service, and one terminal it serves.",
+    fields: [
+      { label: 'Service', placeholder: 'Ferry service name…' },
+      { label: 'One terminal', placeholder: 'Any terminal on the network…' },
     ],
-    hints: [
-      'Hint 1: Locally known in Malayalam as "Cheena vala".',
-      'Hint 2: Named in English after historic traders on the Kochi coast ("Chinese fishing nets").',
+    part1Hashes: [
+      '8ea2fbf9251b2d49dc8da5f6d483426fb32ad98d13206f1813c993635569fd91',
+      'ed851e696a3d8c67868eb15382ef9d0422d5b990f36316e4b1853e95c2998327',
     ],
-    answerLabel: 'Chinese fishing nets (Cheena vala)',
-    takeaway:
-      'Fixed shore-operated lift nets using stone counterweights, iconic along Kochi and Cherai.',
+    part2Hashes: [
+      'edce9db47ab16dec4313e3f78c84529ed33aca47faa774fde80e72b56df45ab0',
+      '487a57160cd2b473467ec0e69ac8d46d4ae62031aeaf7905ea35964a7056bf62',
+      '5388704a43fa6850889a05dc8c2922ca1bc2b7a6529797fadebf090fa7c82f7d',
+      '0229ed8997444cac810fadb1d34ffd56871cd66afdc80eee632bb71296a2de4a',
+      '9c8c2bada5aedfb5b10c7e0cb853bde530776a97c4bba00deb95d153620fc8b7',
+      'f53437b94ae25b23350b8ab34b4cda0b5ca00e277c67c1ecd9255a6800029b35',
+      '58989ef357bc92490d7d4c07e951a3f16622fe17e475f5995b36e99501b73dcc',
+      '882158ec8c54d59a9ae3591912ab753d0f05520f66801efaf195c6be923bd12b',
+      '46f3ab3803cad84d091690d6c91f1acd69726263ec67adcc51330dd183059e14',
+      '238316f8194f02441995bcbeff0e00300fd51ff03a2dd927a68ad570d4de2704',
+      '132a8d9970f4028b710c2ccb87bfe4fe8f816ea02590f45d3431459e6e2c565e',
+      'f772bb3ae54f2587b33d71f1320273d8b66db71c37f50d3dfc7cdf05c7499f6c',
+      '428f32bbcf7aae04226eb1896072e28d018d206e16b4a66e25a90d710664ed90',
+      '24260d9bd367339940cd704db857626c7cc2a04d416dd82d219a20fb9b33657c',
+      '780e85df68eae6e7ba35870d3cd04f137a5e7e02670d9c68f622bd3491d33f4f',
+      '50f59d372da8c2c5ba6ac4b0c49ded0998063b01cd823a0a85c56760321ab378',
+    ],
+    nearPart1Hashes: [
+      'a7dc1ff7ee12d4b1272196aa51cb0a4fa734f67f4d6c879b2021f0350e1fe00d',
+      '96285a40958da9dd4838302d1ae4d9e560d2c73624708d57d08babcd8a68c714',
+    ],
+    hintsB64: [
+      'SXQgaXMgYW4gZWxlY3RyaWMgZmVycnkgc2VydmljZSwgdGhlIGZpcnN0IG9mIGl0cyBraW5kIGluIEluZGlhLiBUaGUgY3JhbmVzIGJlaGluZCBpdCBiZWxvbmcgdG8gYSBjb250YWluZXIgdGVybWluYWwu',
+      'UmVhZCB0aGUgc21hbGwgbGV0dGVyaW5nIG9uIHRoZSBodWxsIGFuZCB0aGUgcmVnaXN0cmF0aW9uIHByZWZpeC4gVGhlbiBmaW5kIHdoaWNoIEtlcmFsYSBjaXR5IHJ1bnMgYW4gZWxlY3RyaWMgZmVycnkgbmV0d29yay4=',
+      'U2VhcmNoOiBlbGVjdHJpYyBmZXJyeSBzZXJ2aWNlIEtlcmFsYSB0ZXJtaW5hbHMuIE1hdGNoIHRoZSBsaXZlcnkgY29sb3VycyB0byB0aGUgcm91dGUgbWFwLg==',
+    ],
+    nearMatchRules: [
+      {
+        kind: 'part1_exact',
+        messageB64:
+          'U2VydmljZSByaWdodC4gVGhhdCB0ZXJtaW5hbCBpcyBub3Qgb24gdGhpcyBuZXR3b3JrOyBjaGVjayB0aGUgcm91dGUgbWFwLg==',
+      },
+      {
+        kind: 'part1_near',
+        messageB64:
+          'Q2xvc2UuIE5hbWUgdGhlIHNlcnZpY2UgcHJlY2lzZWx5LCBhbmQgYWRkIG9uZSB0ZXJtaW5hbC4=',
+      },
+    ],
+    answerLabelB64:
+      'S29jaGkgV2F0ZXIgTWV0cm8gKHRlcm1pbmFscyBlLmcuIEhpZ2ggQ291cnQsIFZ5cGVlbiwgRm9ydCBLb2NoaSwgS2Fra2FuYWQp',
+    revealB64: [
+      'SHVsbCAiZWxlY3RyaWMiIGxldHRlcmluZyArIEtJViBpbmxhbmQtdmVzc2VsIHByZWZpeCArIHBvcnQgY3JhbmVzIChWYWxsYXJwYWRhbSBJQ1RUKS4=',
+      'TGl2ZXJ5IG1hdGNoZXMgS29jaGkgV2F0ZXIgTWV0cm8sIEluZGlh4oCZcyBmaXJzdCBpbnRlZ3JhdGVkIGVsZWN0cmljIGZlcnJ5IG5ldHdvcmsgKDIwMjMpLg==',
+      'T3BlcmF0aW9uYWwgdGVybWluYWxzIGluY2x1ZGUgSGlnaCBDb3VydCwgVnlwZWVuLCBGb3J0IEtvY2hpLCBLYWtrYW5hZCwgVnl0dGlsYSwgQm9sZ2F0dHksIGFuZCBNYXR0YW5jaGVycnku',
+    ],
+    creditB64: 'VGhpbHNlYmF0dGk=',
+    licenseB64: 'Q0MgQlktU0EgNC4w',
+    sourceUrlB64: 'aHR0cHM6Ly9jb21tb25zLndpa2ltZWRpYS5vcmcvd2lraS9GaWxlOktXTV9Cb2F0LmpwZw==',
   },
   {
-    id: 'osint-lighthouse',
-    title: 'Round 02 · Southern Promontory',
-    imageSrc: '/assets/games/osint-lighthouse.webp',
-    imageAlt: 'Red and white striped coastal lighthouse above palms and rocky waves in southern Kerala.',
-    photoCredit: 'Amitbalani',
-    photoLicense: 'CC0 (Public Domain)',
-    photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Lighthouse_at_Kovalam_Beach,_Thiruvananthapuram.jpg',
-    clue: 'Red-and-white horizontally banded tower rising over rocky headlands and palms south of Thiruvananthapuram.',
-    prompt: 'Identify this famous southern Kerala coastal lighthouse or beach.',
-    acceptedAnswers: [
-      'kovalam lighthouse',
-      'vizhinjam lighthouse',
-      'kovalam',
-      'vizhinjam',
-      'kovalam beach',
-      'kovalam beach lighthouse',
-      'thiruvananthapuram lighthouse',
+    id: 'osint-r2',
+    title: 'Round 2 · The Name Board',
+    difficulty: 2,
+    imageSrc: '/assets/games/osint-r2.webp',
+    imageAlt: 'Yellow railway station signboard in three scripts beside a red tiled platform edge and rail track.',
+    clue: 'A station name board in three scripts. Name the station, and its district.',
+    fields: [
+      { label: 'Station', placeholder: 'Railway station name…' },
+      { label: 'District', placeholder: 'Kerala district…' },
     ],
-    hints: [
-      'Hint 1: Sits on Kurumkal hill beside Thiruvananthapuram\'s famous crescent beach.',
-      'Hint 2: Widely referred to as either Vizhinjam Lighthouse or Kovalam Lighthouse.',
+    part1Hashes: ['2a38eee20692bf392591dfdf7d46c28416d1d88aeb29df634a618053c11d7b22'],
+    part2Hashes: ['d4cea31e1704ba42d36d907d03a9bbd3a8e94168ae4c0bfdcb38db7f4ed738b9'],
+    hintsB64: [
+      'U291dGhlcm4gUmFpbHdheSwgUGFsYWtrYWQgZGl2aXNpb24uIFRoaXMgbGluZSBvcGVuZWQgaW4gMTg2MSwgdGhlIGZpcnN0IHJhaWx3YXkgbGluZSBpbiBLZXJhbGEu',
+      'VGhlIHRvcCBsaW5lIG9mIHRoZSBib2FyZCBpcyBNYWxheWFsYW0uIFRyYW5zbGl0ZXJhdGUgaXQsIHRoZW4gZmluZCB0aGUgc3RhdGlvbiBpbiB0aGUgUGFsYWtrYWQgZGl2aXNpb24gbGlzdC4=',
+      'U2VhcmNoOiBvbGRlc3QgcmFpbHdheSBzdGF0aW9uIGluIEtlcmFsYSAxODYxLg==',
     ],
-    answerLabel: 'Vizhinjam / Kovalam Lighthouse',
-    takeaway:
-      'Distinctive red-and-white coastal beacon overlooking Lighthouse Beach in Kovalam, Kerala.',
+    nearMatchRules: [
+      {
+        kind: 'part1_exact',
+        messageB64:
+          'U3RhdGlvbiByaWdodC4gV2hpY2ggZGlzdHJpY3QgaXMgaXQgaW4/IENoZWNrIHRoZSBkaXZpc2lvbiBtYXAu',
+      },
+      {
+        kind: 'part2_exact',
+        messageB64:
+          'RGlzdHJpY3QgcmlnaHQuIE5vdyB0aGUgc3RhdGlvbjogcmVhZCB0aGUgYm9hcmQncyB0b3AgbGluZS4=',
+      },
+    ],
+    answerLabelB64: 'VGlydXIgUmFpbHdheSBTdGF0aW9uLCBNYWxhcHB1cmFtIGRpc3RyaWN0',
+    revealB64: [
+      'VG9wIE1hbGF5YWxhbSBsaW5lIHJlYWRzIOC0pOC0v+C0sOC1guC1vCAoVGlydXIpLg==',
+      'UGFsYWtrYWQgZGl2aXNpb24gcmVjb3JkcyBwbGFjZSBUaXJ1ciAoY29kZSBUSVIpIGluIE1hbGFwcHVyYW0gZGlzdHJpY3Qu',
+      'T3BlbmVkIDEyIE1hcmNoIDE4NjEgb24gdGhlIEJleXBvcmXigJNUaXJ1ciBsaW5lLCBLZXJhbGHigJlzIGZpcnN0IHJhaWx3YXkgY29ycmlkb3IgKE1TTCArNC4zNCBtKS4=',
+    ],
+    creditB64: 'R25vZWVl',
+    licenseB64: 'Q0MgQlktU0EgNC4w',
+    sourceUrlB64:
+      'aHR0cHM6Ly9jb21tb25zLndpa2ltZWRpYS5vcmcvd2lraS9GaWxlOlRpcnVyX1JhaWx3YXlfU3RhdGlvbl9uYW1lX2JvYXJkLmpwZw==',
   },
   {
-    id: 'osint-houseboat',
-    title: 'Round 03 · Backwater Channel',
-    imageSrc: '/assets/games/osint-houseboat.webp',
-    imageAlt: 'Traditional woven-roof wooden Kerala houseboat cruising calm palm-fringed backwaters.',
-    photoCredit: 'Varghesepunnamada',
-    photoLicense: 'CC BY 4.0',
-    photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Houseboat_on_Punnamada_Backwaters_-Kerala.jpg',
-    clue: 'Coir-lashed wooden hull with an arched woven canopy gliding across Punnamada Lake in Alappuzha.',
-    prompt: 'Name this traditional Kerala backwater vessel (English or Malayalam).',
-    acceptedAnswers: [
-      'houseboat',
-      'house boat',
-      'kettuvallam',
-      'kettuvallom',
-      'kerala houseboat',
-      'alleppey houseboat',
-      'alappuzha houseboat',
-      'rice barge',
-      'rice boat',
+    id: 'osint-r3',
+    title: 'Round 3 · The Bus Stand',
+    difficulty: 3,
+    imageSrc: '/assets/games/osint-r3.webp',
+    imageAlt: 'Blue upper elevation and yellow entrance board showing K.S.R.T.C logo and BUS STATION lettering.',
+    clue: 'A KSRTC bus station on the Kerala coast. Name the town, and its district.',
+    fields: [
+      { label: 'Town', placeholder: 'Town name…' },
+      { label: 'District', placeholder: 'Kerala district…' },
     ],
-    hints: [
-      'Hint 1: Originally a grain-carrying barge whose planks were tied with coconut coir rope instead of iron nails.',
-      'Hint 2: Called a "kettuvallam" in Malayalam, or simply a backwater houseboat.',
+    part1Hashes: [
+      'ab85001c4c9bf7bcd98cf483139205bbabaf499368782671203ba8bd74122013',
+      'b3bba842cb2b0aaf32f238ea8e570c46aaf6826e118d850c3872630233e659ca',
     ],
-    answerLabel: 'Kettuvallam / Houseboat',
-    takeaway:
-      'Coir-lashed plank boats (“kettu” = tied, “vallam” = boat) adapted into moored and cruising Kerala houseboats.',
+    part2Hashes: [
+      '706bc830412c6eba836cdbbe49698606388fcd7bdba30f9cf9b0827fece3d815',
+      'c6cba396735937e9cf862921a50bfb078a5845227d498f2b5801e7176034b918',
+    ],
+    nearPart1Hashes: [
+      '706bc830412c6eba836cdbbe49698606388fcd7bdba30f9cf9b0827fece3d815',
+      'c6cba396735937e9cf862921a50bfb078a5845227d498f2b5801e7176034b918',
+    ],
+    hintsB64: [
+      'Q2VudHJhbCBLZXJhbGEgY29hc3QsIG9uIHRoZSBOSCA2NiBjb3JyaWRvciBiZXR3ZWVuIEFsYXBwdXpoYSBhbmQgS29sbGFtLg==',
+      'VGhlIGNpcmN1bGFyIGVtYmxlbSBpcyBLU1JUQ+KAmXMuIFRoZSBibHVlIGZhY2FkZSBhbmQgYm9hcmQgbGF5b3V0IGFyZSBkaXN0aW5jdGl2ZTsgY29tcGFyZSBLU1JUQyBzdGF0aW9uIHBob3RvcyBhbG9uZyBOSCA2Ni4=',
+      'U2VhcmNoIGltYWdlIHJlc3VsdHMgZm9yIEtTUlRDIGJ1cyBzdGF0aW9ucyBpbiBBbGFwcHV6aGEgZGlzdHJpY3QgYW5kIG1hdGNoIHRoZSBmYWNhZGUgYW5kIGJvYXJkLg==',
+    ],
+    nearMatchRules: [
+      {
+        kind: 'part2_exact',
+        messageB64:
+          'UmlnaHQgZGlzdHJpY3QsIHdyb25nIHRvd24uIFNtYWxsZXIsIG9uIE5IIDY2IHNvdXRoIG9mIEFsYXBwdXpoYSB0b3duLg==',
+      },
+      {
+        kind: 'part1_near',
+        messageB64:
+          'UmlnaHQgZGlzdHJpY3QsIHdyb25nIHRvd24uIFNtYWxsZXIsIG9uIE5IIDY2IHNvdXRoIG9mIEFsYXBwdXpoYSB0b3duLg==',
+      },
+      {
+        kind: 'part1_exact',
+        messageB64:
+          'Tm90IHRoYXQgZGlzdHJpY3QuIFN0YXkgb24gdGhlIE5IIDY2IGNvYXN0IGJldHdlZW4gQWxhcHB1emhhIGFuZCBLb2xsYW0u',
+      },
+    ],
+    answerLabelB64: 'SGFyaXBhZCBLU1JUQyBCdXMgU3RhdGlvbiwgQWxhcHB1emhhIGRpc3RyaWN0',
+    revealB64: [
+      'Q2lyY3VsYXIgS2VyYWxhIFN0YXRlIFJvYWQgVHJhbnNwb3J0IENvcnBvcmF0aW9uIGVtYmxlbSBhbmQgc2lnbmJvYXJkIHNpdCBvbiB0aGUgTkggNjYgZmFjYWRlLg==',
+      'Qmx1ZSBwYWludGVkIGVsZXZhdGlvbiBhbmQgeWVsbG93IGhlYWRlciBib2FyZCBtYXRjaCBIYXJpcGFkIGJ1cyBzdGF0aW9uLg==',
+      'TG9jYXRlZCBzb3V0aCBvZiBBbGFwcHV6aGEgdG93biBpbiBBbGFwcHV6aGEgZGlzdHJpY3Q7IHJldmVyc2UgaW1hZ2UgbG9va3VwIGNvbmZpcm1zIHRoZSBzdGF0aW9uLg==',
+    ],
+    creditB64: 'U2l2YWhhcmk=',
+    licenseB64: 'Q0MgQlktU0EgMy4w',
+    sourceUrlB64: 'aHR0cHM6Ly9jb21tb25zLndpa2ltZWRpYS5vcmcvd2lraS9GaWxlOktzcnRjX2hhcmlwcGFkLkpQRw==',
   },
 ];
 
@@ -337,17 +428,66 @@ export const PHISH_CASES: PhishCase[] = [
   },
 ];
 
-export function normalizeOsintInput(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/[-_]+/g, ' ')
-    .replace(/[^a-z0-9\s]/g, '')
-    .replace(/\s+/g, ' ');
+export function decodeOsintText(b64: string): string {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
 }
 
-export function isOsintAnswerCorrect(round: OsintRound, userInput: string): boolean {
-  const norm = normalizeOsintInput(userInput);
-  if (!norm) return false;
-  return round.acceptedAnswers.some((ans) => normalizeOsintInput(ans) === norm);
+export function normalizeOsintInput(raw: string): string {
+  return raw
+    .toLowerCase()
+    .trim()
+    .replace(/[-_.,'"/]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function sha256Hex(normalized: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export interface OsintEvaluationResult {
+  status: 'solved' | 'near' | 'wrong';
+  feedback?: string;
+}
+
+export async function evaluateOsintRound(
+  round: OsintRound,
+  part1Raw: string,
+  part2Raw: string,
+): Promise<OsintEvaluationResult> {
+  const n1 = normalizeOsintInput(part1Raw);
+  const n2 = normalizeOsintInput(part2Raw);
+  if (!n1 || !n2) {
+    return { status: 'wrong', feedback: 'Both answer fields are required.' };
+  }
+
+  const [h1, h2] = await Promise.all([sha256Hex(n1), sha256Hex(n2)]);
+  const part1Ok = round.part1Hashes.includes(h1);
+  const part2Ok = round.part2Hashes.includes(h2);
+
+  if (part1Ok && part2Ok) {
+    return { status: 'solved' };
+  }
+
+  const near1Ok = round.nearPart1Hashes?.includes(h1) ?? false;
+  const near2Ok = round.nearPart2Hashes?.includes(h2) ?? false;
+
+  for (const rule of round.nearMatchRules) {
+    const matched =
+      (rule.kind === 'part1_exact' && part1Ok) ||
+      (rule.kind === 'part2_exact' && part2Ok) ||
+      (rule.kind === 'part1_near' && near1Ok) ||
+      (rule.kind === 'part2_near' && near2Ok);
+    if (matched) {
+      return { status: 'near', feedback: decodeOsintText(rule.messageB64) };
+    }
+  }
+
+  return {
+    status: 'wrong',
+    feedback: 'Not matched. Re-examine visual details in the frame or use a scored methodology hint.',
+  };
 }
