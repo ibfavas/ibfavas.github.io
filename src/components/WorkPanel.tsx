@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import {
   Award,
   Check,
@@ -25,12 +25,67 @@ import {
   timeline,
 } from '../data/archiveData';
 import { writeups, writeupsBySlug } from '../data/writeupsData';
+import { writeupsHtmlBySlug } from '../data/writeupsHtml';
 import type { DossierSlug, PanelTarget, ProjectSlug } from '../types/nightWatch';
 import { CaseSequenceDiagram } from './CaseSequenceDiagram';
 
-const MarkdownRenderer = React.lazy(() =>
-  import('./MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))
-);
+const PrerenderedWriteup = memo<{
+  html: string;
+  scrollRootRef: React.RefObject<HTMLDivElement>;
+}>(({ html, scrollRootRef }) => {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    const root = scrollRootRef.current;
+    if (!host || typeof IntersectionObserver === 'undefined') return;
+    const imgs = host.querySelectorAll('img');
+    if (imgs.length === 0) return;
+
+    const queue: HTMLImageElement[] = [];
+    let draining = false;
+    let cancelled = false;
+    const drainNext = () => {
+      if (cancelled || draining) return;
+      const img = queue.shift();
+      if (!img) return;
+      draining = true;
+      if (img.loading === 'lazy') img.loading = 'eager';
+      const finish = () => {
+        draining = false;
+        if (!cancelled && queue.length > 0) {
+          window.setTimeout(drainNext, 16);
+        }
+      };
+      if (typeof img.decode === 'function') {
+        img.decode().then(finish, finish);
+      } else {
+        finish();
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const img = entry.target as HTMLImageElement;
+          io.unobserve(img);
+          queue.push(img);
+        }
+        drainNext();
+      },
+      { root: root ?? null, rootMargin: '320px 0px' }
+    );
+
+    imgs.forEach((img) => io.observe(img));
+    return () => {
+      cancelled = true;
+      io.disconnect();
+    };
+  }, [html, scrollRootRef]);
+
+  return <div ref={hostRef} dangerouslySetInnerHTML={{ __html: html }} />;
+});
 
 interface WorkPanelProps {
   target: PanelTarget | null;
@@ -63,14 +118,13 @@ function getFileTabLabel(target: PanelTarget): string {
 export const WorkPanel: React.FC<WorkPanelProps> = ({
   target,
   collectedDossiers,
-  reducedMotion = false,
+  reducedMotion: _reducedMotion = false,
   dawnEdition = false,
   onClose,
   onSelectTarget,
 }) => {
   const [copiedHash, setCopiedHash] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [readProgress, setReadProgress] = useState(0);
   const [activeDirectoryTab, setActiveDirectoryTab] = useState<'cves' | 'projects' | 'writeups'>(
     'cves'
   );
@@ -79,6 +133,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
     src: string;
   } | null>(null);
   const scrollBodyRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const prevTargetRef = useRef<PanelTarget | null>(null);
@@ -104,10 +159,40 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
     }
     setCopiedHash(false);
     setExpandedCertImage(null);
-    setReadProgress(0);
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = 'scaleX(0.02)';
+    }
     if (scrollBodyRef.current) {
       scrollBodyRef.current.scrollTop = 0;
     }
+  }, [target]);
+
+  useEffect(() => {
+    if (target?.kind !== 'writeup') return;
+    const scroller = scrollBodyRef.current;
+    if (!scroller) return;
+
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+      const frac = Math.min(1, Math.max(0.02, scroller.scrollTop / maxScroll));
+      bar.style.transform = `scaleX(${frac})`;
+    };
+
+    const onScroll = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
+
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
   }, [target]);
 
   useEffect(() => {
@@ -266,24 +351,18 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
         {target.kind === 'writeup' && (
           <div className="shrink-0 h-[2px] w-full bg-paper-2 overflow-hidden" aria-hidden="true">
             <div
+              ref={progressBarRef}
               data-testid="writeup-progress"
-              className={`h-full bg-practical origin-left ${
-                reducedMotion ? '' : 'transition-transform duration-75'
-              }`}
-              style={{ transform: `scaleX(${Math.max(0.02, readProgress)})` }}
+              className="h-full bg-practical origin-left will-change-transform"
+              style={{ transform: 'scaleX(0.02)' }}
             />
           </div>
         )}
 
         <div
           ref={scrollBodyRef}
-          onScroll={(e) => {
-            if (target.kind !== 'writeup') return;
-            const el = e.currentTarget;
-            const maxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-            setReadProgress(Math.min(1, Math.max(0, el.scrollTop / maxScroll)));
-          }}
-          className="flex-1 overflow-y-auto px-6 py-6 md:px-10 md:py-8 space-y-6"
+          className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-6 py-6 md:px-10 md:py-8 space-y-6"
+          style={{ contain: 'layout style paint' }}
         >
           {target.kind === 'work-directory' && (
             <div className="space-y-6">
@@ -831,9 +910,10 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
 
                   <CaseSequenceDiagram slug={entry.slug} />
 
-                  <Suspense fallback={<p className="text-sm text-muted py-4">Loading field notes…</p>}>
-                    <MarkdownRenderer content={entry.body} />
-                  </Suspense>
+                  <PrerenderedWriteup
+                    html={writeupsHtmlBySlug[entry.slug]}
+                    scrollRootRef={scrollBodyRef}
+                  />
 
                   <footer className="pt-6 border-t border-rule space-y-4">
                     <div className="flex items-center gap-3">

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "perf:check": "node scripts/perf-check.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

@@ -9,6 +9,7 @@ interface InayaEntityProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   reducedMotion: boolean;
   isDawn?: boolean;
+  inInterior?: boolean;
   onSelectInaya: () => void;
 }
 
@@ -16,6 +17,7 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
   characterPosRef,
   reducedMotion,
   isDawn = false,
+  inInterior = false,
   onSelectInaya,
 }) => {
   const { scene } = useGLTF('/models/inaya.glb', false, false);
@@ -68,11 +70,14 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
   }, [cloned, lanternGlowTex]);
 
   useFrame(({ clock }, rawDelta) => {
-    const delta = Math.min(rawDelta, 0.1);
+    if (inInterior) return;
     const favas = characterPosRef.current;
     const dx = favas.x - INAYA_WORLD_POS[0];
     const dz = favas.z - INAYA_WORLD_POS[2];
-    const dist = Math.hypot(dx, dz);
+    const distSq = dx * dx + dz * dz;
+    if (distSq > 900) return;
+    const delta = Math.min(rawDelta, 0.1);
+    const dist = Math.sqrt(distSq);
 
     if (reducedMotion) {
       if (parts.head) parts.head.rotation.set(dist < 4.5 ? 0.05 : 0.28, 0, 0);

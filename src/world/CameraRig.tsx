@@ -68,9 +68,14 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   const { camera, size } = useThree();
   const modeRef = useRef<CameraAngle>(angle);
   const interiorRef = useRef<boolean>(inInterior);
-  const prevTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.08, 5.4));
+  const prevTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.08, 7.2));
   const lastSeqRef = useRef<number>(-1);
   const initializedRef = useRef(false);
+  const presetTargetScratch = useRef(new THREE.Vector3());
+  const presetPosScratch = useRef(new THREE.Vector3());
+  const presetOffsetScratch = useRef(new THREE.Vector3());
+  const deltaScratch = useRef(new THREE.Vector3());
+  const resizeTimerRef = useRef<number | null>(null);
 
   const transitionRef = useRef<{
     active: boolean;
@@ -99,60 +104,79 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   ): { target: THREE.Vector3; pos: THREE.Vector3 } => {
     const scale = getAspectScale(size.width, size.height);
     const charPos = characterPosRef.current;
+    const target = presetTargetScratch.current;
+    const pos = presetPosScratch.current;
+    const offset = presetOffsetScratch.current;
 
     if (interior) {
-      const intScale = scale > 1.2 ? 1.2 : 1.0;
+      const intScale = scale > 1.05 ? Math.min(1.42, scale * 1.12) : 1.0;
       if (targetAngle === 'watchtower') {
-        const target = INT_WATCHTOWER_TARGET.clone();
-        return {
-          target,
-          pos: target.clone().add(INT_WATCHTOWER_OFFSET.clone().multiplyScalar(intScale)),
-        };
+        target.copy(INT_WATCHTOWER_TARGET);
+        pos.copy(target).addScaledVector(INT_WATCHTOWER_OFFSET, intScale);
+        return { target, pos };
       }
       if (targetAngle === 'street') {
-        const target = new THREE.Vector3(charPos.x, charPos.y + 1.1, charPos.z);
-        return {
-          target,
-          pos: target.clone().add(INT_STREET_OFFSET.clone()),
-        };
+        target.set(charPos.x, charPos.y + 1.1, charPos.z);
+        pos.copy(target).add(INT_STREET_OFFSET);
+        return { target, pos };
       }
-      const target = new THREE.Vector3(charPos.x * 0.5, 1.0, charPos.z * 0.5);
-      return {
-        target,
-        pos: target.clone().add(INT_FOLLOW_OFFSET.clone().multiplyScalar(intScale)),
-      };
+      target.set(charPos.x * 0.5, 1.0, charPos.z * 0.5);
+      pos.copy(target).addScaledVector(INT_FOLLOW_OFFSET, intScale);
+      return { target, pos };
     }
 
     if (targetAngle === 'watchtower') {
-      const target = WATCHTOWER_BASE_TARGET.clone();
-      const offset = WATCHTOWER_BASE_OFFSET.clone().multiplyScalar(scale);
-      return { target, pos: target.clone().add(offset) };
+      target.copy(WATCHTOWER_BASE_TARGET);
+      pos.copy(target).addScaledVector(WATCHTOWER_BASE_OFFSET, scale);
+      return { target, pos };
     }
 
     if (targetAngle === 'street') {
-      const target = new THREE.Vector3(charPos.x, charPos.y + 1.25, charPos.z);
-      const offset = STREET_BASE_OFFSET.clone().multiplyScalar(scale > 1.2 ? 1.15 : 1.0);
-      return { target, pos: target.clone().add(offset) };
+      target.set(charPos.x, charPos.y + 1.25, charPos.z);
+      pos.copy(target).addScaledVector(STREET_BASE_OFFSET, scale > 1.2 ? 1.15 : 1.0);
+      return { target, pos };
     }
 
-    const target = charPos.clone();
-    const base = customOffset
-      ? new THREE.Vector3(...customOffset)
-      : FOLLOW_BASE_OFFSET.clone();
-    return { target, pos: target.clone().add(base.multiplyScalar(scale)) };
+    target.copy(charPos);
+    if (customOffset) {
+      offset.set(...customOffset);
+    } else {
+      offset.copy(FOLLOW_BASE_OFFSET);
+    }
+    pos.copy(target).addScaledVector(offset, scale);
+    return { target, pos };
   };
 
   useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
     const controls = controlsRef.current;
     if (!controls) return;
-    const { target, pos } = computePreset(angle, inInterior);
-    controls.target.copy(target);
-    camera.position.copy(pos);
-    prevTargetRef.current.copy(target);
-    controls.update();
-  }, [angle, inInterior, camera, size.width, size.height]);
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      const { target, pos } = computePreset(angle, inInterior);
+      controls.target.copy(target);
+      camera.position.copy(pos);
+      prevTargetRef.current.copy(target);
+      controls.update();
+      return;
+    }
+    if (resizeTimerRef.current !== null) window.clearTimeout(resizeTimerRef.current);
+    resizeTimerRef.current = window.setTimeout(() => {
+      resizeTimerRef.current = null;
+      const ctrl = controlsRef.current;
+      if (!ctrl || transitionRef.current.active || isUserPanningRef.current) return;
+      const { target, pos } = computePreset(modeRef.current, interiorRef.current);
+      ctrl.target.copy(target);
+      camera.position.copy(pos);
+      prevTargetRef.current.copy(target);
+      ctrl.update();
+    }, 120);
+    return () => {
+      if (resizeTimerRef.current !== null) {
+        window.clearTimeout(resizeTimerRef.current);
+        resizeTimerRef.current = null;
+      }
+    };
+  }, [camera, size.width, size.height]);
 
   const startTransition = (
     targetAngle: CameraAngle,
@@ -271,7 +295,10 @@ export const CameraRig: React.FC<CameraRigProps> = ({
       desiredTarget.y += 1.25;
     }
 
-    const moveDelta = desiredTarget.clone().sub(prevTargetRef.current).multiplyScalar(damp);
+    const moveDelta = deltaScratch.current
+      .copy(desiredTarget)
+      .sub(prevTargetRef.current)
+      .multiplyScalar(damp);
     controls.target.add(moveDelta);
     camera.position.add(moveDelta);
     prevTargetRef.current.add(moveDelta);
@@ -290,7 +317,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      target={[0, 0.08, 5.4]}
+      target={[0, 0.08, 7.2]}
       enableDamping={!reducedMotion}
       dampingFactor={0.08}
       enablePan

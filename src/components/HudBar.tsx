@@ -525,7 +525,42 @@ export const HudBar: React.FC<HudBarProps> = ({
       </header>
 
       {!classicView && (
-        <div className="nw-hud-bar nw-no-print fixed bottom-0 inset-x-0 z-[250] pointer-events-none nw-safe-bottom py-2.5 md:py-4">
+        <div className="nw-hud-bar nw-no-print fixed bottom-0 inset-x-0 z-[310] pointer-events-none nw-safe-bottom py-2.5 md:py-4">
+          {inInterior && (
+            <nav
+              aria-label="Case Room stations"
+              className="md:hidden pointer-events-auto mx-auto max-w-[1440px] mb-2 flex items-center gap-1.5 overflow-x-auto touch-pan-x nw-no-scrollbar"
+            >
+              <button
+                type="button"
+                onClick={() => onOpenPanel({ kind: 'work-directory', tab: 'cves' })}
+                className="nw-btn shrink-0 px-3 min-h-[40px] text-xs"
+              >
+                Desk · CVEs
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenPanel({ kind: 'work-directory', tab: 'projects' })}
+                className="nw-btn shrink-0 px-3 min-h-[40px] text-xs"
+              >
+                Map · Projects
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenPanel({ kind: 'work-directory', tab: 'writeups' })}
+                className="nw-btn shrink-0 px-3 min-h-[40px] text-xs"
+              >
+                Shelf · Writeups
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenPanel({ kind: 'credentials' })}
+                className="nw-btn shrink-0 px-3 min-h-[40px] text-xs"
+              >
+                Credentials
+              </button>
+            </nav>
+          )}
           <div className="mx-auto max-w-[1440px] flex items-end justify-between gap-2">
             <div className="pointer-events-auto flex items-center gap-1.5">
               <button

@@ -11,6 +11,7 @@ interface CatsEntityProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   reducedMotion: boolean;
   isDawn?: boolean;
+  inInterior?: boolean;
   onSelectCat: (cat: CatId) => void;
 }
 
@@ -18,6 +19,7 @@ export const CatsEntity: React.FC<CatsEntityProps> = ({
   characterPosRef,
   reducedMotion,
   isDawn = false,
+  inInterior = false,
   onSelectCat,
 }) => {
   const { scene } = useGLTF('/models/cats.glb', false, false);
@@ -61,6 +63,11 @@ export const CatsEntity: React.FC<CatsEntityProps> = ({
   }, [cloned, parts]);
 
   useFrame(({ clock }, rawDelta) => {
+    if (inInterior) return;
+    const favasPos = characterPosRef.current;
+    const dxF = favasPos.x - CATS_WORLD_POS[0];
+    const dzF = favasPos.z - CATS_WORLD_POS[2];
+    if (dxF * dxF + dzF * dzF > 900) return;
     const delta = Math.min(rawDelta, 0.1);
     const t = clock.elapsedTime;
     const dawnTarget = isDawn ? 1 : 0;

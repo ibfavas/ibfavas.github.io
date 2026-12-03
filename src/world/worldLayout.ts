@@ -71,17 +71,21 @@ const WORLD_BOUNDS = {
   jettyMinX: -4.2,
   jettyMaxX: -2.2,
   jettyMaxZ: 19.6,
-  bridgeMinX: 5.5,
-  bridgeMaxX: 7.5,
+  bridgeMinX: 5.35,
+  bridgeMaxX: 7.65,
   bridgeMinZ: 16.2,
   bridgeMaxZ: 28.0,
   southBankMinZ: 27.4,
-  southBankMaxZ: 36.2,
-  southJettyMinX: -1.0,
-  southJettyMaxX: 1.0,
-  southJettyMinZ: 24.5,
-  southJettyMaxZ: 27.5,
+  southBankMaxZ: 38.5,
+  southJettyMinX: -1.8,
+  southJettyMaxX: 1.8,
+  southJettyMinZ: 24.2,
+  southJettyMaxZ: 27.6,
 } as const;
+
+export const BRIDGE_CENTER_X = 6.5;
+export const BRIDGE_NORTH_GATE_Z = 16.1;
+export const BRIDGE_SOUTH_GATE_Z = 27.8;
 
 export const CATS_WORLD_POS: [number, number, number] = [-18.85, 0.46, -3.15];
 export const INAYA_WORLD_POS: [number, number, number] = [-20.4, 0.25, 13.5];
@@ -222,9 +226,9 @@ export const WORLD_PINS: WorldPin[] = [
     id: 'game-quiz',
     label: 'Security Quiz',
     sublabel: 'Fairground · 8 Qs',
-    position: [3.2, 0.14, 31.6],
+    position: [2.8, 0.14, 31.6],
     labelHeightOffset: 3.15,
-    walkStop: [3.2, 30.8],
+    walkStop: [2.8, 30.8],
     cameraOffset: [11, 10, 12.5],
     action: { type: 'game', gameId: 'quiz' },
   },
@@ -232,9 +236,9 @@ export const WORLD_PINS: WorldPin[] = [
     id: 'game-osint',
     label: 'OSINT Challenge',
     sublabel: 'Jetty · 3 Rounds',
-    position: [0.0, 0.30, 25.5],
+    position: [-0.2, 0.30, 25.4],
     labelHeightOffset: 2.85,
-    walkStop: [0.0, 26.2],
+    walkStop: [-0.2, 26.2],
     cameraOffset: [11, 10, 12.5],
     action: { type: 'game', gameId: 'osint' },
   },
@@ -242,9 +246,9 @@ export const WORLD_PINS: WorldPin[] = [
     id: 'game-phish',
     label: 'Spot the Phish',
     sublabel: 'Fairground · Inbox',
-    position: [10.4, 0.14, 31.6],
+    position: [10.8, 0.14, 31.6],
     labelHeightOffset: 3.15,
-    walkStop: [10.4, 30.8],
+    walkStop: [10.8, 30.8],
     cameraOffset: [11, 10, 12.5],
     action: { type: 'game', gameId: 'phish' },
   },
@@ -364,7 +368,8 @@ export function getGroundHeight(x: number, z: number): number {
     z >= 16.4 &&
     z <= WORLD_BOUNDS.jettyMaxZ
   ) {
-    return 0.30;
+    const ramp = Math.min(1, Math.max(0, (z - 16.4) / 0.7));
+    return 0.08 + ramp * 0.22;
   }
 
   if (
@@ -373,18 +378,19 @@ export function getGroundHeight(x: number, z: number): number {
     z >= WORLD_BOUNDS.southJettyMinZ - 0.1 &&
     z <= WORLD_BOUNDS.southJettyMaxZ
   ) {
-    return 0.30;
+    const ramp = Math.min(1, Math.max(0, (WORLD_BOUNDS.southJettyMaxZ - z) / 0.7));
+    return 0.08 + ramp * 0.22;
   }
 
   if (
     x >= WORLD_BOUNDS.bridgeMinX &&
     x <= WORLD_BOUNDS.bridgeMaxX &&
     z >= 16.5 &&
-    z <= 27.6
+    z <= WORLD_BOUNDS.southBankMinZ
   ) {
-    const t = (z - 16.8) / 10.6;
+    const t = (z - 16.5) / (WORLD_BOUNDS.southBankMinZ - 16.5);
     const clampedT = Math.max(0, Math.min(1, t));
-    return 0.24 + Math.sin(clampedT * Math.PI) * 0.65;
+    return 0.08 + Math.sin(clampedT * Math.PI) * 0.75;
   }
 
   const distT = Math.hypot(x - -23.0, z - 12.0);
@@ -395,36 +401,101 @@ export function getGroundHeight(x: number, z: number): number {
   return 0.08;
 }
 
-export function clampToWalkable(x: number, z: number): [number, number] {
-  let nx = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x));
-  let nz = z;
+export function needsBridgeWaypoint(fromZ: number, toZ: number, fromX: number, toX: number): boolean {
+  const fromNorth = fromZ <= WORLD_BOUNDS.maxZ + 0.25;
+  const fromSouth = fromZ >= WORLD_BOUNDS.southBankMinZ - 0.25;
+  const toSouth = toZ >= WORLD_BOUNDS.southBankMinZ - 0.25;
+  const toNorth = toZ <= WORLD_BOUNDS.maxZ + 0.25;
+  const toSouthJetty = toZ >= WORLD_BOUNDS.southJettyMinZ - 0.1 && toZ < WORLD_BOUNDS.southBankMinZ;
+  if ((fromNorth && (toSouth || toSouthJetty)) || ((fromSouth || fromZ >= WORLD_BOUNDS.southJettyMinZ - 0.1 && fromZ < WORLD_BOUNDS.southBankMinZ) && toNorth)) {
+    const inBridgeLine =
+      fromX >= WORLD_BOUNDS.bridgeMinX + 0.15 &&
+      fromX <= WORLD_BOUNDS.bridgeMaxX - 0.15 &&
+      toX >= WORLD_BOUNDS.bridgeMinX + 0.15 &&
+      toX <= WORLD_BOUNDS.bridgeMaxX - 0.15;
+    return !inBridgeLine;
+  }
+  return false;
+}
 
-  const onJettyX = nx >= WORLD_BOUNDS.jettyMinX && nx <= WORLD_BOUNDS.jettyMaxX;
-  const onBridgeX = nx >= WORLD_BOUNDS.bridgeMinX && nx <= WORLD_BOUNDS.bridgeMaxX;
-  const onSouthJettyX =
-    nx >= WORLD_BOUNDS.southJettyMinX && nx <= WORLD_BOUNDS.southJettyMaxX;
+export function clampClickTarget(x: number, z: number): [number, number] {
+  let nx = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x));
+  let nz = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.southBankMaxZ, z));
 
   if (nz > WORLD_BOUNDS.maxZ && nz < WORLD_BOUNDS.southBankMinZ) {
-    if (onJettyX && nz <= WORLD_BOUNDS.jettyMaxZ + 0.2) {
-      nz = Math.min(WORLD_BOUNDS.jettyMaxZ, nz);
-    } else if (onBridgeX) {
-    } else if (onSouthJettyX && nz >= WORLD_BOUNDS.southJettyMinZ - 0.2) {
-      nz = Math.max(WORLD_BOUNDS.southJettyMinZ, nz);
+    if (nx >= WORLD_BOUNDS.bridgeMinX - 1.2 && nx <= WORLD_BOUNDS.bridgeMaxX + 1.2) {
+      nx = Math.max(WORLD_BOUNDS.bridgeMinX + 0.15, Math.min(WORLD_BOUNDS.bridgeMaxX - 0.15, nx));
+    } else if (nx >= WORLD_BOUNDS.jettyMinX - 1.0 && nx <= WORLD_BOUNDS.jettyMaxX + 1.0 && nz <= WORLD_BOUNDS.jettyMaxZ + 1.4) {
+      nx = Math.max(WORLD_BOUNDS.jettyMinX + 0.15, Math.min(WORLD_BOUNDS.jettyMaxX - 0.15, nx));
+      nz = Math.min(WORLD_BOUNDS.jettyMaxZ - 0.15, nz);
+    } else if (nx >= WORLD_BOUNDS.southJettyMinX - 1.0 && nx <= WORLD_BOUNDS.southJettyMaxX + 1.0 && nz >= WORLD_BOUNDS.southJettyMinZ - 1.4) {
+      nx = Math.max(WORLD_BOUNDS.southJettyMinX + 0.15, Math.min(WORLD_BOUNDS.southJettyMaxX - 0.15, nx));
+      nz = Math.max(WORLD_BOUNDS.southJettyMinZ + 0.15, nz);
     } else if (nz < 22.0) {
       nz = WORLD_BOUNDS.maxZ;
     } else {
       nz = WORLD_BOUNDS.southBankMinZ;
     }
-  } else if (nz >= WORLD_BOUNDS.southBankMinZ) {
-    nz = Math.min(WORLD_BOUNDS.southBankMaxZ, nz);
   }
-  nz = Math.max(WORLD_BOUNDS.minZ, nz);
 
   for (const col of BUILDING_COLLIDERS) {
     [nx, nz] = pushOutFromCircle(nx, nz, col.x, col.z, col.r);
   }
-
   return [nx, nz];
+}
+
+export function clampStepToWalkable(prevX: number, prevZ: number, x: number, z: number): [number, number] {
+  let nx = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x));
+  let nz = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.southBankMaxZ, z));
+
+  const wasOnBridge =
+    prevZ > WORLD_BOUNDS.maxZ - 0.05 &&
+    prevZ < WORLD_BOUNDS.southBankMinZ + 0.05 &&
+    prevX >= WORLD_BOUNDS.bridgeMinX - 0.35 &&
+    prevX <= WORLD_BOUNDS.bridgeMaxX + 0.35;
+  const wasOnNorthJetty =
+    prevZ > WORLD_BOUNDS.maxZ - 0.05 &&
+    prevZ <= WORLD_BOUNDS.jettyMaxZ + 0.25 &&
+    prevX >= WORLD_BOUNDS.jettyMinX - 0.35 &&
+    prevX <= WORLD_BOUNDS.jettyMaxX + 0.35;
+  const wasOnSouthJetty =
+    prevZ >= WORLD_BOUNDS.southJettyMinZ - 0.25 &&
+    prevZ < WORLD_BOUNDS.southBankMinZ + 0.05 &&
+    prevX >= WORLD_BOUNDS.southJettyMinX - 0.35 &&
+    prevX <= WORLD_BOUNDS.southJettyMaxX + 0.35;
+
+  if (nz > WORLD_BOUNDS.maxZ && nz < WORLD_BOUNDS.southBankMinZ) {
+    if (wasOnBridge || (nx >= WORLD_BOUNDS.bridgeMinX && nx <= WORLD_BOUNDS.bridgeMaxX)) {
+      nx = Math.max(WORLD_BOUNDS.bridgeMinX, Math.min(WORLD_BOUNDS.bridgeMaxX, nx));
+    } else if (
+      (wasOnNorthJetty || (nx >= WORLD_BOUNDS.jettyMinX && nx <= WORLD_BOUNDS.jettyMaxX)) &&
+      prevZ <= WORLD_BOUNDS.jettyMaxZ + 0.4 &&
+      nz <= WORLD_BOUNDS.jettyMaxZ + 0.25
+    ) {
+      nx = Math.max(WORLD_BOUNDS.jettyMinX, Math.min(WORLD_BOUNDS.jettyMaxX, nx));
+      nz = Math.min(WORLD_BOUNDS.jettyMaxZ, nz);
+    } else if (
+      (wasOnSouthJetty || (nx >= WORLD_BOUNDS.southJettyMinX && nx <= WORLD_BOUNDS.southJettyMaxX)) &&
+      prevZ >= WORLD_BOUNDS.southJettyMinZ - 0.4 &&
+      nz >= WORLD_BOUNDS.southJettyMinZ - 0.25
+    ) {
+      nx = Math.max(WORLD_BOUNDS.southJettyMinX, Math.min(WORLD_BOUNDS.southJettyMaxX, nx));
+      nz = Math.max(WORLD_BOUNDS.southJettyMinZ, nz);
+    } else if (prevZ <= WORLD_BOUNDS.maxZ + 0.2) {
+      nz = WORLD_BOUNDS.maxZ;
+    } else {
+      nz = WORLD_BOUNDS.southBankMinZ;
+    }
+  }
+
+  for (const col of BUILDING_COLLIDERS) {
+    [nx, nz] = pushOutFromCircle(nx, nz, col.x, col.z, col.r);
+  }
+  return [nx, nz];
+}
+
+export function clampToWalkable(x: number, z: number): [number, number] {
+  return clampClickTarget(x, z);
 }
 
 export type PropTransform = [number, number, number, number, number];

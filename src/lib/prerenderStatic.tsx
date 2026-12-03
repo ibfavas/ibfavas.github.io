@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CaseSequenceDiagram } from '../components/CaseSequenceDiagram';
 import { ClassicView } from '../components/ClassicView';
-import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { writeupsBySlug } from '../data/writeupsData';
+import { writeupsHtmlBySlug } from '../data/writeupsHtml';
 import type { DossierSlug } from '../types/nightWatch';
 
 const noop = () => {};
@@ -14,7 +14,7 @@ export function renderStaticRouteMarkup(route: string): string {
     const entry = writeupsBySlug.get(slug);
     if (entry) {
       return renderToStaticMarkup(
-        <div className="nw-dawn-theme min-h-[100dvh] bg-paper text-ink">
+        <div data-nw-static-ssr="true" className="nw-dawn-theme min-h-[100dvh] bg-paper text-ink">
           <main className="mx-auto max-w-4xl py-10 px-4 md:px-10 space-y-6">
             <div className="flex items-center justify-between gap-2 border-b border-ink pb-2 text-xs font-mono">
               <span className="text-practical">THE NIGHT WATCH · MORNING EDITION</span>
@@ -32,7 +32,7 @@ export function renderStaticRouteMarkup(route: string): string {
               <p className="text-base text-ink-2 leading-relaxed">{entry.summary}</p>
             </header>
             <CaseSequenceDiagram slug={entry.slug} />
-            <MarkdownRenderer content={entry.body} />
+            <div dangerouslySetInnerHTML={{ __html: writeupsHtmlBySlug[entry.slug] }} />
           </main>
         </div>
       );
@@ -40,7 +40,7 @@ export function renderStaticRouteMarkup(route: string): string {
   }
 
   return renderToStaticMarkup(
-    <div className="nw-dawn-theme min-h-[100dvh] bg-paper text-ink">
+    <div data-nw-static-ssr="true" className="nw-dawn-theme min-h-[100dvh] bg-paper text-ink">
       <ClassicView visible={true} webglUnavailableNotice={false} onOpenPanel={noop} />
     </div>
   );

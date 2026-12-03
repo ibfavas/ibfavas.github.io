@@ -120,7 +120,7 @@ export const ClassicView: React.FC<ClassicViewProps> = ({
           <div className="border-b border-rule" aria-hidden="true" />
         </header>
 
-        <section id="cves" aria-labelledby="classic-cves-heading" className="space-y-6">
+        <section id="cves" aria-labelledby="classic-cves-heading" className="nw-classic-section space-y-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
             <div>
               <p className="nw-hud-label text-practical" aria-hidden="true">
@@ -199,7 +199,7 @@ export const ClassicView: React.FC<ClassicViewProps> = ({
           </div>
         </section>
 
-        <section id="projects" aria-labelledby="classic-projects-heading" className="space-y-5">
+        <section id="projects" aria-labelledby="classic-projects-heading" className="nw-classic-section space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
             <div>
               <p className="nw-hud-label text-practical" aria-hidden="true">
@@ -262,7 +262,7 @@ export const ClassicView: React.FC<ClassicViewProps> = ({
           </div>
         </section>
 
-        <section id="writeups" aria-labelledby="classic-writeups-heading" className="space-y-5">
+        <section id="writeups" aria-labelledby="classic-writeups-heading" className="nw-classic-section space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
             <div>
               <p className="nw-hud-label text-practical" aria-hidden="true">
@@ -308,7 +308,7 @@ export const ClassicView: React.FC<ClassicViewProps> = ({
         <section
           id="credentials"
           aria-labelledby="classic-credentials-heading"
-          className="space-y-5"
+          className="nw-classic-section space-y-5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
             <div>

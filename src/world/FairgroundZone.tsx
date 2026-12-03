@@ -7,6 +7,7 @@ import { disposeObjectTree } from './ProgressiveZones';
 interface FairgroundZoneProps {
   dawnProgress?: number;
   reducedMotion?: boolean;
+  inInterior?: boolean;
   onReady?: () => void;
 }
 
@@ -39,6 +40,7 @@ function catenaryPoint(span: FestoonSpan, t: number): [number, number, number] {
 export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
   dawnProgress = 0,
   reducedMotion = false,
+  inInterior = false,
   onReady,
 }) => {
   const { scene } = useGLTF('/models/fairground.glb', false, false);
@@ -266,6 +268,7 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
   ]);
 
   useFrame(({ clock }) => {
+    if (inInterior) return;
     const nightStrength = Math.max(0.18, 1 - dawnProgress * 0.8);
     const pulse = reducedMotion ? 1.0 : 0.94 + Math.sin(clock.elapsedTime * 2.1) * 0.06;
     haloMat.uniforms.uOpacity.value = 0.42 * nightStrength;

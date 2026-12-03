@@ -68,8 +68,22 @@
     <link rel="preload" href="/models/home.glb" as="fetch" crossorigin />
     <link rel="preload" href="/models/character.glb" as="fetch" crossorigin />
     <link rel="preload" href="/models/props.glb" as="fetch" crossorigin />
+    <style>
+      html.nw-webgl-boot,
+      html.nw-webgl-boot body {
+        background: #0c1a1e;
+      }
+      html.nw-webgl-boot #root > [data-nw-static-ssr='true'] {
+        display: none;
+      }
+    </style>
     <script>
       document.documentElement.classList.add('js');
+      try {
+        if (window.WebGLRenderingContext) {
+          document.documentElement.classList.add('nw-webgl-boot');
+        }
+      } catch {}
     </script>
   </head>
   <body>

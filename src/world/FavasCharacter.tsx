@@ -5,12 +5,16 @@ import * as THREE from 'three';
 import { disposeObjectTree } from './ProgressiveZones';
 import type { CatId } from './CatsEntity';
 import {
+  BRIDGE_CENTER_X,
+  BRIDGE_NORTH_GATE_Z,
+  BRIDGE_SOUTH_GATE_Z,
+  clampStepToWalkable,
   clampToInterior,
-  clampToWalkable,
   getGroundHeight,
   INTERIOR_FLOOR_Y,
   INTERIOR_PINS,
   isNearPaddyMud,
+  needsBridgeWaypoint,
   type InteriorPin,
   type WorldPin,
 } from './worldLayout';
@@ -77,6 +81,11 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
   const lastNearbyStationRef = useRef<InteriorPin['id'] | null>(null);
   const nearDoorSentRef = useRef(false);
   const stallElapsedRef = useRef(0);
+  const routePtsRef = useRef([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+  const routeLenRef = useRef(0);
+  const routeIdxRef = useRef(0);
+  const lastTrackedTargetRef = useRef<THREE.Vector3 | null>(null);
+  const lastTrackedCoordsRef = useRef({ x: NaN, z: NaN });
   const splashMeshRef = useRef<THREE.InstancedMesh>(null);
   const lastStrideRef = useRef(-1);
   const splashCursorRef = useRef(0);
@@ -233,6 +242,8 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       inputDirX = kx / len;
       inputDirZ = kz / len;
       walkTargetRef.current = null;
+      routeLenRef.current = 0;
+      lastTrackedTargetRef.current = null;
       pendingPinRef.current = null;
       pendingCatRef.current = null;
       pendingCycleRef.current = false;
@@ -241,12 +252,51 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       onUserWalkStart();
       moving = true;
     } else if (walkTargetRef.current) {
-      const target = walkTargetRef.current;
-      const dx = target.x - pos.x;
-      const dz = target.z - pos.z;
+      const finalTarget = walkTargetRef.current;
+      const coords = lastTrackedCoordsRef.current;
+      if (
+        finalTarget !== lastTrackedTargetRef.current ||
+        coords.x !== finalTarget.x ||
+        coords.z !== finalTarget.z
+      ) {
+        lastTrackedTargetRef.current = finalTarget;
+        coords.x = finalTarget.x;
+        coords.z = finalTarget.z;
+        const pts = routePtsRef.current;
+        if (!inInterior && needsBridgeWaypoint(pos.z, finalTarget.z, pos.x, finalTarget.x)) {
+          const crossingSouth = pos.z < finalTarget.z;
+          pts[0].set(BRIDGE_CENTER_X, 0.08, crossingSouth ? BRIDGE_NORTH_GATE_Z : BRIDGE_SOUTH_GATE_Z);
+          pts[1].set(BRIDGE_CENTER_X, 0.08, crossingSouth ? BRIDGE_SOUTH_GATE_Z : BRIDGE_NORTH_GATE_Z);
+          pts[2].copy(finalTarget);
+          routeLenRef.current = 3;
+          routeIdxRef.current = 0;
+        } else {
+          pts[0].copy(finalTarget);
+          routeLenRef.current = 1;
+          routeIdxRef.current = 0;
+        }
+      }
+
+      const activeWp =
+        routeLenRef.current > 0 ? routePtsRef.current[routeIdxRef.current] : finalTarget;
+      const dx = activeWp.x - pos.x;
+      const dz = activeWp.z - pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist <= 0.3) {
+      const isFinal = routeLenRef.current === 0 || routeIdxRef.current >= routeLenRef.current - 1;
+
+      if (!isFinal && dist <= 0.45) {
+        routeIdxRef.current += 1;
+        const nextWp = routePtsRef.current[routeIdxRef.current];
+        const ndx = nextWp.x - pos.x;
+        const ndz = nextWp.z - pos.z;
+        const ndist = Math.max(0.001, Math.hypot(ndx, ndz));
+        inputDirX = ndx / ndist;
+        inputDirZ = ndz / ndist;
+        moving = true;
+      } else if (isFinal && dist <= 0.3) {
         walkTargetRef.current = null;
+        routeLenRef.current = 0;
+        lastTrackedTargetRef.current = null;
         stallElapsedRef.current = 0;
         if (inInterior && pendingStationRef.current) {
           const st = pendingStationRef.current;
@@ -281,8 +331,12 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       cycleSpeedRef.current = Math.max(0, Math.min(maxSpeed, cycleSpeedRef.current + stepSpd));
 
       if (moving) {
+        const curWp =
+          walkTargetRef.current && routeLenRef.current > 0
+            ? routePtsRef.current[routeIdxRef.current]
+            : walkTargetRef.current;
         const stepDist = Math.min(
-          walkTargetRef.current ? Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z) : 99,
+          curWp ? Math.hypot(curWp.x - pos.x, curWp.z - pos.z) : 99,
           cycleSpeedRef.current * delta
         );
         moveDx = inputDirX * stepDist;
@@ -296,12 +350,13 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       cycleSpeedRef.current = 0;
       cycleSteerRef.current = 0;
       if (moving) {
+        const curWp =
+          walkTargetRef.current && routeLenRef.current > 0
+            ? routePtsRef.current[routeIdxRef.current]
+            : walkTargetRef.current;
         const stepDist =
-          walkTargetRef.current && kx === 0 && kz === 0
-            ? Math.min(
-                Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z),
-                maxSpeed * delta
-              )
+          curWp && kx === 0 && kz === 0
+            ? Math.min(Math.hypot(curWp.x - pos.x, curWp.z - pos.z), maxSpeed * delta)
             : maxSpeed * delta;
         moveDx = inputDirX * stepDist;
         moveDz = inputDirZ * stepDist;
@@ -311,24 +366,25 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     if (moving) {
       let [clampedX, clampedZ] = inInterior
         ? clampToInterior(pos.x + moveDx, pos.z + moveDz)
-        : clampToWalkable(pos.x + moveDx, pos.z + moveDz);
+        : clampStepToWalkable(pos.x, pos.z, pos.x + moveDx, pos.z + moveDz);
       let actualDx = clampedX - pos.x;
       let actualDz = clampedZ - pos.z;
 
       // Step tangentially around circular colliders when click-to-walk stalls.
       const activeStepSpeed = ridingActive ? Math.max(2.0, cycleSpeedRef.current) : maxSpeed;
       if (walkTargetRef.current && Math.hypot(actualDx, actualDz) < activeStepSpeed * delta * 0.28) {
-        const target = walkTargetRef.current;
+        const target =
+          routeLenRef.current > 0 ? routePtsRef.current[routeIdxRef.current] : walkTargetRef.current;
         const stepLen = activeStepSpeed * delta;
         const dirLen = Math.max(0.001, Math.hypot(moveDx, moveDz));
         const ux = moveDx / dirLen;
         const uz = moveDz / dirLen;
         const candA = inInterior
           ? clampToInterior(pos.x - uz * stepLen, pos.z + ux * stepLen)
-          : clampToWalkable(pos.x - uz * stepLen, pos.z + ux * stepLen);
+          : clampStepToWalkable(pos.x, pos.z, pos.x - uz * stepLen, pos.z + ux * stepLen);
         const candB = inInterior
           ? clampToInterior(pos.x + uz * stepLen, pos.z - ux * stepLen)
-          : clampToWalkable(pos.x + uz * stepLen, pos.z - ux * stepLen);
+          : clampStepToWalkable(pos.x, pos.z, pos.x + uz * stepLen, pos.z - ux * stepLen);
         const dA = Math.hypot(target.x - candA[0], target.z - candA[1]);
         const dB = Math.hypot(target.x - candB[0], target.z - candB[1]);
         const best = dA <= dB ? candA : candB;
@@ -350,8 +406,10 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
           stallElapsedRef.current = 0;
         }
         const remaining = Math.hypot(walkTargetRef.current.x - pos.x, walkTargetRef.current.z - pos.z);
-        if (stallElapsedRef.current >= 0.35 || (Math.hypot(actualDx, actualDz) < 0.002 && remaining < 1.8)) {
+        if (stallElapsedRef.current >= 0.55 || (Math.hypot(actualDx, actualDz) < 0.002 && remaining < 1.4)) {
           walkTargetRef.current = null;
+          routeLenRef.current = 0;
+          lastTrackedTargetRef.current = null;
           stallElapsedRef.current = 0;
           if (inInterior && pendingStationRef.current) {
             const st = pendingStationRef.current;
@@ -558,7 +616,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
 
   return (
     <>
-      <group ref={groupRef} position={[0, 0.08, 5.4]}>
+      <group ref={groupRef} position={[0, 0.08, 7.2]}>
         <primitive object={model} />
       </group>
       {!reducedMotion && !inInterior && (

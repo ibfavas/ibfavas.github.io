@@ -39,6 +39,9 @@ const HelpModal = React.lazy(() =>
 const ClosingCard = React.lazy(() =>
   import('./components/ClosingCard').then((m) => ({ default: m.ClosingCard }))
 );
+const PerfOverlay = React.lazy(() =>
+  import('./components/PerfOverlay').then((m) => ({ default: m.PerfOverlay }))
+);
 
 const DOSSIER_STORAGE_KEY = 'nightwatch.dossiers.v1';
 const SOUND_STORAGE_KEY = 'nightwatch.sound.v1';
@@ -106,6 +109,11 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [dossierModalOpen, setDossierModalOpen] = useState(false);
   const [activeGame, setActiveGame] = useState<MiniGameId | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [perfOverlayEnabled] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('perf') === '1'
+  );
   const [worldCoreReady, setWorldCoreReady] = useState(false);
   const [loadStageLine, setLoadStageLine] = useState('Lighting the lamps…');
   const [dawnWashActive, setDawnWashActive] = useState(false);
@@ -466,6 +474,28 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     }
   }, [reducedMotion]);
 
+  useEffect(() => {
+    if (!worldCoreReady) return;
+    let idleId: number | null = null;
+    const timer = window.setTimeout(() => {
+      const prefetch = () => {
+        void import('./components/WorkPanel');
+        void import('./components/FairgroundGamesModal');
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(prefetch, { timeout: 2500 });
+      } else {
+        prefetch();
+      }
+    }, 2500);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+    };
+  }, [worldCoreReady]);
+
   return (
     <div
       className={
@@ -537,6 +567,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
               reducedMotion={reducedMotion}
               inInterior={inInterior}
               paused={classicView}
+              readingPaused={Boolean(panelTarget)}
               dawnProgress={dawnProgress}
               collectedCount={collectedDossiers.length}
               totalDossiers={DOSSIER_SLUGS.length}
@@ -690,6 +721,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             onDismiss={() => setClosingCardOpen(false)}
           />
         )}
+        {perfOverlayEnabled && <PerfOverlay />}
       </Suspense>
     </div>
   );

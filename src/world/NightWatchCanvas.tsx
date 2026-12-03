@@ -17,6 +17,7 @@ import { CoreTerrainAndZones, StreamedZones } from './ProgressiveZones';
 import { WorldPins } from './WorldPins';
 import {
   CATS_WORLD_POS,
+  clampClickTarget,
   clampToWalkable,
   CYCLE_DEFAULT_POS,
   CYCLE_OFFICE_PARK_POS,
@@ -53,6 +54,7 @@ interface NightWatchCanvasProps {
   reducedMotion: boolean;
   inInterior: boolean;
   paused?: boolean;
+  readingPaused?: boolean;
   dawnProgress?: number;
   collectedCount: number;
   totalDossiers: number;
@@ -104,66 +106,130 @@ const ShaderWarmup: React.FC<{ allExteriorReady: boolean; onCoreReady?: () => vo
   return null;
 };
 
+const ReadingFrameloopTicker: React.FC<{ active: boolean }> = ({ active }) => {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (!active) return;
+    invalidate();
+    const id = window.setInterval(() => invalidate(), 66);
+    return () => window.clearInterval(id);
+  }, [active, invalidate]);
+  return null;
+};
+
 const PerfProbe: React.FC<{
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   cycleSpeedRef: React.MutableRefObject<number>;
+  proxCheckCountRef: React.MutableRefObject<number>;
   isRiding: boolean;
   inInterior: boolean;
+  isMobile: boolean;
   dawnProgress: number;
-}> = ({ characterPosRef, cycleSpeedRef, isRiding, inInterior, dawnProgress }) => {
-  const { gl, camera } = useThree();
+}> = ({
+  characterPosRef,
+  cycleSpeedRef,
+  proxCheckCountRef,
+  isRiding,
+  inInterior,
+  isMobile,
+  dawnProgress,
+}) => {
+  const { gl, camera, setDpr } = useThree();
   const framesRef = useRef(0);
   const elapsedRef = useRef(0);
   const fpsRef = useRef(60);
+  const proxPerSecRef = useRef(0);
+  const totalFramesRef = useRef(0);
+  const maxDpr = isMobile ? 1.5 : 1.75;
+  const curDprRef = useRef(
+    typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, maxDpr) : 1
+  );
+  const lastDprStepRef = useRef(0);
+  const rollingMsRef = useRef(new Float32Array(45));
+  const rollingIdxRef = useRef(0);
+  const rollingCountRef = useRef(0);
+  const perfObjRef = useRef({
+    calls: 0,
+    triangles: 0,
+    textures: 0,
+    geometries: 0,
+    programs: 0,
+    dpr: 1,
+    fps: 60,
+    proxChecksPerSec: 0,
+    frameCount: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+    camX: 0,
+    camY: 0,
+    camZ: 0,
+    inInterior: false,
+    isRiding: false,
+    speed: 0,
+    inMud: false,
+    dawnProgress: 0,
+  });
 
   useFrame((_, rawDelta) => {
     framesRef.current += 1;
+    totalFramesRef.current += 1;
     elapsedRef.current += rawDelta;
+
+    const ring = rollingMsRef.current;
+    ring[rollingIdxRef.current] = rawDelta * 1000;
+    rollingIdxRef.current = (rollingIdxRef.current + 1) % ring.length;
+    if (rollingCountRef.current < ring.length) rollingCountRef.current += 1;
+
     if (elapsedRef.current >= 0.5) {
       fpsRef.current = Math.round(framesRef.current / elapsedRef.current);
+      proxPerSecRef.current = Math.round(proxCheckCountRef.current / elapsedRef.current);
+      proxCheckCountRef.current = 0;
       framesRef.current = 0;
       elapsedRef.current = 0;
+
+      if (rollingCountRef.current >= ring.length) {
+        const now = performance.now();
+        if (now - lastDprStepRef.current >= 4500) {
+          let sum = 0;
+          for (let i = 0; i < ring.length; i++) sum += ring[i];
+          const avgMs = sum / ring.length;
+          if (avgMs > 23.0 && curDprRef.current > 1.0) {
+            curDprRef.current = Math.max(1.0, Number((curDprRef.current - 0.25).toFixed(2)));
+            setDpr(curDprRef.current);
+            lastDprStepRef.current = now;
+          } else if (avgMs < 13.5 && curDprRef.current < maxDpr) {
+            curDprRef.current = Math.min(maxDpr, Number((curDprRef.current + 0.25).toFixed(2)));
+            setDpr(curDprRef.current);
+            lastDprStepRef.current = now;
+          }
+        }
+      }
     }
     gl.toneMappingExposure = 0.96 + THREE.MathUtils.smoothstep(dawnProgress, 0.12, 0.72) * 0.09;
     const pos = characterPosRef.current;
-    const win = window as unknown as {
-      __nwPerf?: {
-        calls: number;
-        triangles: number;
-        textures: number;
-        geometries: number;
-        fps: number;
-        x: number;
-        y: number;
-        z: number;
-        camX: number;
-        camY: number;
-        camZ: number;
-        inInterior: boolean;
-        isRiding: boolean;
-        speed: number;
-        inMud: boolean;
-        dawnProgress: number;
-      };
-    };
-    win.__nwPerf = {
-      calls: gl.info.render.calls,
-      triangles: gl.info.render.triangles,
-      textures: gl.info.memory.textures,
-      geometries: gl.info.memory.geometries,
-      fps: fpsRef.current,
-      x: Number(pos.x.toFixed(3)),
-      y: Number(pos.y.toFixed(3)),
-      z: Number(pos.z.toFixed(3)),
-      camX: Number(camera.position.x.toFixed(3)),
-      camY: Number(camera.position.y.toFixed(3)),
-      camZ: Number(camera.position.z.toFixed(3)),
-      inInterior,
-      isRiding,
-      speed: Number(cycleSpeedRef.current.toFixed(2)),
-      inMud: isRiding && !inInterior && isNearPaddyMud(pos.x, pos.z),
-      dawnProgress: Number(dawnProgress.toFixed(3)),
-    };
+    const obj = perfObjRef.current;
+    obj.calls = gl.info.render.calls;
+    obj.triangles = gl.info.render.triangles;
+    obj.textures = gl.info.memory.textures;
+    obj.geometries = gl.info.memory.geometries;
+    obj.programs = gl.info.programs?.length ?? 0;
+    obj.dpr = Number(gl.getPixelRatio().toFixed(2));
+    obj.fps = fpsRef.current;
+    obj.proxChecksPerSec = proxPerSecRef.current;
+    obj.frameCount = totalFramesRef.current;
+    obj.x = Number(pos.x.toFixed(3));
+    obj.y = Number(pos.y.toFixed(3));
+    obj.z = Number(pos.z.toFixed(3));
+    obj.camX = Number(camera.position.x.toFixed(3));
+    obj.camY = Number(camera.position.y.toFixed(3));
+    obj.camZ = Number(camera.position.z.toFixed(3));
+    obj.inInterior = inInterior;
+    obj.isRiding = isRiding;
+    obj.speed = Number(cycleSpeedRef.current.toFixed(2));
+    obj.inMud = isRiding && !inInterior && isNearPaddyMud(pos.x, pos.z);
+    obj.dawnProgress = Number(dawnProgress.toFixed(3));
+    (window as unknown as { __nwPerf?: typeof obj }).__nwPerf = obj;
   });
 
   return null;
@@ -199,6 +265,7 @@ interface SpotAnchorSyncProps {
   onClearPopup: (clearDismissed?: boolean) => void;
   onPopupAnchorChange: (anchor: SpotPopupScreenAnchor | null) => void;
   onNearCycleChange: (near: boolean) => void;
+  proxCheckCountRef: React.MutableRefObject<number>;
 }
 
 const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
@@ -225,12 +292,34 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
   onClearPopup,
   onPopupAnchorChange,
   onNearCycleChange,
+  proxCheckCountRef,
 }) => {
   const { camera, size } = useThree();
   const pinVecRef = useRef(new THREE.Vector3());
   const charVecRef = useRef(new THREE.Vector3());
+  const charOffsetRef = useRef(new THREE.Vector3(0, 1.0, 0));
   const lastRef = useRef<{ pinX: number; pinY: number; charX: number; charY: number } | null>(null);
   const lastNearCycleRef = useRef(false);
+  const lastProxTimeRef = useRef(0);
+  const lastProxStateRef = useRef({
+    px: NaN,
+    pz: NaN,
+    inInterior: false,
+    isRiding: false,
+    activePopupId: null as string | null,
+  });
+  const cycleSpotRef = useRef<SpotNode>({
+    id: 'cycle',
+    ax: 0,
+    az: 0,
+    wx: 0,
+    wz: 0,
+    buildPopup: () => buildCyclePopup([cyclePosRef.current.x, cyclePosRef.current.y, cyclePosRef.current.z]),
+  });
+  const spotsWithCycleRef = useRef<SpotNode[] | null>(null);
+  if (!spotsWithCycleRef.current) {
+    spotsWithCycleRef.current = [...exteriorSpots, cycleSpotRef.current];
+  }
 
   const stateRef = useRef({
     activePopupId,
@@ -302,47 +391,62 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     }
 
     if (!st.uiBlocking) {
-      let spots = st.inInterior ? interiorSpots : exteriorSpots;
-      if (!st.inInterior && !st.isRiding) {
-        spots = [
-          ...exteriorSpots,
-          {
-            id: 'cycle',
-            ax: cPos.x,
-            az: cPos.z,
-            wx: cPos.x,
-            wz: cPos.z,
-            buildPopup: () => buildCyclePopup([cPos.x, cPos.y, cPos.z]),
-          },
-        ];
-      }
+      const now = performance.now();
+      const lp = lastProxStateRef.current;
+      const movedDistSq = (pos.x - lp.px) * (pos.x - lp.px) + (pos.z - lp.pz) * (pos.z - lp.pz);
+      const stateChanged =
+        lp.inInterior !== st.inInterior ||
+        lp.isRiding !== st.isRiding ||
+        lp.activePopupId !== st.activePopupId;
+      if (stateChanged || (movedDistSq >= 0.04 && now - lastProxTimeRef.current >= 90) || now - lastProxTimeRef.current >= 220) {
+        lastProxTimeRef.current = now;
+        lp.px = pos.x;
+        lp.pz = pos.z;
+        lp.inInterior = st.inInterior;
+        lp.isRiding = st.isRiding;
+        lp.activePopupId = st.activePopupId;
 
-      const enterRSq = st.inInterior ? INT_ENTER_RADIUS_SQ : EXT_ENTER_RADIUS_SQ;
-      const exitRSq = st.inInterior ? INT_EXIT_RADIUS_SQ : EXT_EXIT_RADIUS_SQ;
-
-      const evalResult = evaluateSpotProximity({
-        px: pos.x,
-        pz: pos.z,
-        spots,
-        activePopupId: st.activePopupId,
-        dismissedPopupId: st.dismissedPopupId,
-        enterRSq,
-        exitRSq,
-      });
-
-      if (evalResult.type === 'open') {
-        if (pendingGoalRef.current && pendingPinRef.current?.id === evalResult.spot.id) {
-          pendingGoalRef.current = null;
-          pendingPinRef.current = null;
+        let spots: SpotNode[];
+        if (st.inInterior) {
+          spots = interiorSpots;
+        } else if (!st.isRiding && spotsWithCycleRef.current) {
+          cycleSpotRef.current.ax = cPos.x;
+          cycleSpotRef.current.az = cPos.z;
+          cycleSpotRef.current.wx = cPos.x;
+          cycleSpotRef.current.wz = cPos.z;
+          spots = spotsWithCycleRef.current;
+        } else {
+          spots = exteriorSpots;
         }
-        timeoutHoldRef.current = null;
-        st.onOpenPopup(evalResult.spot.buildPopup(st.collectedCount, st.totalDossiers));
-      } else if (evalResult.type === 'dismiss') {
-        if (!timeoutHoldRef.current || st.activePopupId !== timeoutHoldRef.current.id) {
-          st.onClearPopup(evalResult.clearDismissed);
+
+        const enterRSq = st.inInterior ? INT_ENTER_RADIUS_SQ : EXT_ENTER_RADIUS_SQ;
+        const exitRSq = st.inInterior ? INT_EXIT_RADIUS_SQ : EXT_EXIT_RADIUS_SQ;
+
+        proxCheckCountRef.current += 1;
+        const evalResult = evaluateSpotProximity({
+          px: pos.x,
+          pz: pos.z,
+          spots,
+          activePopupId: st.activePopupId,
+          dismissedPopupId: st.dismissedPopupId,
+          enterRSq,
+          exitRSq,
+        });
+
+        if (evalResult.type === 'open') {
+          if (pendingGoalRef.current && pendingPinRef.current?.id === evalResult.spot.id) {
+            pendingGoalRef.current = null;
+            pendingPinRef.current = null;
+          }
+          timeoutHoldRef.current = null;
+          st.onOpenPopup(evalResult.spot.buildPopup(st.collectedCount, st.totalDossiers));
+        } else if (evalResult.type === 'dismiss') {
+          if (!timeoutHoldRef.current || st.activePopupId !== timeoutHoldRef.current.id) {
+            st.onClearPopup(evalResult.clearDismissed);
+          }
+        } else if (evalResult.type === 'clear-dismissed') {
+          st.onClearPopup(true);
         }
-      } else if (evalResult.type === 'clear-dismissed') {
-        st.onClearPopup(true);
       }
     }
 
@@ -350,7 +454,7 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     pinVecRef.current
       .set(activePopupWorldPos[0], activePopupWorldPos[1] + 1.15, activePopupWorldPos[2])
       .project(camera);
-    charVecRef.current.copy(pos).add(new THREE.Vector3(0, 1.0, 0)).project(camera);
+    charVecRef.current.copy(pos).add(charOffsetRef.current).project(camera);
 
     const pinX = (pinVecRef.current.x * 0.5 + 0.5) * size.width;
     const pinY = (-pinVecRef.current.y * 0.5 + 0.5) * size.height;
@@ -384,6 +488,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   reducedMotion,
   inInterior,
   paused = false,
+  readingPaused = false,
   dawnProgress = 0,
   collectedCount,
   totalDossiers,
@@ -466,7 +571,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const exteriorSpots = useMemo(() => getExteriorSpotNodes(), []);
   const interiorSpots = useMemo(() => getInteriorSpotNodes(), []);
 
-  const characterPosRef = useRef(new THREE.Vector3(0, 0.08, 5.4));
+  const characterPosRef = useRef(new THREE.Vector3(0, 0.08, 7.2));
   const cyclePosRef = useRef(new THREE.Vector3(...CYCLE_DEFAULT_POS));
   const cycleYawRef = useRef(0.65);
   const cycleSteerRef = useRef(0);
@@ -482,6 +587,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const isUserPanningRef = useRef(false);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const prevInteriorRef = useRef(inInterior);
+  const proxCheckCountRef = useRef(0);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
@@ -510,10 +616,10 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         cycleSpeedRef.current = 0;
         onDismountCycle();
       }
-      characterPosRef.current.set(0.45, INTERIOR_FLOOR_Y, 1.85);
+      characterPosRef.current.set(0.15, INTERIOR_FLOOR_Y, 0.75);
     } else {
       setActivePinId(null);
-      characterPosRef.current.set(0, 0.14, 4.6);
+      characterPosRef.current.set(0, 0.14, 6.9);
     }
   }, [inInterior, isRiding, onClearPopup, onDismountCycle]);
 
@@ -917,13 +1023,13 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
         e.nativeEvent.clientX - start.x,
         e.nativeEvent.clientY - start.y
       );
-      if (dragDist > 8) return;
+      if (dragDist > 14) return;
     }
     isUserPanningRef.current = false;
     pendingGoalRef.current = null;
     pendingPinRef.current = null;
     pendingCatRef.current = null;
-    const [cx, cz] = clampToWalkable(e.point.x, e.point.z);
+    const [cx, cz] = clampClickTarget(e.point.x, e.point.z);
     walkTargetRef.current = new THREE.Vector3(cx, getGroundHeight(cx, cz), cz);
   };
 
@@ -937,7 +1043,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       }`}
     >
       <Canvas
-        frameloop={paused ? 'never' : 'always'}
+        frameloop={paused || (readingPaused && isMobile) ? 'never' : readingPaused ? 'demand' : 'always'}
         shadows="soft"
         dpr={isMobile ? [1, 1.5] : [1, 1.75]}
         camera={{ position: [16.0, 14.8, 24.2], fov: 42, near: 0.5, far: 180 }}
@@ -948,12 +1054,15 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           toneMappingExposure: 0.96,
         }}
       >
+        <ReadingFrameloopTicker active={!paused && readingPaused && !isMobile} />
         <ShaderWarmup allExteriorReady={allExteriorReady} onCoreReady={onCoreReady} />
         <PerfProbe
           characterPosRef={characterPosRef}
           cycleSpeedRef={cycleSpeedRef}
+          proxCheckCountRef={proxCheckCountRef}
           isRiding={isRiding}
           inInterior={inInterior}
+          isMobile={isMobile}
           dawnProgress={dawnProgress}
         />
         <Atmosphere
@@ -1055,6 +1164,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           onClearPopup={onClearPopup}
           onPopupAnchorChange={onPopupAnchorChange}
           onNearCycleChange={onNearCycleChange}
+          proxCheckCountRef={proxCheckCountRef}
         />
 
         {mountTier >= 1 && (
@@ -1063,12 +1173,14 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
               characterPosRef={characterPosRef}
               reducedMotion={reducedMotion}
               isDawn={dawnProgress > 0.5}
+              inInterior={inInterior}
               onSelectCat={handleSelectCat}
             />
             <InayaEntity
               characterPosRef={characterPosRef}
               reducedMotion={reducedMotion}
               isDawn={dawnProgress > 0.5}
+              inInterior={inInterior}
               onSelectInaya={() => {
                 if (inayaPin) handleSelectPin(inayaPin);
               }}
@@ -1103,6 +1215,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             <FairgroundZone
               dawnProgress={dawnProgress}
               reducedMotion={reducedMotion}
+              inInterior={inInterior}
               onReady={() => setFairgroundReady(true)}
             />
           </Suspense>

@@ -266,7 +266,7 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="nw-panel-surface rounded-[8px] border-t-2 border-t-practical max-w-2xl w-full p-4 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto"
+        className="nw-panel-surface rounded-[8px] border-t-2 border-t-practical max-w-3xl w-full p-5 md:p-7 space-y-4 max-h-[92dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
@@ -473,7 +473,7 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
                     <img
                       src={osintRound.imageSrc}
                       alt={osintRound.imageAlt}
-                      className="w-full max-h-[260px] object-contain mx-auto block rounded-[4px]"
+                      className="w-full max-h-[300px] object-contain mx-auto block rounded-[4px]"
                     />
                   </div>
                   {osintStatus !== 'playing' && (

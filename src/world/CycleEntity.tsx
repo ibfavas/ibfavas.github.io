@@ -115,6 +115,7 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
   }, [headlampGlowTex, model, splashGeo, splashMat]);
 
   useFrame((_, rawDelta) => {
+    if (inInterior || paused) return;
     const delta = Math.min(rawDelta, 0.1);
     const group = groupRef.current;
     if (!group) return;

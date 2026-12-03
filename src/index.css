@@ -108,12 +108,32 @@
   .nw-case-drawer {
     background: var(--color-panel-glass);
     color: var(--color-ink);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    transform: translateZ(0);
     border-left: 2px solid color-mix(in oklab, var(--color-practical) 65%, transparent);
     --color-ink-2: var(--color-ink-2-glass);
     --color-muted: var(--color-muted-glass);
     --color-practical: var(--color-practical-glass);
+  }
+
+  .nw-doc-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
+  }
+
+  .nw-classic-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
+  }
+
+  .nw-no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .nw-no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   .nw-hud-glass,
@@ -337,11 +357,16 @@
 }
 
 @media (max-width: 767px) {
-  .nw-panel-surface,
-  .nw-case-drawer {
+  .nw-panel-surface {
     background: var(--color-panel-glass-phone);
-    backdrop-filter: blur(12px) saturate(130%);
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(10px) saturate(125%);
+    -webkit-backdrop-filter: blur(10px) saturate(125%);
+  }
+
+  .nw-case-drawer {
+    background: var(--color-paper);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .nw-hud-glass,

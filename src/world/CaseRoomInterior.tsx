@@ -284,7 +284,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
       rawEntries.push(entry);
     }
 
-    const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 8);
+    const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 14);
     resolved.forEach((res) => {
       const id = res.btn.dataset.stationId;
       if (!res.visible) {
@@ -324,7 +324,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
               e.nativeEvent.clientX - start.x,
               e.nativeEvent.clientY - start.y
             );
-            if (drag > 8) return;
+            if (drag > 14) return;
           }
           const [ix, iz] = clampToInterior(e.point.x, e.point.z);
           onWalkFloor(ix, iz);
