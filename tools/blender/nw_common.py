@@ -191,6 +191,27 @@ def apply_all_transforms():
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 
 
+def join_by_material(prefix: str = "mesh"):
+    bpy.ops.object.select_all(action="DESELECT")
+    groups: dict[str, list[bpy.types.Object]] = {}
+    for obj in list(bpy.context.scene.objects):
+        if obj.type != "MESH" or not obj.data.materials:
+            continue
+        mat_name = obj.data.materials[0].name
+        groups.setdefault(mat_name, []).append(obj)
+
+    for mat_name, objs in groups.items():
+        if len(objs) <= 1:
+            objs[0].name = f"{prefix}_{mat_name}"
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        bpy.context.view_layer.objects.active.name = f"{prefix}_{mat_name}"
+
+
 def count_scene_triangles() -> int:
     total = 0
     for obj in bpy.context.scene.objects:

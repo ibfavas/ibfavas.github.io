@@ -153,6 +153,8 @@ def build():
     for name, cx, cy, w, d in paddies:
         add_paddy_frame(name, cx, cy, w, d, m_bund, m_paddy_water)
 
+    c.apply_all_transforms()
+    c.join_by_material("terrain")
     c.export_glb("terrain.glb")
 
 

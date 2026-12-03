@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Award,
   Check,
@@ -27,7 +27,10 @@ import {
 import { writeups, writeupsBySlug } from '../data/writeupsData';
 import type { DossierSlug, PanelTarget, ProjectSlug } from '../types/nightWatch';
 import { CaseSequenceDiagram } from './CaseSequenceDiagram';
-import { MarkdownRenderer } from './MarkdownRenderer';
+
+const MarkdownRenderer = React.lazy(() =>
+  import('./MarkdownRenderer').then((m) => ({ default: m.MarkdownRenderer }))
+);
 
 interface WorkPanelProps {
   target: PanelTarget | null;
@@ -831,7 +834,9 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
 
                   <CaseSequenceDiagram slug={entry.slug} />
 
-                  <MarkdownRenderer content={entry.body} />
+                  <Suspense fallback={<p className="text-sm text-muted py-4">Loading field notes…</p>}>
+                    <MarkdownRenderer content={entry.body} />
+                  </Suspense>
 
                   <footer className="pt-6 border-t border-rule space-y-4">
                     <div className="flex items-center gap-3">
@@ -925,8 +930,8 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
               <section className="space-y-3 pt-2">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xl font-bold text-ink font-display">Contact &amp; links</h2>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-amber">
-                    LEDGER // DIRECT
+                  <span className="nw-hud-label text-amber">
+                    Direct ledger
                   </span>
                 </div>
                 <p className="text-sm text-ink-2 nw-prose">{profile.contactIntro}</p>
@@ -941,11 +946,11 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-amber">
+                      <span className="w-8 h-8 bg-paper-2/80 flex items-center justify-center shrink-0 text-amber">
                         <Mail className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                        <div className="text-xs text-muted">
                           Email
                         </div>
                         <div className="text-sm font-mono text-ink truncate">
@@ -996,11 +1001,11 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-practical">
+                      <span className="w-8 h-8 bg-paper-2/80 flex items-center justify-center shrink-0 text-practical">
                         <Globe className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                        <div className="text-xs text-muted">
                           LinkedIn
                         </div>
                         <div className="text-sm font-mono text-ink truncate">
@@ -1024,11 +1029,11 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-accent">
+                      <span className="w-8 h-8 bg-paper-2/80 flex items-center justify-center shrink-0 text-accent">
                         <Code2 className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                        <div className="text-xs text-muted">
                           GitHub
                         </div>
                         <div className="text-sm font-mono text-ink truncate">
@@ -1052,11 +1057,11 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-amber">
+                      <span className="w-8 h-8 bg-paper-2/80 flex items-center justify-center shrink-0 text-amber">
                         <Shield className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                        <div className="text-xs text-muted">
                           TryHackMe
                         </div>
                         <div className="text-sm font-mono text-ink truncate">
@@ -1080,11 +1085,11 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                     className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-3.5 py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-card bg-surface-2 border border-border flex items-center justify-center shrink-0 text-practical">
+                      <span className="w-8 h-8 bg-paper-2/80 flex items-center justify-center shrink-0 text-practical">
                         <FileText className="w-4 h-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                        <div className="text-xs text-muted">
                           Résumé PDF
                         </div>
                         <div className="text-sm font-mono text-ink truncate">
@@ -1108,10 +1113,10 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectTarget({ kind: 'credentials' })}
-                    className="nw-btn min-h-[44px] md:min-h-[36px] px-3"
+                    className="nw-btn min-h-[44px] md:min-h-[36px] px-3 whitespace-nowrap"
                   >
                     <Award className="w-3.5 h-3.5 text-practical shrink-0" aria-hidden="true" />
-                    <span>View Credentials &amp; Timeline</span>
+                    <span>Credentials &amp; Log</span>
                   </button>
                 </div>
               </section>

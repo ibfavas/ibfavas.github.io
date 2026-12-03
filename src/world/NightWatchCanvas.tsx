@@ -69,6 +69,7 @@ interface NightWatchCanvasProps {
   onDismountCycle: () => void;
   onNearCycleChange: (near: boolean) => void;
   onExitInterior: () => void;
+  onCoreReady?: () => void;
 }
 
 const STREAM_ORDER: Array<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'> = [
@@ -83,6 +84,27 @@ const STREAM_LABELS: Record<'watchtower' | 'workshop' | 'houseboat' | 'old-tree'
   workshop: 'Loading the workshop…',
   houseboat: 'Loading the houseboat…',
   'old-tree': 'Loading the old tree…',
+};
+
+const ShaderWarmup: React.FC<{ coreReady: boolean; onCoreReady?: () => void }> = ({
+  coreReady,
+  onCoreReady,
+}) => {
+  const { gl, scene, camera } = useThree();
+  const warmedRef = useRef(false);
+
+  useEffect(() => {
+    if (!coreReady || warmedRef.current) return;
+    warmedRef.current = true;
+    try {
+      gl.compile(scene, camera);
+    } catch {
+      // Ignore WebGL shader warmup failures on constrained drivers.
+    }
+    onCoreReady?.();
+  }, [camera, coreReady, gl, onCoreReady, scene]);
+
+  return null;
 };
 
 const PerfProbe: React.FC<{
@@ -381,6 +403,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   onMountCycle,
   onDismountCycle,
   onNearCycleChange,
+  onCoreReady,
 }) => {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -872,7 +895,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
       <Canvas
         frameloop={paused ? 'never' : 'always'}
         shadows="soft"
-        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        dpr={isMobile ? [1, 1.5] : [1, 1.75]}
         camera={{ position: [16.0, 14.8, 24.2], fov: 42, near: 0.5, far: 180 }}
         gl={{
           antialias: true,
@@ -881,6 +904,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           toneMappingExposure: 0.96,
         }}
       >
+        <ShaderWarmup coreReady={coreReady} onCoreReady={onCoreReady} />
         <PerfProbe
           characterPosRef={characterPosRef}
           cycleSpeedRef={cycleSpeedRef}

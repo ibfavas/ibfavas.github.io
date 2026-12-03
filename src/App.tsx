@@ -1,12 +1,9 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ClassicView } from './components/ClassicView';
-import { ClosingCard } from './components/ClosingCard';
 import { DialogueCard } from './components/DialogueCard';
-import { DossierModal } from './components/DossierModal';
-import { FairgroundGamesModal } from './components/FairgroundGamesModal';
-import { HelpModal } from './components/HelpModal';
 import { HudBar } from './components/HudBar';
+import { NightWatchLoader } from './components/NightWatchLoader';
 import { SpotPopupCard, type SpotPopupScreenAnchor } from './components/SpotPopupCard';
 import { WelcomeCard } from './components/WelcomeCard';
 import { WorkPanel } from './components/WorkPanel';
@@ -27,6 +24,18 @@ import type { CameraAngle, CameraCommand } from './world/CameraRig';
 
 const NightWatchCanvas = React.lazy(() =>
   import('./world/NightWatchCanvas').then((m) => ({ default: m.NightWatchCanvas }))
+);
+const FairgroundGamesModal = React.lazy(() =>
+  import('./components/FairgroundGamesModal').then((m) => ({ default: m.FairgroundGamesModal }))
+);
+const DossierModal = React.lazy(() =>
+  import('./components/DossierModal').then((m) => ({ default: m.DossierModal }))
+);
+const HelpModal = React.lazy(() =>
+  import('./components/HelpModal').then((m) => ({ default: m.HelpModal }))
+);
+const ClosingCard = React.lazy(() =>
+  import('./components/ClosingCard').then((m) => ({ default: m.ClosingCard }))
 );
 
 const DOSSIER_STORAGE_KEY = 'nightwatch.dossiers.v1';
@@ -95,6 +104,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [dossierModalOpen, setDossierModalOpen] = useState(false);
   const [activeGame, setActiveGame] = useState<MiniGameId | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [worldCoreReady, setWorldCoreReady] = useState(false);
   const [dawnWashActive, setDawnWashActive] = useState(false);
   const [isRiding, setIsRiding] = useState(false);
   const [nearCycle, setNearCycle] = useState(false);
@@ -516,60 +526,57 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       />
 
       {webglSupported && (
-        <Suspense
-          fallback={
-            classicView ? null : (
-              <div className="h-[100dvh] w-full bg-paper flex items-center justify-center">
-                <p className="nw-hud-label text-practical" role="status">
-                  Loading Home &amp; Case Room…
-                </p>
-              </div>
-            )
-          }
-        >
-          <NightWatchCanvas
+        <>
+          <NightWatchLoader
+            visible={!classicView && !worldCoreReady}
             reducedMotion={reducedMotion}
-            inInterior={inInterior}
-            paused={classicView}
-            dawnProgress={dawnProgress}
-            collectedCount={collectedDossiers.length}
-            totalDossiers={DOSSIER_SLUGS.length}
-            isRiding={isRiding}
-            cameraAngle={cameraAngle}
-            cameraCommand={cameraCommand}
-            activePopupId={activePopup?.id ?? null}
-            dismissedPopupId={dismissedPopupId}
-            uiBlocking={Boolean(
-              panelTarget ||
-                showWelcome ||
-                inayaNodeId ||
-                dossierModalOpen ||
-                activeGame ||
-                helpOpen ||
-                closingCardOpen ||
-                classicView ||
-                dawnWhisperOpen ||
-                (dawnProgress > 0 && dawnProgress < 1)
-            )}
-            onTriggerCommand={issueCameraCommand}
-            onCycleAngle={cycleCameraAngle}
-            onOpenPopup={handleOpenPopup}
-            onExecutePopupAction={handleExecutePopupAction}
-            onClearPopup={handleClearPopup}
-            onPopupAnchorChange={setPopupAnchor}
-            onMountCycle={() => {
-              setActivePopup(null);
-              setIsRiding(true);
-            }}
-            onDismountCycle={() => setIsRiding(false)}
-            onNearCycleChange={setNearCycle}
-            onExitInterior={() => {
-              setActivePopup(null);
-              setDismissedPopupId(null);
-              setInInterior(false);
-            }}
           />
-        </Suspense>
+          <Suspense fallback={null}>
+            <NightWatchCanvas
+              reducedMotion={reducedMotion}
+              inInterior={inInterior}
+              paused={classicView}
+              dawnProgress={dawnProgress}
+              collectedCount={collectedDossiers.length}
+              totalDossiers={DOSSIER_SLUGS.length}
+              isRiding={isRiding}
+              cameraAngle={cameraAngle}
+              cameraCommand={cameraCommand}
+              activePopupId={activePopup?.id ?? null}
+              dismissedPopupId={dismissedPopupId}
+              uiBlocking={Boolean(
+                panelTarget ||
+                  showWelcome ||
+                  inayaNodeId ||
+                  dossierModalOpen ||
+                  activeGame ||
+                  helpOpen ||
+                  closingCardOpen ||
+                  classicView ||
+                  dawnWhisperOpen ||
+                  (dawnProgress > 0 && dawnProgress < 1)
+              )}
+              onTriggerCommand={issueCameraCommand}
+              onCycleAngle={cycleCameraAngle}
+              onOpenPopup={handleOpenPopup}
+              onExecutePopupAction={handleExecutePopupAction}
+              onClearPopup={handleClearPopup}
+              onPopupAnchorChange={setPopupAnchor}
+              onMountCycle={() => {
+                setActivePopup(null);
+                setIsRiding(true);
+              }}
+              onDismountCycle={() => setIsRiding(false)}
+              onNearCycleChange={setNearCycle}
+              onExitInterior={() => {
+                setActivePopup(null);
+                setDismissedPopupId(null);
+                setInInterior(false);
+              }}
+              onCoreReady={() => setWorldCoreReady(true)}
+            />
+          </Suspense>
+        </>
       )}
 
       <ClassicView
@@ -645,31 +652,33 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         onSelectTarget={openPanel}
       />
 
-      <DossierModal
-        open={dossierModalOpen}
-        collected={collectedDossiers}
-        onClose={() => setDossierModalOpen(false)}
-        onSelectDossier={openPanel}
-      />
+      <Suspense fallback={null}>
+        <DossierModal
+          open={dossierModalOpen}
+          collected={collectedDossiers}
+          onClose={() => setDossierModalOpen(false)}
+          onSelectDossier={openPanel}
+        />
 
-      <FairgroundGamesModal
-        activeGame={activeGame}
-        onSelectGame={setActiveGame}
-        onClose={() => setActiveGame(null)}
-      />
+        <FairgroundGamesModal
+          activeGame={activeGame}
+          onSelectGame={setActiveGame}
+          onClose={() => setActiveGame(null)}
+        />
 
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+        <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
-      <ClosingCard
-        open={closingCardOpen}
-        collected={collectedDossiers}
-        onWalkAgain={handleWalkAgain}
-        onOpenMorningEdition={() => {
-          setClosingCardOpen(false);
-          setClassicView(true);
-        }}
-        onDismiss={() => setClosingCardOpen(false)}
-      />
+        <ClosingCard
+          open={closingCardOpen}
+          collected={collectedDossiers}
+          onWalkAgain={handleWalkAgain}
+          onOpenMorningEdition={() => {
+            setClosingCardOpen(false);
+            setClassicView(true);
+          }}
+          onDismiss={() => setClosingCardOpen(false)}
+        />
+      </Suspense>
     </div>
   );
 };

@@ -12,13 +12,12 @@
   --color-ink-2-glass: oklch(84% 0.014 200);
   --color-muted-glass: oklch(81% 0.018 190);
   --color-practical-glass: oklch(82% 0.14 75);
-  --color-panel-glass: oklch(19% 0.035 202 / 0.75); --color-panel-glass-phone: oklch(19% 0.032 202 / 0.84);
-  --color-hud-glass: oklch(18% 0.03 202 / 0.86); --color-hud-glass-phone: oklch(18% 0.03 202 / 0.89);
+  --color-panel-glass: oklch(24.5% 0.038 202 / 0.80); --color-panel-glass-phone: oklch(24.5% 0.036 202 / 0.87);
+  --color-hud-glass: oklch(24.5% 0.038 202 / 0.86); --color-hud-glass-phone: oklch(24.5% 0.036 202 / 0.90);
   --color-glass-border: oklch(52% 0.035 202 / 0.36);
-  --color-dawn-paper: #F4EFE3; --color-dawn-paper-2: #EAE3D1; --color-dawn-paper-3: #E2DAC6;
-  --color-dawn-ink: #1C1A14; --color-dawn-ink-2: #353024; --color-dawn-muted: #5A5344;
-  --color-dawn-rule: #D8CFB8; --color-dawn-accent: #8A5A12; --color-dawn-accent-ink: #F4EFE3;
-  --color-dawn-code-bg: #E7E0CE;
+  --color-wash-gold: oklch(78% 0.145 75 / 0.34);
+  --color-wash-ivory: oklch(95% 0.018 85 / 0.86);
+  --color-wash-amber: oklch(48% 0.095 75 / 0.24);
   --color-vignette: oklch(8% 0.025 205 / 0.38);
   --color-rule: oklch(31% 0.026 205);
   --color-practical: oklch(79% 0.145 75); --color-practical-dim: oklch(25% 0.045 75);
@@ -28,4 +27,11 @@
   --font-outlier: "JetBrains Mono", ui-monospace, monospace;
   --radius-card: 4px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
   --tracking-display: -0.02em;
+}
+
+.nw-dawn-theme {
+  --color-dawn-paper: #F4EFE3; --color-dawn-paper-2: #EAE3D1; --color-dawn-paper-3: #E2DAC6;
+  --color-dawn-ink: #1C1A14; --color-dawn-ink-2: #353024; --color-dawn-muted: #5A5344;
+  --color-dawn-rule: #D8CFB8; --color-dawn-accent: #8A5A12; --color-dawn-accent-ink: #F4EFE3;
+  --color-dawn-code: #E7E0CE;
 }

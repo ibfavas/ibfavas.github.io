@@ -47,27 +47,6 @@ def add_stall(prefix: str, cx: float, cy: float, m_wood, m_cream, m_accent, m_sl
     c.add_box(f"{prefix}_board", (1.28, 0.06, 0.52), (cx, cy + 0.49, 0.52), m_slate)
 
 
-def join_by_material():
-    bpy.ops.object.select_all(action="DESELECT")
-    groups: dict[str, list[bpy.types.Object]] = {}
-    for obj in list(bpy.context.scene.objects):
-        if obj.type != "MESH" or not obj.data.materials:
-            continue
-        mat_name = obj.data.materials[0].name
-        groups.setdefault(mat_name, []).append(obj)
-
-    for mat_name, objs in groups.items():
-        if len(objs) <= 1:
-            objs[0].name = f"fg_{mat_name}"
-            continue
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in objs:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.object.join()
-        bpy.context.view_layer.objects.active.name = f"fg_{mat_name}"
-
-
 def build():
     c.reset_scene()
 
@@ -111,7 +90,7 @@ def build():
         c.add_cylinder(f"festoon_pole_{idx}", 0.075, 0.095, 3.55, 6, (fx, fy, 1.775), m_iron)
 
     c.apply_all_transforms()
-    join_by_material()
+    c.join_by_material("fg")
     c.export_glb("fairground.glb")
 
 

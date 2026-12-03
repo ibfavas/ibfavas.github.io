@@ -228,37 +228,31 @@
   }
 
   .nw-dawn-theme .nw-btn {
-    background: var(--color-dawn-paper-2);
-    color: var(--color-dawn-ink);
-    border-color: var(--color-dawn-rule);
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+    border-color: var(--color-rule);
   }
 
   .nw-dawn-theme .nw-btn:hover {
-    background: var(--color-dawn-paper-3);
-    border-color: var(--color-dawn-accent);
-  }
-
-  .nw-dawn-theme .nw-btn--primary {
-    background: var(--color-dawn-ink);
-    color: var(--color-dawn-paper);
-    border-color: var(--color-dawn-ink);
+    background: var(--color-paper-3);
+    border-color: var(--color-practical);
   }
 
   .nw-dawn-theme .nw-btn--primary:hover {
-    background: var(--color-dawn-accent);
-    color: var(--color-dawn-paper);
-    border-color: var(--color-dawn-accent);
+    background: var(--color-practical);
+    color: var(--color-paper);
+    border-color: var(--color-practical);
   }
 
   .nw-dawn-theme .nw-btn--practical {
     background: transparent;
-    color: var(--color-dawn-accent);
-    border-color: var(--color-dawn-accent);
+    color: var(--color-practical);
+    border-color: var(--color-practical);
   }
 
   .nw-dawn-theme code,
   .nw-dawn-theme pre {
-    background: var(--color-dawn-code-bg);
+    background: var(--color-dawn-code);
     color: var(--color-dawn-ink);
     border-color: var(--color-dawn-rule);
   }
@@ -423,9 +417,9 @@
 .nw-dawn-wash {
   background: linear-gradient(
     135deg,
-    rgba(245, 172, 73, 0.34) 0%,
-    rgba(244, 239, 227, 0.86) 52%,
-    rgba(138, 90, 18, 0.24) 100%
+    var(--color-wash-gold) 0%,
+    var(--color-wash-ivory) 52%,
+    var(--color-wash-amber) 100%
   );
   animation: nw-dawn-sweep 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

@@ -212,7 +212,7 @@ export const SpotPopupCard: React.FC<SpotPopupCardProps> = ({
             {popup.variant === 'file' && (
               <FileText className="w-3.5 h-3.5 text-amber shrink-0" aria-hidden="true" />
             )}
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-amber leading-5 truncate">
+            <span className="nw-hud-label text-amber leading-5 truncate">
               {popup.fileTab}
             </span>
           </div>

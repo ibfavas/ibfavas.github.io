@@ -313,7 +313,7 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
                   <span>
                     Question {quizIndex + 1} of {QUIZ_QUESTIONS.length}
                   </span>
-                  <span className="text-practical uppercase tracking-wider">{q.topic}</span>
+                  <span className="text-practical">{q.topic}</span>
                 </div>
                 <p className="text-[15px] font-medium text-ink leading-relaxed">{q.question}</p>
 
@@ -437,7 +437,7 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
                 </div>
 
                 <div className="rounded-card border border-rule bg-paper/45 p-3 space-y-1">
-                  <p className="text-xs font-mono text-practical uppercase">Clue</p>
+                  <p className="text-xs font-mono text-practical">Field clue</p>
                   <p className="text-[13px] text-muted">{osintRound.clue}</p>
                   <p className="text-[14px] font-medium text-ink pt-1">{osintRound.prompt}</p>
                 </div>

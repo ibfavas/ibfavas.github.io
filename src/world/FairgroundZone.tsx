@@ -46,7 +46,7 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     copy.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (mesh.isMesh) {
-        mesh.castShadow = true;
+        mesh.castShadow = mesh.name !== 'fg_fg_stone';
         mesh.receiveShadow = true;
       }
     });

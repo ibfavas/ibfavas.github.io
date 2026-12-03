@@ -72,6 +72,7 @@ export const InstancedProps: React.FC<{
   const { nodes } = useGLTF('/models/props.glb');
   const coneMeshRef = useRef<THREE.InstancedMesh>(null);
   const streakMeshRef = useRef<THREE.InstancedMesh>(null);
+  const glowMeshRef = useRef<THREE.InstancedMesh>(null);
 
   const parts = useMemo(() => {
     const getMesh = (name: string) => nodes[name] as THREE.Mesh | undefined;
@@ -89,23 +90,38 @@ export const InstancedProps: React.FC<{
     };
   }, [nodes]);
 
-  const glowTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 64;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
-      grad.addColorStop(0, 'rgba(245, 172, 73, 0.72)');
-      grad.addColorStop(0.45, 'rgba(245, 172, 73, 0.22)');
-      grad.addColorStop(1, 'rgba(245, 172, 73, 0.0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 64);
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }, []);
+  const glowGeo = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const glowMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uOpacity: { value: 0.42 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            vec4 centerView = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+            centerView.xy += position.xy * 1.65;
+            gl_Position = projectionMatrix * centerView;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uOpacity;
+          varying vec2 vUv;
+          void main() {
+            float d = length(vUv - vec2(0.5)) * 2.0;
+            float glow = smoothstep(1.0, 0.05, d);
+            vec3 amber = vec3(0.96, 0.67, 0.29);
+            gl_FragColor = vec4(amber, glow * glow * uOpacity);
+          }
+        `,
+      }),
+    []
+  );
 
   const coneGeo = useMemo(() => new THREE.ConeGeometry(0.95, 1.25, 14, 1, true), []);
   const coneMat = useMemo(
@@ -204,12 +220,26 @@ export const InstancedProps: React.FC<{
       streakInst.instanceMatrix.needsUpdate = true;
       streakInst.computeBoundingSphere();
     }
+
+    const glowInst = glowMeshRef.current;
+    if (glowInst) {
+      LAMP_INSTANCES.forEach(([x, y, z], idx) => {
+        dummy.position.set(x, y + 1.18, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        glowInst.setMatrixAt(idx, dummy.matrix);
+      });
+      glowInst.instanceMatrix.needsUpdate = true;
+      glowInst.computeBoundingSphere();
+    }
   }, []);
 
   useFrame(({ clock }) => {
     const duskScale = Math.max(0, 1 - dawnProgress * 0.85);
     coneMat.uniforms.uOpacity.value = 0.085 * duskScale;
     streakMat.uniforms.uOpacity.value = 0.13 * duskScale;
+    glowMat.uniforms.uOpacity.value = 0.42 * duskScale;
     streakMat.uniforms.uReduceMotion.value = reducedMotion ? 1.0 : 0.0;
     if (!reducedMotion) {
       streakMat.uniforms.uTime.value = clock.elapsedTime;
@@ -218,13 +248,14 @@ export const InstancedProps: React.FC<{
 
   useEffect(() => {
     return () => {
-      glowTexture.dispose();
+      glowGeo.dispose();
+      glowMat.dispose();
       coneGeo.dispose();
       coneMat.dispose();
       streakGeo.dispose();
       streakMat.dispose();
     };
-  }, [glowTexture, coneGeo, coneMat, streakGeo, streakMat]);
+  }, [glowGeo, glowMat, coneGeo, coneMat, streakGeo, streakMat]);
 
   return (
     <group name="instanced-props">
@@ -263,6 +294,7 @@ export const InstancedProps: React.FC<{
           geometry={parts.hibiscusBush.geometry}
           material={parts.hibiscusBush.material as THREE.Material}
           transforms={HIBISCUS_INSTANCES}
+          castShadow={false}
         />
       )}
       {parts.hibiscusBlooms && (
@@ -278,6 +310,7 @@ export const InstancedProps: React.FC<{
           geometry={parts.lampBody.geometry}
           material={parts.lampBody.material as THREE.Material}
           transforms={LAMP_INSTANCES}
+          castShadow={false}
         />
       )}
       {parts.lampCap && (
@@ -285,6 +318,7 @@ export const InstancedProps: React.FC<{
           geometry={parts.lampCap.geometry}
           material={parts.lampCap.material as THREE.Material}
           transforms={LAMP_INSTANCES}
+          castShadow={false}
         />
       )}
       {parts.lampBulb && (
@@ -300,6 +334,7 @@ export const InstancedProps: React.FC<{
           geometry={parts.fencePost.geometry}
           material={parts.fencePost.material as THREE.Material}
           transforms={FENCE_INSTANCES}
+          castShadow={false}
         />
       )}
 
@@ -319,17 +354,13 @@ export const InstancedProps: React.FC<{
         raycast={() => null}
       />
 
-      {LAMP_INSTANCES.map(([x, y, z], idx) => (
-        <sprite key={idx} position={[x, y + 1.18, z]} scale={[1.7, 1.7, 1]} raycast={() => null}>
-          <spriteMaterial
-            map={glowTexture}
-            transparent
-            opacity={0.42 * (1 - dawnProgress * 0.78)}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </sprite>
-      ))}
+      {/* Soft lamp halo glows (1 instanced draw call) */}
+      <instancedMesh
+        ref={glowMeshRef}
+        args={[glowGeo, glowMat, LAMP_INSTANCES.length]}
+        frustumCulled={false}
+        raycast={() => null}
+      />
     </group>
   );
 };

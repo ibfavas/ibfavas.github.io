@@ -23,7 +23,12 @@ export function disposeObjectTree(root: THREE.Object3D) {
   });
 }
 
-function usePreparedGLB(url: string, onReady?: () => void, cloneMaterials = false) {
+function usePreparedGLB(
+  url: string,
+  onReady?: () => void,
+  cloneMaterials = false,
+  castShadow = true
+) {
   const { scene } = useGLTF(url);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
@@ -33,7 +38,7 @@ function usePreparedGLB(url: string, onReady?: () => void, cloneMaterials = fals
     copy.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (mesh.isMesh) {
-        mesh.castShadow = true;
+        mesh.castShadow = castShadow;
         mesh.receiveShadow = true;
         if (cloneMaterials) {
           if (Array.isArray(mesh.material)) {
@@ -45,7 +50,7 @@ function usePreparedGLB(url: string, onReady?: () => void, cloneMaterials = fals
       }
     });
     return copy;
-  }, [scene, cloneMaterials]);
+  }, [scene, cloneMaterials, castShadow]);
 
   useEffect(() => {
     onReadyRef.current?.();
@@ -62,7 +67,7 @@ export const CoreTerrainAndZones: React.FC<{
   reducedMotion: boolean;
   onReady?: () => void;
 }> = ({ inInterior, reducedMotion, onReady }) => {
-  const terrain = usePreparedGLB('/models/terrain.glb');
+  const terrain = usePreparedGLB('/models/terrain.glb', undefined, false, false);
   const home = usePreparedGLB('/models/home.glb', undefined, true);
   const office = usePreparedGLB('/models/office.glb', onReady, true);
   const officeRef = useRef<THREE.Group>(null);
