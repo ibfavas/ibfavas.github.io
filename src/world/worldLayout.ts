@@ -72,7 +72,11 @@ export const WORLD_BOUNDS = {
   bridgeMinZ: 16.2,
   bridgeMaxZ: 28.0,
   southBankMinZ: 27.4,
-  southBankMaxZ: 31.5,
+  southBankMaxZ: 36.2,
+  southJettyMinX: -1.0,
+  southJettyMaxX: 1.0,
+  southJettyMinZ: 24.5,
+  southJettyMaxZ: 27.5,
 } as const;
 
 export const HOME_WORLD_POS: [number, number, number] = [-17.5, 0.11, -5.0];
@@ -118,6 +122,10 @@ export const BUILDING_COLLIDERS: BuildingCollider[] = [
   { id: 'houseboat', x: -3.2, z: 21.2, r: 3.2 },
   { id: 'old-tree', x: -23.0, z: 12.0, r: 1.85 },
   { id: 'inaya-bench', x: -20.4, z: 13.5, r: 1.05 },
+  { id: 'fairground-quiz-stall', x: 3.2, z: 32.8, r: 1.4 },
+  { id: 'fairground-phish-stall', x: 10.4, z: 32.8, r: 1.4 },
+  { id: 'fairground-bench-w', x: 2.8, z: 28.4, r: 0.75 },
+  { id: 'fairground-bench-e', x: 10.2, z: 28.4, r: 0.75 },
 ];
 
 export const WORLD_PINS: WorldPin[] = [
@@ -329,6 +337,16 @@ export function getGroundHeight(x: number, z: number): number {
     return 0.30;
   }
 
+  // Fairground south-bank jetty
+  if (
+    x >= WORLD_BOUNDS.southJettyMinX - 0.1 &&
+    x <= WORLD_BOUNDS.southJettyMaxX + 0.1 &&
+    z >= WORLD_BOUNDS.southJettyMinZ - 0.1 &&
+    z <= WORLD_BOUNDS.southJettyMaxZ
+  ) {
+    return 0.30;
+  }
+
   // Small arched wooden footbridge over the canal (x in [5.5, 7.5], z in [16.5, 27.6])
   if (
     x >= WORLD_BOUNDS.bridgeMinX &&
@@ -356,17 +374,23 @@ export function clampToWalkable(x: number, z: number): [number, number] {
 
   const onJettyX = nx >= WORLD_BOUNDS.jettyMinX && nx <= WORLD_BOUNDS.jettyMaxX;
   const onBridgeX = nx >= WORLD_BOUNDS.bridgeMinX && nx <= WORLD_BOUNDS.bridgeMaxX;
+  const onSouthJettyX =
+    nx >= WORLD_BOUNDS.southJettyMinX && nx <= WORLD_BOUNDS.southJettyMaxX;
 
-  if (nz > WORLD_BOUNDS.maxZ) {
+  if (nz > WORLD_BOUNDS.maxZ && nz < WORLD_BOUNDS.southBankMinZ) {
     if (onJettyX && nz <= WORLD_BOUNDS.jettyMaxZ + 0.2) {
       nz = Math.min(WORLD_BOUNDS.jettyMaxZ, nz);
-    } else if (onBridgeX && nz <= WORLD_BOUNDS.southBankMaxZ) {
-      nz = Math.min(WORLD_BOUNDS.southBankMaxZ, nz);
-    } else if (nz >= WORLD_BOUNDS.southBankMinZ) {
-      nz = Math.min(WORLD_BOUNDS.southBankMaxZ, nz);
-    } else {
+    } else if (onBridgeX) {
+      // Traversing footbridge across canal
+    } else if (onSouthJettyX && nz >= WORLD_BOUNDS.southJettyMinZ - 0.2) {
+      nz = Math.max(WORLD_BOUNDS.southJettyMinZ, nz);
+    } else if (nz < 22.0) {
       nz = WORLD_BOUNDS.maxZ;
+    } else {
+      nz = WORLD_BOUNDS.southBankMinZ;
     }
+  } else if (nz >= WORLD_BOUNDS.southBankMinZ) {
+    nz = Math.min(WORLD_BOUNDS.southBankMaxZ, nz);
   }
   nz = Math.max(WORLD_BOUNDS.minZ, nz);
 

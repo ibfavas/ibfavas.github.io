@@ -6,6 +6,7 @@ import { CameraRig, type CameraAngle, type CameraCommand } from './CameraRig';
 import { CaseRoomInterior } from './CaseRoomInterior';
 import { CatsEntity, type CatId } from './CatsEntity';
 import { CycleEntity } from './CycleEntity';
+import { FairgroundZone } from './FairgroundZone';
 import { FavasCharacter } from './FavasCharacter';
 import { InayaEntity } from './InayaEntity';
 import { InstancedProps } from './InstancedProps';
@@ -1027,6 +1028,15 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           dawnProgress={dawnProgress}
           onZoneLoaded={handleZoneLoaded}
         />
+
+        {coreReady && (
+          <Suspense fallback={null}>
+            <FairgroundZone
+              dawnProgress={dawnProgress}
+              reducedMotion={reducedMotion}
+            />
+          </Suspense>
+        )}
 
         <CameraRig
           characterPosRef={characterPosRef}
