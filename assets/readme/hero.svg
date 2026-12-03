@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="340" viewBox="0 0 1200 340"
+     role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Mohammad Favas S: The Night Watch Portfolio</title>
+  <desc id="hero-desc">Interactive 3D coastal security portfolio built with React Three Fiber, Blender GLB scenes, WebAudio music loop, and static SSR fallback.</desc>
+
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071019"/>
+      <stop offset="65%" stop-color="#0a1622"/>
+      <stop offset="100%" stop-color="#0e1f2f"/>
+    </linearGradient>
+    <linearGradient id="canal-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0b2234"/>
+      <stop offset="50%" stop-color="#113148"/>
+      <stop offset="100%" stop-color="#0b2234"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="340" rx="22" fill="url(#bg-grad)"/>
+  <rect x="1.5" y="1.5" width="1197" height="337" rx="20.5" fill="none" stroke="#1e3548" stroke-width="2"/>
+
+  <!-- Left Title Block (56%) -->
+  <g id="title-block" transform="translate(52 44)">
+    <rect x="0" y="0" width="408" height="32" rx="16" fill="#102231" stroke="#28475e" stroke-width="1.5"/>
+    <circle cx="20" cy="16" r="5" fill="#b7f554"/>
+    <text x="36" y="21" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#b7f554" letter-spacing="0.6">INTERACTIVE 3D SECURITY PORTFOLIO</text>
+
+    <text x="0" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="48" font-weight="700" fill="#eef4f8">The Night Watch</text>
+    <text x="0" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="500" fill="#e5a93c">Mohammad Favas S  |  Security Research &amp; SOC</text>
+
+    <text x="0" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" fill="#b7c6d4">Explore a monsoon-lit Kerala canal world to inspect CVEs,</text>
+    <text x="0" y="204" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" fill="#b7c6d4">detection labs, and security games, or use Classic view.</text>
+
+    <!-- Repository metadata strip -->
+    <g transform="translate(0 232)">
+      <rect x="0" y="0" width="176" height="34" rx="8" fill="#0d1b28" stroke="#21394c"/>
+      <text x="16" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#eef4f8">Three.js + R3F</text>
+
+      <rect x="190" y="0" width="166" height="34" rx="8" fill="#0d1b28" stroke="#21394c"/>
+      <text x="206" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#eef4f8">7/7 Dawn Loop</text>
+
+      <rect x="370" y="0" width="184" height="34" rx="8" fill="#0d1b28" stroke="#21394c"/>
+      <text x="386" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#e5a93c">favas.is-a.dev</text>
+    </g>
+  </g>
+
+  <!-- Right Native Proof: World Coordinate & Zone Map (44%) -->
+  <g id="world-map" transform="translate(706 34)">
+    <rect x="0" y="0" width="446" height="272" rx="14" fill="#08131d" stroke="#1e3548" stroke-width="1.5"/>
+    <text x="20" y="28" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="600" fill="#8ca3b8">WORLD ZONES  X:-36..36  Z:-32..38.5</text>
+
+    <!-- North Bank -->
+    <rect x="20" y="42" width="406" height="114" rx="8" fill="#0d1d2b" stroke="#1c3547"/>
+
+    <!-- Canal -->
+    <rect x="20" y="160" width="406" height="38" rx="4" fill="url(#canal-grad)"/>
+    <text x="32" y="185" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#77b6d9">CANAL (Z 16.5..27.4)</text>
+
+    <!-- Bridge -->
+    <rect x="252" y="152" width="38" height="54" rx="4" fill="#3a2f22" stroke="#e5a93c" stroke-width="1.5"/>
+    <text x="298" y="185" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" fill="#e5a93c">Bridge x=6.5</text>
+
+    <!-- South Bank -->
+    <rect x="20" y="202" width="406" height="54" rx="8" fill="#0d1d2b" stroke="#1c3547"/>
+
+    <!-- Zone Pins -->
+    <circle cx="56" cy="82" r="7" fill="#b7f554"/>
+    <text x="70" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#eef4f8">Home + Cats</text>
+
+    <circle cx="222" cy="82" r="7" fill="#e5a93c"/>
+    <text x="236" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#eef4f8">Watchtower</text>
+
+    <circle cx="56" cy="128" r="7" fill="#eef4f8"/>
+    <text x="70" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#eef4f8">Case Room</text>
+
+    <circle cx="222" cy="128" r="7" fill="#b7f554"/>
+    <text x="236" y="134" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#eef4f8">Workshop &amp; Cycle</text>
+
+    <circle cx="56" cy="230" r="7" fill="#e5a93c"/>
+    <text x="70" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#eef4f8">Fairground (Quiz, OSINT, Phish)</text>
+  </g>
+</svg>

@@ -16,9 +16,7 @@
     "lucide-react": "^0.475.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-markdown": "^9.0.3",
     "react-router-dom": "^6.29.0",
-    "remark-gfm": "^4.0.0",
     "three": "^0.173.0"
   },
   "devDependencies": {
