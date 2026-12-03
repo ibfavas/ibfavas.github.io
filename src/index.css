@@ -136,6 +136,56 @@
     display: none;
   }
 
+  .nw-prox-marker {
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .nw-prox-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 9999px;
+    border: 1.5px solid color-mix(in oklab, var(--color-accent) 85%, white);
+    background: color-mix(in oklab, var(--color-paper) 82%, transparent);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--color-accent) 45%, transparent);
+    transition: transform 150ms ease, background-color 150ms ease;
+  }
+
+  .nw-prox-marker.is-highlighted .nw-prox-dot {
+    transform: scale(1.25);
+    background: var(--color-accent);
+    box-shadow: 0 0 12px color-mix(in oklab, var(--color-accent) 75%, transparent);
+  }
+
+  .nw-prox-title {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    padding: var(--space-2xs) var(--space-xs);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-style: solid;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 1;
+    transform: translate(calc(-50% + var(--nw-title-tx, 0px)), var(--nw-title-ty, 0px));
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .js .nw-prox-title[data-open="false"] {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--nw-title-tx, 0px)), calc(6px + var(--nw-title-ty, 0px)));
+  }
+
+  .nw-prox-title--instant {
+    transition: none;
+  }
+
   .nw-hud-glass,
   .nw-hud-bar .nw-btn:not(.nw-btn--primary) {
     background: var(--color-hud-glass);
@@ -405,7 +455,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nw-btn,
-  .nw-drawer {
+  .nw-drawer,
+  .nw-prox-title,
+  .nw-prox-dot {
     transition: none !important;
   }
 

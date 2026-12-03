@@ -4,11 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createCaseRoomTextures } from './caseRoomTextures';
 import { soundEngine } from '../lib/soundEngine';
-import {
-  projectPinLabelEntry,
-  resolvePinLabelLayout,
-  type LabelEntry,
-} from './labelPlacement';
+import { clampActiveTitlePosition, ProximityMarkerButton } from './ProximityMarker';
 import { disposeObjectTree } from './ProgressiveZones';
 import {
   clampToInterior,
@@ -22,26 +18,26 @@ interface CaseRoomInteriorProps {
   reducedMotion: boolean;
   activeStationId: string | null;
   nearbyStationId: string | null;
+  revealedTitleId: string | null;
   onReady: () => void;
   onSelectStation: (pin: InteriorPin) => void;
   onWalkFloor: (x: number, z: number) => void;
 }
 
+const INTERIOR_PIN_MAP = new Map<string, InteriorPin>(INTERIOR_PINS.map((p) => [p.id, p]));
+
 const SingleStationPin: React.FC<{
   pin: InteriorPin;
   isActive: boolean;
   isNearby: boolean;
+  showTitle: boolean;
+  hasAnyActiveTitle: boolean;
   reducedMotion: boolean;
-  btnMapRef: React.MutableRefObject<Map<string, HTMLButtonElement>>;
+  onTitleRef: (id: string, el: HTMLSpanElement | null) => void;
   onSelectStation: (pin: InteriorPin) => void;
-}> = ({ pin, isActive, isNearby, reducedMotion, btnMapRef, onSelectStation }) => {
+}> = ({ pin, isActive, isNearby, showTitle, hasAnyActiveTitle, reducedMotion, onTitleRef, onSelectStation }) => {
   const diamondRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
-
-  const setBtnRef = (el: HTMLButtonElement | null) => {
-    if (el) btnMapRef.current.set(pin.id, el);
-    else btnMapRef.current.delete(pin.id);
-  };
 
   useFrame(({ clock }) => {
     if (!diamondRef.current) return;
@@ -58,7 +54,7 @@ const SingleStationPin: React.FC<{
     }
   });
 
-  const highlight = isActive || isNearby || hovered;
+  const highlight = isActive || isNearby || showTitle || hovered;
 
   return (
     <group>
@@ -110,26 +106,19 @@ const SingleStationPin: React.FC<{
         center
         zIndexRange={[35, 1]}
       >
-        <button
-          ref={setBtnRef}
-          type="button"
-          data-station-id={pin.id}
-          data-nearby={isNearby ? 'true' : 'false'}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectStation(pin);
-          }}
-          className={`px-2 py-1 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-            highlight
-              ? 'bg-accent text-accent-ink border-accent font-bold'
-              : 'bg-paper/95 text-ink border-rule hover:border-accent'
-          }`}
-        >
-          <span>{pin.label}</span>
-          <span className={highlight ? 'ml-1.5 opacity-80' : 'ml-1.5 text-practical'}>
-            {pin.sublabel}
-          </span>
-        </button>
+        <ProximityMarkerButton
+          id={pin.id}
+          dataAttr="data-station-id"
+          label={pin.label}
+          sublabel={pin.sublabel}
+          highlight={highlight}
+          showTitle={showTitle}
+          hasAnyActiveTitle={hasAnyActiveTitle}
+          reducedMotion={reducedMotion}
+          extraData={{ 'data-nearby': isNearby ? 'true' : 'false' }}
+          onSelect={() => onSelectStation(pin)}
+          onTitleRef={(el) => onTitleRef(pin.id, el)}
+        />
       </Html>
     </group>
   );
@@ -140,6 +129,7 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
   reducedMotion,
   activeStationId,
   nearbyStationId,
+  revealedTitleId,
   onReady,
   onSelectStation,
   onWalkFloor,
@@ -147,16 +137,22 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
   const { scene } = useGLTF('/models/office_interior.glb', false, false);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
-  const btnMapRef = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const btnSizeCacheRef = useRef<Map<string, { w: number; h: number }>>(new Map());
-  const entriesPoolRef = useRef<LabelEntry[]>([]);
+  const titleElMapRef = useRef<Map<string, HTMLSpanElement>>(new Map());
+  const prevTitlePosRef = useRef<{ tx: number; ty: number; vis: string } | null>(null);
+  const lastProjKeyRef = useRef('');
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
   const { camera, size } = useThree();
   const scratchVec = useRef(new THREE.Vector3());
 
+  const handleTitleRef = (id: string, el: HTMLSpanElement | null) => {
+    if (el) titleElMapRef.current.set(id, el);
+    else titleElMapRef.current.delete(id);
+  };
+
   useEffect(() => {
-    btnSizeCacheRef.current.clear();
-  }, [size.width, size.height, visible]);
+    prevTitlePosRef.current = null;
+    lastProjKeyRef.current = '';
+  }, [revealedTitleId, size.width, size.height, visible]);
 
   const textures = useMemo(() => createCaseRoomTextures(), []);
 
@@ -254,50 +250,28 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     fadeGroup(wallGroups.west, camPos.x < -2.35);
     fadeGroup(wallGroups.north, camPos.z < -2.25);
 
-    const rawEntries = entriesPoolRef.current;
-    rawEntries.length = 0;
+    if (!revealedTitleId) return;
+    const pin = INTERIOR_PIN_MAP.get(revealedTitleId);
+    const titleEl = titleElMapRef.current.get(revealedTitleId);
+    if (!pin || !titleEl) return;
 
-    for (const pin of INTERIOR_PINS) {
-      const btn = btnMapRef.current.get(pin.id);
-      if (!btn) continue;
-      scratchVec.current.set(
-        pin.position[0],
-        pin.position[1] + pin.labelHeightOffset,
-        pin.position[2]
-      );
-      const entry = projectPinLabelEntry(
-        pin.id,
-        btn,
-        scratchVec.current,
-        camera,
-        size.width,
-        size.height,
-        btnSizeCacheRef.current,
-        24,
-        activeStationId === pin.id
-      );
-      if (!entry) {
-        btn.style.opacity = '0';
-        btn.style.pointerEvents = 'none';
-        continue;
-      }
-      rawEntries.push(entry);
-    }
+    const projKey = `${revealedTitleId}|${activeStationId ?? ''}|${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)}|${size.width}x${size.height}`;
+    if (projKey === lastProjKeyRef.current) return;
+    lastProjKeyRef.current = projKey;
 
-    const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 14);
-    resolved.forEach((res) => {
-      const id = res.btn.dataset.stationId;
-      if (!res.visible) {
-        res.btn.style.opacity = '0';
-        res.btn.style.pointerEvents = 'none';
-        return;
-      }
-      res.btn.style.pointerEvents = 'auto';
-      res.btn.style.transform =
-        res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;
-      const isSelected = Boolean(id && activeStationId === id);
-      res.btn.style.opacity = res.rank === 0 || isSelected ? '1' : '0.92';
-    });
+    scratchVec.current.set(
+      pin.position[0],
+      pin.position[1] + pin.labelHeightOffset,
+      pin.position[2]
+    );
+    prevTitlePosRef.current = clampActiveTitlePosition(
+      scratchVec.current,
+      titleEl,
+      camera,
+      size.width,
+      size.height,
+      prevTitlePosRef.current
+    );
   });
 
   if (!visible) return null;
@@ -340,8 +314,10 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
           pin={pin}
           isActive={activeStationId === pin.id}
           isNearby={nearbyStationId === pin.id}
+          showTitle={revealedTitleId === pin.id}
+          hasAnyActiveTitle={revealedTitleId !== null}
           reducedMotion={reducedMotion}
-          btnMapRef={btnMapRef}
+          onTitleRef={handleTitleRef}
           onSelectStation={onSelectStation}
         />
       ))}

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Html, useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { soundEngine } from '../lib/soundEngine';
 import { disposeObjectTree } from './ProgressiveZones';
+import { clampActiveTitlePosition, ProximityMarkerButton } from './ProximityMarker';
 import { getGroundHeight, isNearPaddyMud } from './worldLayout';
 
 interface CycleEntityProps {
@@ -14,6 +15,8 @@ interface CycleEntityProps {
   characterPosRef: React.MutableRefObject<THREE.Vector3>;
   isRiding: boolean;
   isActivePopup: boolean;
+  showTitle: boolean;
+  hasAnyActiveTitle: boolean;
   inInterior: boolean;
   paused: boolean;
   reducedMotion: boolean;
@@ -28,6 +31,8 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
   characterPosRef,
   isRiding,
   isActivePopup,
+  showTitle,
+  hasAnyActiveTitle,
   inInterior,
   paused,
   reducedMotion,
@@ -35,6 +40,11 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
 }) => {
   const { scene } = useGLTF('/models/cycle.glb', false, false);
   const groupRef = useRef<THREE.Group>(null);
+  const titleElRef = useRef<HTMLSpanElement | null>(null);
+  const prevTitlePosRef = useRef<{ tx: number; ty: number; vis: string } | null>(null);
+  const lastProjKeyRef = useRef('');
+  const scratchTitleVecRef = useRef(new THREE.Vector3());
+  const { camera, size } = useThree();
   const wheelAngleRef = useRef(0);
   const crankAngleRef = useRef(0);
   const leanRef = useRef(0);
@@ -178,6 +188,21 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
           Math.min(1, delta * 8)
         );
       }
+      if (showTitle && !paused && titleElRef.current) {
+        const projKey = `${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)}|${size.width}x${size.height}`;
+        if (projKey !== lastProjKeyRef.current) {
+          lastProjKeyRef.current = projKey;
+          scratchTitleVecRef.current.set(p.x, p.y + 1.55, p.z);
+          prevTitlePosRef.current = clampActiveTitlePosition(
+            scratchTitleVecRef.current,
+            titleElRef.current,
+            camera,
+            size.width,
+            size.height,
+            prevTitlePosRef.current
+          );
+        }
+      }
     }
 
     const splashMesh = splashMeshRef.current;
@@ -284,24 +309,24 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
               />
             </mesh>
             <Html position={[0, 1.55, 0]} center zIndexRange={[32, 1]}>
-              <button
-                type="button"
-                data-pin-id="cycle"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectCycle();
+              <ProximityMarkerButton
+                id="cycle"
+                dataAttr="data-pin-id"
+                label="Cycle"
+                sublabel="Roadster"
+                highlight={isActivePopup || showTitle}
+                showTitle={showTitle}
+                hasAnyActiveTitle={hasAnyActiveTitle}
+                reducedMotion={reducedMotion}
+                onSelect={onSelectCycle}
+                onTitleRef={(el) => {
+                  titleElRef.current = el;
+                  if (!el) {
+                    prevTitlePosRef.current = null;
+                    lastProjKeyRef.current = '';
+                  }
                 }}
-                className={`px-2 py-1 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-                  isActivePopup
-                    ? 'bg-accent text-accent-ink border-accent font-bold'
-                    : 'bg-paper/95 text-ink border-rule hover:border-accent'
-                }`}
-              >
-                <span>Cycle</span>
-                <span className={isActivePopup ? 'ml-1.5 opacity-80' : 'ml-1.5 text-practical'}>
-                  Roadster
-                </span>
-              </button>
+              />
             </Html>
           </>
         )}

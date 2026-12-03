@@ -166,3 +166,43 @@ export function evaluateSpotProximity(params: {
 
   return dismissedLeftExit ? { type: 'clear-dismissed' } : { type: 'noop' };
 }
+
+export function resolveProximityTitle(params: {
+  px: number;
+  pz: number;
+  spots: SpotNode[];
+  currentTitleId: string | null;
+  enterRSq: number;
+  exitRSq: number;
+}): string | null {
+  const { px, pz, spots, currentTitleId, enterRSq, exitRSq } = params;
+
+  let nearest: SpotNode | null = null;
+  let nearestDistSq = enterRSq;
+  for (const spot of spots) {
+    const dSq = distanceSqToSpot(px, pz, spot);
+    if (dSq <= nearestDistSq) {
+      nearestDistSq = dSq;
+      nearest = spot;
+    }
+  }
+
+  if (currentTitleId) {
+    const activeSpot = spots.find((s) => s.id === currentTitleId);
+    if (activeSpot) {
+      const activeDistSq = distanceSqToSpot(px, pz, activeSpot);
+      if (activeDistSq <= exitRSq) {
+        if (
+          nearest &&
+          nearest.id !== currentTitleId &&
+          Math.sqrt(nearestDistSq) + 0.15 < Math.sqrt(activeDistSq)
+        ) {
+          return nearest.id;
+        }
+        return currentTitleId;
+      }
+    }
+  }
+
+  return nearest ? nearest.id : null;
+}

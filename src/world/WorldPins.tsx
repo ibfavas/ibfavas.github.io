@@ -2,19 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { CameraAngle } from './CameraRig';
 import { soundEngine } from '../lib/soundEngine';
-import {
-  projectPinLabelEntry,
-  resolvePinLabelLayout,
-  type LabelEntry,
-} from './labelPlacement';
+import { clampActiveTitlePosition, ProximityMarkerButton } from './ProximityMarker';
 import { WORLD_PINS, type WorldPin } from './worldLayout';
 
 interface WorldPinsProps {
   visible: boolean;
   activePinId: string | null;
-  cameraAngle: CameraAngle;
+  revealedTitleId: string | null;
   reducedMotion: boolean;
   walkTargetRef: React.MutableRefObject<THREE.Vector3 | null>;
   onSelectPin: (pin: WorldPin) => void;
@@ -23,20 +18,14 @@ interface WorldPinsProps {
 const SinglePin: React.FC<{
   pin: WorldPin;
   isActive: boolean;
+  showTitle: boolean;
+  hasAnyActiveTitle: boolean;
   reducedMotion: boolean;
-  btnMapRef: React.MutableRefObject<Map<string, HTMLButtonElement>>;
+  onTitleRef: (id: string, el: HTMLSpanElement | null) => void;
   onSelectPin: (pin: WorldPin) => void;
-}> = ({ pin, isActive, reducedMotion, btnMapRef, onSelectPin }) => {
+}> = ({ pin, isActive, showTitle, hasAnyActiveTitle, reducedMotion, onTitleRef, onSelectPin }) => {
   const diamondRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
-
-  const setBtnRef = (el: HTMLButtonElement | null) => {
-    if (el) {
-      btnMapRef.current.set(pin.id, el);
-    } else {
-      btnMapRef.current.delete(pin.id);
-    }
-  };
 
   useFrame(({ clock }) => {
     if (!diamondRef.current) return;
@@ -50,7 +39,7 @@ const SinglePin: React.FC<{
     }
   });
 
-  const highlight = isActive || hovered;
+  const highlight = isActive || showTitle || hovered;
 
   return (
     <group>
@@ -108,159 +97,91 @@ const SinglePin: React.FC<{
         center
         zIndexRange={[35, 1]}
       >
-        <button
-          ref={setBtnRef}
-          type="button"
-          data-pin-id={pin.id}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectPin(pin);
-          }}
-          className={`px-2 py-1 rounded-card border font-mono text-xs leading-tight whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-            highlight
-              ? 'bg-accent text-accent-ink border-accent font-bold'
-              : 'bg-paper/95 text-ink border-rule hover:border-accent'
-          }`}
-        >
-          <span>{pin.label}</span>
-          <span className={highlight ? 'ml-1.5 opacity-80' : 'ml-1.5 text-practical'}>
-            {pin.sublabel}
-          </span>
-        </button>
+        <ProximityMarkerButton
+          id={pin.id}
+          dataAttr="data-pin-id"
+          label={pin.label}
+          sublabel={pin.sublabel}
+          highlight={highlight}
+          showTitle={showTitle}
+          hasAnyActiveTitle={hasAnyActiveTitle}
+          reducedMotion={reducedMotion}
+          onSelect={() => onSelectPin(pin)}
+          onTitleRef={(el) => onTitleRef(pin.id, el)}
+        />
       </Html>
     </group>
   );
 };
 
+const WORLD_PIN_MAP = new Map<string, WorldPin>(WORLD_PINS.map((p) => [p.id, p]));
+
 export const WorldPins: React.FC<WorldPinsProps> = ({
   visible,
   activePinId,
-  cameraAngle,
+  revealedTitleId,
   reducedMotion,
   walkTargetRef,
   onSelectPin,
 }) => {
   const targetRingRef = useRef<THREE.Mesh>(null);
-  const btnMapRef = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const cameraAngleRef = useRef<CameraAngle>(cameraAngle);
-  cameraAngleRef.current = cameraAngle;
-  const activePinRef = useRef<string | null>(activePinId);
-  activePinRef.current = activePinId;
+  const titleElMapRef = useRef<Map<string, HTMLSpanElement>>(new Map());
+  const prevTitlePosRef = useRef<{ tx: number; ty: number; vis: string } | null>(null);
+  const lastProjKeyRef = useRef('');
   const { camera, size } = useThree();
   const scratchVec = useRef(new THREE.Vector3());
-  const btnSizeCacheRef = useRef<Map<string, { w: number; h: number }>>(new Map());
-  const prevStyleRef = useRef<
-    Map<string, { vis: string; pe: string; op: string; tr: string; z: string }>
-  >(new Map());
-  const entriesPoolRef = useRef<LabelEntry[]>([]);
+
+  const handleTitleRef = (id: string, el: HTMLSpanElement | null) => {
+    if (el) titleElMapRef.current.set(id, el);
+    else titleElMapRef.current.delete(id);
+  };
 
   useEffect(() => {
-    btnSizeCacheRef.current.clear();
-  }, [size.width, size.height, visible]);
+    prevTitlePosRef.current = null;
+    lastProjKeyRef.current = '';
+  }, [revealedTitleId, size.width, size.height, visible]);
 
   useFrame(({ clock }) => {
-    // Cache button sizes after initial mount to avoid per-frame DOM layout reads.
-    const rawEntries = entriesPoolRef.current;
-    rawEntries.length = 0;
-
-    for (const pin of WORLD_PINS) {
-      const btn = btnMapRef.current.get(pin.id);
-      if (!btn) continue;
-      scratchVec.current.set(
-        pin.position[0],
-        pin.position[1] + pin.labelHeightOffset,
-        pin.position[2]
-      );
-      const entry = projectPinLabelEntry(
-        pin.id,
-        btn,
-        scratchVec.current,
-        camera,
-        size.width,
-        size.height,
-        btnSizeCacheRef.current,
-        26,
-        activePinRef.current === pin.id
-      );
-      if (!entry) {
-        const prev = prevStyleRef.current.get(pin.id);
-        if (!prev || prev.vis !== 'hidden' || prev.op !== '0') {
-          btn.style.opacity = '0';
-          btn.style.visibility = 'hidden';
-          btn.style.pointerEvents = 'none';
-          prevStyleRef.current.set(pin.id, {
-            vis: 'hidden',
-            pe: 'none',
-            op: '0',
-            tr: prev?.tr ?? '',
-            z: prev?.z ?? '',
-          });
-        }
-        continue;
-      }
-      rawEntries.push(entry);
-    }
-
-    const isOverview = cameraAngleRef.current === 'watchtower';
-    const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 6);
-
-    for (const res of resolved) {
-      const id = res.btn.dataset.pinId || '';
-      const isSelected = Boolean(id && activePinRef.current === id);
-      const prev = prevStyleRef.current.get(id);
-      if (!res.visible) {
-        if (!prev || prev.vis !== 'hidden' || prev.op !== '0') {
-          res.btn.style.opacity = '0';
-          res.btn.style.visibility = 'hidden';
-          res.btn.style.pointerEvents = 'none';
-          prevStyleRef.current.set(id, {
-            vis: 'hidden',
-            pe: 'none',
-            op: '0',
-            tr: prev?.tr ?? '',
-            z: prev?.z ?? '',
-          });
-        }
-        continue;
-      }
-      const tr = res.tx === 0 && res.ty === 0 ? '' : `translate(${res.tx}px, ${res.ty}px)`;
-      const isNearest = res.rank === 0;
-      let opacity = 1;
-      if (!isNearest && !isSelected) {
-        opacity = isOverview
-          ? THREE.MathUtils.clamp(1 - (res.dist - 54) / 48, 0.58, 0.96)
-          : THREE.MathUtils.clamp(1 - (res.dist - 36) / 34, 0.38, 1);
-      }
-      const op = opacity.toFixed(2);
-      const z = isNearest || isSelected ? '32' : String(Math.max(1, 25 - res.rank));
-
-      if (!prev || prev.vis !== 'visible') res.btn.style.visibility = 'visible';
-      if (!prev || prev.pe !== 'auto') res.btn.style.pointerEvents = 'auto';
-      if (!prev || prev.tr !== tr) res.btn.style.transform = tr;
-      if (!prev || prev.op !== op) res.btn.style.opacity = op;
-      if (!prev || prev.z !== z) {
-        const wrapper = res.btn.parentElement;
-        if (wrapper) wrapper.style.zIndex = z;
-      }
-      prevStyleRef.current.set(id, { vis: 'visible', pe: 'auto', op, tr, z });
-    }
-
     const ring = targetRingRef.current;
-    if (!ring) return;
-    if (walkTargetRef.current) {
-      ring.visible = true;
-      ring.position.set(
-        walkTargetRef.current.x,
-        walkTargetRef.current.y + 0.05,
-        walkTargetRef.current.z
-      );
-      if (!reducedMotion) {
-        const s = 0.85 + Math.sin(clock.elapsedTime * 5) * 0.15;
-        ring.scale.set(s, s, 1);
+    if (ring) {
+      if (walkTargetRef.current) {
+        ring.visible = true;
+        ring.position.set(
+          walkTargetRef.current.x,
+          walkTargetRef.current.y + 0.05,
+          walkTargetRef.current.z
+        );
+        if (!reducedMotion) {
+          const s = 0.85 + Math.sin(clock.elapsedTime * 5) * 0.15;
+          ring.scale.set(s, s, 1);
+        }
+      } else {
+        ring.visible = false;
       }
-    } else {
-      ring.visible = false;
     }
+
+    if (!revealedTitleId) return;
+    const pin = WORLD_PIN_MAP.get(revealedTitleId);
+    const titleEl = titleElMapRef.current.get(revealedTitleId);
+    if (!pin || !titleEl) return;
+
+    const projKey = `${revealedTitleId}|${activePinId ?? ''}|${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)}|${camera.quaternion.x.toFixed(3)},${camera.quaternion.y.toFixed(3)}|${size.width}x${size.height}`;
+    if (projKey === lastProjKeyRef.current) return;
+    lastProjKeyRef.current = projKey;
+
+    scratchVec.current.set(
+      pin.position[0],
+      pin.position[1] + pin.labelHeightOffset,
+      pin.position[2]
+    );
+    prevTitlePosRef.current = clampActiveTitlePosition(
+      scratchVec.current,
+      titleEl,
+      camera,
+      size.width,
+      size.height,
+      prevTitlePosRef.current
+    );
   });
 
   if (!visible) return null;
@@ -272,8 +193,10 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
           key={pin.id}
           pin={pin}
           isActive={activePinId === pin.id}
+          showTitle={revealedTitleId === pin.id}
+          hasAnyActiveTitle={revealedTitleId !== null}
           reducedMotion={reducedMotion}
-          btnMapRef={btnMapRef}
+          onTitleRef={handleTitleRef}
           onSelectPin={onSelectPin}
         />
       ))}

@@ -39,6 +39,7 @@ import {
   INT_ENTER_RADIUS_SQ,
   INT_EXIT_RADIUS_SQ,
   PIN_CLICK_TIMEOUT_MS,
+  resolveProximityTitle,
   type SpotNode,
 } from './proximityController';
 import {
@@ -265,6 +266,7 @@ interface SpotAnchorSyncProps {
   onClearPopup: (clearDismissed?: boolean) => void;
   onPopupAnchorChange: (anchor: SpotPopupScreenAnchor | null) => void;
   onNearCycleChange: (near: boolean) => void;
+  onRevealedTitleChange: (titleId: string | null) => void;
   proxCheckCountRef: React.MutableRefObject<number>;
 }
 
@@ -292,6 +294,7 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
   onClearPopup,
   onPopupAnchorChange,
   onNearCycleChange,
+  onRevealedTitleChange,
   proxCheckCountRef,
 }) => {
   const { camera, size } = useThree();
@@ -300,6 +303,7 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
   const charOffsetRef = useRef(new THREE.Vector3(0, 1.0, 0));
   const lastRef = useRef<{ pinX: number; pinY: number; charX: number; charY: number } | null>(null);
   const lastNearCycleRef = useRef(false);
+  const revealedTitleIdRef = useRef<string | null>(null);
   const lastProxTimeRef = useRef(0);
   const lastProxStateRef = useRef({
     px: NaN,
@@ -317,8 +321,16 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     buildPopup: () => buildCyclePopup([cyclePosRef.current.x, cyclePosRef.current.y, cyclePosRef.current.z]),
   });
   const spotsWithCycleRef = useRef<SpotNode[] | null>(null);
+  const exteriorBeaconSpots = useMemo(
+    () => exteriorSpots.filter((s) => s.id !== 'cat-appu' && s.id !== 'cat-kingini'),
+    [exteriorSpots]
+  );
+  const exteriorBeaconWithCycleRef = useRef<SpotNode[] | null>(null);
   if (!spotsWithCycleRef.current) {
     spotsWithCycleRef.current = [...exteriorSpots, cycleSpotRef.current];
+  }
+  if (!exteriorBeaconWithCycleRef.current) {
+    exteriorBeaconWithCycleRef.current = [...exteriorBeaconSpots, cycleSpotRef.current];
   }
 
   const stateRef = useRef({
@@ -332,6 +344,7 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     onOpenPopup,
     onClearPopup,
     onNearCycleChange,
+    onRevealedTitleChange,
   });
   stateRef.current = {
     activePopupId,
@@ -344,6 +357,7 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     onOpenPopup,
     onClearPopup,
     onNearCycleChange,
+    onRevealedTitleChange,
   };
 
   useEffect(() => {
@@ -407,20 +421,37 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
         lp.activePopupId = st.activePopupId;
 
         let spots: SpotNode[];
+        let titleSpots: SpotNode[];
         if (st.inInterior) {
           spots = interiorSpots;
-        } else if (!st.isRiding && spotsWithCycleRef.current) {
+          titleSpots = interiorSpots;
+        } else if (!st.isRiding && spotsWithCycleRef.current && exteriorBeaconWithCycleRef.current) {
           cycleSpotRef.current.ax = cPos.x;
           cycleSpotRef.current.az = cPos.z;
           cycleSpotRef.current.wx = cPos.x;
           cycleSpotRef.current.wz = cPos.z;
           spots = spotsWithCycleRef.current;
+          titleSpots = exteriorBeaconWithCycleRef.current;
         } else {
           spots = exteriorSpots;
+          titleSpots = exteriorBeaconSpots;
         }
 
         const enterRSq = st.inInterior ? INT_ENTER_RADIUS_SQ : EXT_ENTER_RADIUS_SQ;
         const exitRSq = st.inInterior ? INT_EXIT_RADIUS_SQ : EXT_EXIT_RADIUS_SQ;
+
+        const nextTitleId = resolveProximityTitle({
+          px: pos.x,
+          pz: pos.z,
+          spots: titleSpots,
+          currentTitleId: revealedTitleIdRef.current,
+          enterRSq,
+          exitRSq,
+        });
+        if (nextTitleId !== revealedTitleIdRef.current) {
+          revealedTitleIdRef.current = nextTitleId;
+          st.onRevealedTitleChange(nextTitleId);
+        }
 
         proxCheckCountRef.current += 1;
         const evalResult = evaluateSpotProximity({
@@ -523,6 +554,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const [activePinId, setActivePinId] = useState<string | null>(null);
   const [activeStationId, setActiveStationId] = useState<string | null>(null);
   const [nearbyStationId, setNearbyStationId] = useState<InteriorPin['id'] | null>(null);
+  const [revealedTitleId, setRevealedTitleId] = useState<string | null>(null);
 
   const onLoadStageRef = useRef(onLoadStage);
   onLoadStageRef.current = onLoadStage;
@@ -607,6 +639,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     isUserPanningRef.current = false;
     onClearPopup(true);
 
+    setRevealedTitleId(null);
     if (inInterior) {
       setShouldLoadInterior(true);
       setActiveStationId(null);
@@ -1099,6 +1132,8 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
             characterPosRef={characterPosRef}
             isRiding={isRiding}
             isActivePopup={activePopupId === 'cycle'}
+            showTitle={revealedTitleId === 'cycle'}
+            hasAnyActiveTitle={revealedTitleId !== null}
             inInterior={inInterior}
             paused={paused}
             reducedMotion={reducedMotion}
@@ -1133,7 +1168,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           <WorldPins
             visible={!inInterior && !paused}
             activePinId={activePopupId ?? activePinId}
-            cameraAngle={cameraAngle}
+            revealedTitleId={revealedTitleId}
             reducedMotion={reducedMotion}
             walkTargetRef={walkTargetRef}
             onSelectPin={handleSelectPin}
@@ -1164,6 +1199,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           onClearPopup={onClearPopup}
           onPopupAnchorChange={onPopupAnchorChange}
           onNearCycleChange={onNearCycleChange}
+          onRevealedTitleChange={setRevealedTitleId}
           proxCheckCountRef={proxCheckCountRef}
         />
 
@@ -1195,6 +1231,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
               reducedMotion={reducedMotion}
               activeStationId={activePopupId ?? activeStationId}
               nearbyStationId={nearbyStationId}
+              revealedTitleId={revealedTitleId}
               onReady={() => setInteriorReady(true)}
               onSelectStation={handleSelectStation}
               onWalkFloor={handleWalkFloor}
