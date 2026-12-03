@@ -34,7 +34,6 @@ function saveBestScore(gameId: MiniGameId, nextBest: number) {
   try {
     window.localStorage.setItem(BEST_STORAGE_KEYS[gameId], String(nextBest));
   } catch {
-    // Ignore private-mode storage restrictions cleanly.
   }
 }
 
@@ -70,13 +69,11 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
     phish: readBestScore('phish'),
   }));
 
-  // Quiz state
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
 
-  // OSINT state
   const [osintIndex, setOsintIndex] = useState(0);
   const [osintInput, setOsintInput] = useState('');
   const [osintHintsShown, setOsintHintsShown] = useState(0);
@@ -84,7 +81,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
   const [osintScore, setOsintScore] = useState(0);
   const [osintDone, setOsintDone] = useState(false);
 
-  // Phish state
   const [phishIndex, setPhishIndex] = useState(0);
   const [phishChoice, setPhishChoice] = useState<'phish' | 'legit' | null>(null);
   const [phishScore, setPhishScore] = useState(0);
@@ -224,7 +220,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
         className="nw-panel-surface rounded-[8px] border-t-2 border-t-practical max-w-2xl w-full p-4 md:p-6 space-y-4 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
           <div className="flex items-center gap-2">
             <Gamepad2 className="w-4 h-4 text-practical shrink-0" aria-hidden="true" />
@@ -241,7 +236,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
           </button>
         </div>
 
-        {/* Game tabs */}
         <div role="tablist" aria-label="Fairground mini-games" className="grid grid-cols-3 gap-2">
           {(['quiz', 'osint', 'phish'] as MiniGameId[]).map((gid) => {
             const active = activeGame === gid;
@@ -262,7 +256,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
           })}
         </div>
 
-        {/* Title & running/best score */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="fairground-game-title" className="text-xl font-bold text-ink font-display">
@@ -286,7 +279,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
           </div>
         </div>
 
-        {/* 1. Cybersecurity Quiz */}
         {activeGame === 'quiz' && (
           <div className="space-y-4">
             {quizDone ? (
@@ -382,7 +374,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
           </div>
         )}
 
-        {/* 2. OSINT Challenge */}
         {activeGame === 'osint' && (
           <div className="space-y-4">
             {osintDone ? (
@@ -525,7 +516,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
           </div>
         )}
 
-        {/* 3. Spot the Phish */}
         {activeGame === 'phish' && (
           <div className="space-y-4">
             {phishDone ? (
@@ -555,7 +545,6 @@ export const FairgroundGamesModal: React.FC<FairgroundGamesModalProps> = ({
                   <span className="text-practical">{phishCase.authBadge}</span>
                 </div>
 
-                {/* Email inspection card */}
                 <div className="rounded-card border border-rule bg-paper/55 p-3.5 space-y-2 text-[13px]">
                   <div className="grid grid-cols-[68px_1fr] gap-x-2 gap-y-1 text-xs font-mono">
                     <span className="text-muted">From</span>

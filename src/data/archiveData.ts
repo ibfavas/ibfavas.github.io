@@ -6,7 +6,6 @@ import type {
   PanelTarget,
   ProjectEntry,
   SkillGroup,
-  StationDefinition,
   TimelineEntry,
   ZoneDefinition,
 } from '../types/nightWatch';
@@ -461,51 +460,6 @@ export const exteriorZones: ZoneDefinition[] = [
     actionType: 'memory',
     memoryId: 'old-tree',
     defaultTarget: { kind: 'project', slug: 'palm-leaf-curse' },
-  },
-];
-
-export const caseRoomStations: StationDefinition[] = [
-  {
-    id: 'wall-map',
-    label: 'Wall Map',
-    shortRole: 'Pinned CVE Case Files',
-    target: { kind: 'cve', slug: 'cve-2026-12261' },
-  },
-  {
-    id: 'desk-monitors',
-    label: 'Three Monitors',
-    shortRole: 'Wazuh SCA 26% → 83% & Threat Feed',
-    target: { kind: 'writeup', slug: 'linux-hardening' },
-  },
-  {
-    id: 'dossier-shelf',
-    label: 'Dossier Shelf',
-    shortRole: '7 Collectible Dossiers',
-    opensDossierModal: true,
-  },
-  {
-    id: 'framed-cert',
-    label: 'Framed Certificate',
-    shortRole: 'Credentials & Timeline',
-    target: { kind: 'credentials' },
-  },
-  {
-    id: 'tool-pegboard',
-    label: 'Tool Pegboard',
-    shortRole: 'Peelr · NetPulse · SiteGuard',
-    target: { kind: 'project', slug: 'peelr' },
-  },
-  {
-    id: 'window',
-    label: 'Rain Window',
-    shortRole: 'Home Memory Card',
-    memoryId: 'window',
-  },
-  {
-    id: 'door',
-    label: 'Exit Door',
-    shortRole: 'Contact & Résumé',
-    target: { kind: 'contact' },
   },
 ];
 

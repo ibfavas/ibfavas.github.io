@@ -4,7 +4,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createCaseRoomTextures } from './caseRoomTextures';
 import { soundEngine } from '../lib/soundEngine';
-import { resolvePinLabelLayout, type LabelEntry } from './labelPlacement';
+import {
+  projectPinLabelEntry,
+  resolvePinLabelLayout,
+  type LabelEntry,
+} from './labelPlacement';
 import { disposeObjectTree } from './ProgressiveZones';
 import {
   clampToInterior,
@@ -58,7 +62,7 @@ const SingleStationPin: React.FC<{
 
   return (
     <group>
-      {/* Visual floor marker ring (non-interactive so hit areas stay strictly on the pin) */}
+      {/* Ring has no pointer handler so clicks hit the diamond pin cleanly. */}
       <mesh
         position={[pin.position[0], pin.position[1] + 0.025, pin.position[2]]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -73,7 +77,6 @@ const SingleStationPin: React.FC<{
         />
       </mesh>
 
-      {/* Shrunk clickable diamond pin */}
       <mesh
         ref={diamondRef}
         position={[pin.position[0], pin.position[1] + 0.95, pin.position[2]]}
@@ -233,7 +236,6 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     const delta = Math.min(rawDelta, 0.1);
     const fadeStep = reducedMotion ? 1 : Math.min(1, delta * 9);
 
-    // 1. Fade walls between camera and respaced 6.2 x 5.2 room center
     const camPos = camera.position;
     const fadeGroup = (meshes: THREE.Mesh[], hide: boolean) => {
       const targetOpacity = hide ? 0.12 : 1.0;
@@ -252,7 +254,6 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     fadeGroup(wallGroups.west, camPos.x < -2.35);
     fadeGroup(wallGroups.north, camPos.z < -2.25);
 
-    // 2. Overlap-free, viewport-clamped station labels indoors (cached dims)
     const rawEntries = entriesPoolRef.current;
     rawEntries.length = 0;
 
@@ -264,28 +265,23 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
         pin.position[1] + pin.labelHeightOffset,
         pin.position[2]
       );
-      const dist = camPos.distanceTo(scratchVec.current);
-      scratchVec.current.project(camera);
-      if (scratchVec.current.z > 1) {
+      const entry = projectPinLabelEntry(
+        pin.id,
+        btn,
+        scratchVec.current,
+        camera,
+        size.width,
+        size.height,
+        btnSizeCacheRef.current,
+        24,
+        activeStationId === pin.id
+      );
+      if (!entry) {
         btn.style.opacity = '0';
         btn.style.pointerEvents = 'none';
         continue;
       }
-      let dims = btnSizeCacheRef.current.get(pin.id);
-      if (!dims) {
-        dims = { w: btn.offsetWidth || 120, h: btn.offsetHeight || 24 };
-        btnSizeCacheRef.current.set(pin.id, dims);
-      }
-      rawEntries.push({
-        key: pin.id,
-        btn,
-        dist,
-        sx: (scratchVec.current.x * 0.5 + 0.5) * size.width,
-        sy: (-scratchVec.current.y * 0.5 + 0.5) * size.height,
-        w: dims.w,
-        h: dims.h,
-        isPriority: activeStationId === pin.id,
-      });
+      rawEntries.push(entry);
     }
 
     const resolved = resolvePinLabelLayout(rawEntries, size.width, size.height, 8);
@@ -310,7 +306,6 @@ export const CaseRoomInterior: React.FC<CaseRoomInteriorProps> = ({
     <group name="case-room-interior">
       <primitive object={cloned} position={[0, 0.11, 0]} />
 
-      {/* Interior floor walk target plane */}
       <mesh
         position={[0, INTERIOR_FLOOR_Y + 0.01, 0]}
         rotation={[-Math.PI / 2, 0, 0]}

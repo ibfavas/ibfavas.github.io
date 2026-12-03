@@ -179,7 +179,6 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
     };
   }, [limbs.rightArm, lanternSprite]);
 
-  // Reset proximity state on exterior/interior transition and dim lantern indoors or when headlamp is active
   useEffect(() => {
     lanternSprite.visible = !isRiding;
     lanternSprite.material.opacity = inInterior ? 0.26 : 0.72;
@@ -289,7 +288,6 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
         moveDx = inputDirX * stepDist;
         moveDz = inputDirZ * stepDist;
       } else if (cycleSpeedRef.current > 0.05) {
-        // Gentle coasting along current heading while braking
         moveDx = Math.sin(yawRef.current) * cycleSpeedRef.current * delta;
         moveDz = Math.cos(yawRef.current) * cycleSpeedRef.current * delta;
         moving = true;
@@ -317,7 +315,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       let actualDx = clampedX - pos.x;
       let actualDz = clampedZ - pos.z;
 
-      // Tangent slide around circular building colliders during click-to-walk
+      // Step tangentially around circular colliders when click-to-walk stalls.
       const activeStepSpeed = ridingActive ? Math.max(2.0, cycleSpeedRef.current) : maxSpeed;
       if (walkTargetRef.current && Math.hypot(actualDx, actualDz) < activeStepSpeed * delta * 0.28) {
         const target = walkTargetRef.current;
@@ -402,7 +400,7 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       cycleYawRef.current = yawRef.current;
     }
 
-    // Deliberate Case Room activation: walking near a station ONLY highlights it + prompts OPEN; never auto-opens
+    // Proximity only highlights the station; user must click to open.
     if (inInterior) {
       let nearestId: InteriorPin['id'] | null = null;
       let nearestDist = 1.25;
@@ -424,7 +422,6 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
 
     if (groupRef.current) {
       if (ridingActive) {
-        // Seat Favas cleanly on roadster saddle slightly back from handlebar axis
         const targetLean = reducedMotion
           ? 0
           : THREE.MathUtils.clamp(-cycleSteerRef.current * 0.24, -0.14, 0.14);
@@ -530,7 +527,6 @@ export const FavasCharacter: React.FC<FavasCharacterProps> = ({
       }
     }
 
-    // Update exterior footstep splash rings pool (1 draw call)
     const splashInst = splashMeshRef.current;
     if (splashInst) {
       const pool = splashPoolRef.current;

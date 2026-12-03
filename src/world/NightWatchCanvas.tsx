@@ -90,7 +90,7 @@ const ShaderWarmup: React.FC<{ allExteriorReady: boolean; onCoreReady?: () => vo
       gl.compile(scene, camera);
       gl.render(scene, camera);
     } catch {
-      // Ignore WebGL shader warmup failures on constrained drivers.
+      // Constrained WebGL drivers can fall back to lazy shader compilation.
     }
     const raf1 = window.requestAnimationFrame(() => {
       const raf2 = window.requestAnimationFrame(() => {
@@ -268,7 +268,6 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
     const st = stateRef.current;
     const pos = characterPosRef.current;
 
-    // Report proximity to parked cycle for contextual HUD button
     const cPos = cyclePosRef.current;
     const nearCycleNow =
       !st.inInterior &&
@@ -279,7 +278,6 @@ const SpotAnchorSync: React.FC<SpotAnchorSyncProps> = ({
       st.onNearCycleChange(nearCycleNow);
     }
 
-    // 6-second fallback timeout for long or blocked pin-click walks
     if (pendingGoalRef.current && performance.now() - pendingGoalRef.current.startedAt >= PIN_CLICK_TIMEOUT_MS) {
       const goal = pendingGoalRef.current;
       pendingGoalRef.current = null;
@@ -424,7 +422,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const onLoadStageRef = useRef(onLoadStage);
   onLoadStageRef.current = onLoadStage;
 
-  // Stagger exterior zones behind loader so GLB parsing never stalls one frame
+  // Stagger non-hero GLBs across timer ticks so initial parse stays within frame budget.
   useEffect(() => {
     if (!coreReady) return;
     onLoadStageRef.current?.('Raising the watchtower…');
@@ -444,7 +442,7 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
   const allExteriorReady =
     warmedReady || (coreReady && mountTier >= 2 && loadedZones.size >= 4 && fairgroundReady);
 
-  // Idle-prefetch CaseRoomInterior after Home is interactive and first-5s window clears
+  // Wait until past the first 5s interaction window before prefetching CaseRoomInterior.
   useEffect(() => {
     if (!allExteriorReady || shouldLoadInterior) return;
     let idleId: number | null = null;
@@ -491,7 +489,6 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Reset transient walk/popup targets when transitioning exterior <-> interior
   useEffect(() => {
     if (prevInteriorRef.current === inInterior) return;
     prevInteriorRef.current = inInterior;
@@ -966,7 +963,6 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
           dawnProgress={dawnProgress}
         />
 
-        {/* Exterior invisible ground raycast plane covering enlarged 1.6x terrain + bridge */}
         {!inInterior && (
           <mesh
             position={[0, 0.06, 0]}

@@ -233,7 +233,6 @@ export const HudBar: React.FC<HudBarProps> = ({
             )}
           </div>
 
-          {/* Phone primary top-bar sun/moon view switch + compact menu trigger */}
           <div className="pointer-events-auto md:hidden flex items-center gap-2 relative shrink-0" ref={phoneMenuRef}>
             {webglSupported && (
               <button
@@ -406,7 +405,6 @@ export const HudBar: React.FC<HudBarProps> = ({
             )}
           </div>
 
-          {/* Desktop nav (untouched above tablet breakpoint) */}
           <nav
             aria-label="Primary portfolio shortcuts"
             className="pointer-events-auto hidden md:flex flex-wrap items-center gap-2"

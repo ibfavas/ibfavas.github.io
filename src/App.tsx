@@ -234,7 +234,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       try {
         window.localStorage.setItem(SOUND_STORAGE_KEY, String(next));
       } catch {
-        // Ignore storage restrictions cleanly.
       }
       soundEngine.setEnabled(next, next);
       return next;
@@ -255,7 +254,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     try {
       window.localStorage.removeItem(DOSSIER_STORAGE_KEY);
     } catch {
-      // Ignore storage errors cleanly.
     }
     if (window.location.hash || location.pathname !== '/') {
       navigate('/', { replace: true });
@@ -270,7 +268,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         try {
           window.localStorage.setItem(DOSSIER_STORAGE_KEY, JSON.stringify(next));
         } catch {
-          // Ignore storage quota errors in private mode.
         }
         return next;
       });

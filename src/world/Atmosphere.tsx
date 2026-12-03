@@ -65,7 +65,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
   const smokeCount = 6;
   const fireflyCount = 46;
 
-  // Rain streaks geometry (never inside roof eave / canopy shelter boxes)
+  // Skip rain drops inside porch eave and tree canopy shelter boxes.
   const rainGeo = useMemo(() => {
     const count = Math.max(1, rainCount);
     const positions = new Float32Array(count * 6);
@@ -87,7 +87,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return geo;
   }, [rainCount]);
 
-  // Rain splash rings instanced on open ground & canal water
   const { splashGeo, splashMat, splashTransforms } = useMemo(() => {
     const base = new THREE.RingGeometry(0.08, 0.135, 12);
     const count = Math.max(1, splashCount);
@@ -134,7 +133,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return { splashGeo: base, splashMat: mat, splashTransforms: transforms };
   }, [splashCount]);
 
-  // Canal ripple + reflection ShaderMaterial (replaces static canal slab color)
   const canalWaterMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -168,19 +166,17 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
             vec3 dawnWater = vec3(0.16, 0.30, 0.36);
             vec3 base = mix(nightWater, dawnWater, uDawn);
 
-            // Calm, subtle monsoon capillary ripples
             float wave1 = sin(vWorld.x * 0.95 + t * 1.2) * cos(vWorld.z * 1.35 - t * 0.95);
             float wave2 = sin(vWorld.x * 2.1 - t * 1.5 + vWorld.z * 1.9) * 0.45;
             float surfaceGlint = smoothstep(0.68, 0.99, 0.5 + 0.22 * wave1 + 0.15 * wave2) * 0.045;
 
-            // Gentle amber reflections beneath houseboat lantern (-3.2) and footbridge (6.5)
+            // Reflection anchors align with houseboat lantern (-3.2) and footbridge (6.5).
             float boatDist = abs(vWorld.x + 3.2);
             float bridgeDist = abs(vWorld.x - 6.5);
             float shimmer = 0.85 + 0.15 * sin(vWorld.z * 5.0 + t * 2.8 + wave1 * 1.2);
             float boatGlow = exp(-boatDist * 0.52) * 0.24 * shimmer * (1.0 - uDawn * 0.75);
             float bridgeGlow = exp(-bridgeDist * 0.45) * 0.20 * shimmer * (1.0 - uDawn * 0.75);
 
-            // Soft moonlight band along western reach
             float moonBand = exp(-abs(vWorld.x + 15.5) * 0.20) * (0.075 + 0.03 * wave1) * (1.0 - uDawn * 0.8);
 
             vec3 col = base
@@ -196,7 +192,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     []
   );
 
-  // Paddy water sheen (1 instanced draw call across all 8 paddy squares)
+  // Single instanced draw call across all 8 paddy squares.
   const { paddyGeo, paddyMat } = useMemo(() => {
     const geo = new THREE.PlaneGeometry(1, 1);
     const mat = new THREE.ShaderMaterial({
@@ -233,7 +229,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return { paddyGeo: geo, paddyMat: mat };
   }, []);
 
-  // Low drifting mist layers over the paddy fields
   const { mistGeo, mistMat, mistCoords } = useMemo(() => {
     const geo = new THREE.PlaneGeometry(8.5, 6.2);
     const phases = new Float32Array(mistCount);
@@ -279,7 +274,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return { mistGeo: geo, mistMat: mat, mistCoords: coords };
   }, [mistCount]);
 
-  // House chimney smoke wisps (6 soft low-poly icosahedrons looping upward + leeward)
   const { smokeGeo, smokeMat } = useMemo(() => {
     const geo = new THREE.IcosahedronGeometry(0.24, 0);
     const phases = new Float32Array(smokeCount);
@@ -322,7 +316,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return { smokeGeo: geo, smokeMat: mat };
   }, [smokeCount]);
 
-  // Moon disc halo texture, drifting cloud wisp, eastern dawn horizon glow, and bird silhouettes
   const { moonTex, cloudTex, eastGlowTex, birdTex } = useMemo(() => {
     const mc = document.createElement('canvas');
     mc.width = 128;
@@ -391,7 +384,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     return { moonTex: mt, cloudTex: ct, eastGlowTex: et, birdTex: bt };
   }, []);
 
-  // Fireflies: half over paddy fields, half converging near Watchtower (17.5, -16.0)
+  // Half over paddy fields, half clustered near Watchtower (17.5, -16.0).
   const { fireflyGeo, fireflyBase, fireflyPhases } = useMemo(() => {
     const pos = new Float32Array(fireflyCount * 3);
     const colors = new Float32Array(fireflyCount * 3);
@@ -490,7 +483,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
     if (smokeInstRef.current) {
       for (let i = 0; i < smokeCount; i++) {
-        // Home sits at [-17.5, 0.11, -5.0], chimney cap in Three.js offset [-1.15, 4.15, -0.85]
+        // Offset matches Home chimney cap at [-1.15, 4.15, -0.85] relative to Home [-17.5, 0.11, -5.0].
         dummy.position.set(-18.65, 4.28, -5.85);
         dummy.rotation.set(0, i * 0.7, 0);
         dummy.scale.setScalar(1);
@@ -551,7 +544,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     const horizonT = THREE.MathUtils.smoothstep(d, 0.15, 0.70);
     const lampFade = Math.max(0, 1 - THREE.MathUtils.smoothstep(d, 0.20, 0.76));
 
-    // Rare subtle distant lightning (min 32s spacing; disabled in reduced-motion or Dawn)
+    // Enforces 32s minimum spacing; off under dawn or reduced motion.
     let lightning = 0;
     if (!reducedMotion && d < 0.25) {
       if (t >= nextLightningRef.current && lightningAgeRef.current < 0) {
@@ -587,7 +580,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
       dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.65, skyT) + lightning * 0.55;
       dirRef.current.color.copy(NIGHT_DIR).lerp(DAWN_DIR, skyT);
     }
-    // Slight subtle porch light warmth pulse at night for Home (-17.5, -2.5), halted under reduced-motion
     const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.04;
     const lampScale = THREE.MathUtils.lerp(0.14, 1.0, lampFade);
     pLightsRef.current.forEach((pl, idx) => {
@@ -727,7 +719,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         shadow-normalBias={0.045}
       />
 
-      {/* Key amber practical lights at enlarged zone positions */}
       <pointLight
         ref={(el) => { pLightsRef.current[0] = el; }}
         position={[-17.5, 2.2, -2.5]}
@@ -768,7 +759,7 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         distance={15}
         decay={2}
       />
-      {/* Permanently mounted Case Room interior lights to avoid runtime shader recompiles */}
+      {/* Keep Case Room point lights mounted at 0 intensity so entering does not recompile exterior shaders. */}
       <pointLight
         ref={(el) => { pLightsRef.current[5] = el; }}
         position={[-0.65, 1.85, -1.65]}
@@ -786,15 +777,12 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         decay={2}
       />
 
-      {/* Moon disc with soft halo & drifting sky clouds above north-west horizon */}
       <sprite ref={moonSpriteRef} position={[-22, 10.5, -38]} scale={[3.8, 3.8, 1]} raycast={() => null}>
         <spriteMaterial map={moonTex} transparent depthWrite={false} fog={false} />
       </sprite>
-      {/* Warm eastern horizon dawn glow behind the watchtower */}
       <sprite ref={eastGlowRef} position={[34, 9.2, -34]} scale={[36, 15, 1]} visible={false} raycast={() => null}>
         <spriteMaterial map={eastGlowTex} transparent opacity={0} depthWrite={false} fog={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      {/* Morning birds crossing the sky */}
       {[0, 1, 2, 3].map((i) => (
         <sprite
           key={`bird-${i}`}
@@ -819,7 +807,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         </sprite>
       ))}
 
-      {/* South canal animated ripple & reflection water plane */}
       <mesh
         ref={waterRef}
         position={[0, -0.1, 22.1]}
@@ -830,7 +817,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         <planeGeometry args={[84, 10.8]} />
       </mesh>
 
-      {/* Instanced paddy surface sheen */}
       <instancedMesh
         ref={paddyInstRef}
         args={[paddyGeo, paddyMat, PADDY_RECTS.length]}
@@ -838,7 +824,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         raycast={() => null}
       />
 
-      {/* Low mist layers hovering gently over paddy squares */}
       <instancedMesh
         ref={mistInstRef}
         args={[mistGeo, mistMat, mistCount]}
@@ -846,7 +831,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         raycast={() => null}
       />
 
-      {/* House chimney smoke wisps */}
       <instancedMesh
         ref={smokeInstRef}
         args={[smokeGeo, smokeMat, smokeCount]}
@@ -854,7 +838,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         raycast={() => null}
       />
 
-      {/* Rain splash rings (ground + water) */}
       {splashCount > 0 && (
         <instancedMesh
           ref={splashInstRef}
@@ -864,7 +847,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         />
       )}
 
-      {/* Monsoon rain (re-seeded away from Home veranda eave & Old Tree canopy shelters) */}
       {rainCount > 0 && (
         <lineSegments ref={rainMeshRef} geometry={rainGeo} raycast={() => null}>
           <lineBasicMaterial
@@ -877,7 +859,6 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
         </lineSegments>
       )}
 
-      {/* Drifting alert fireflies */}
       <points geometry={fireflyGeo} raycast={() => null}>
         <pointsMaterial
           ref={fireflyMatRef}

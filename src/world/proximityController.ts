@@ -12,18 +12,17 @@ import {
   type WorldPin,
 } from './worldLayout';
 
-export const EXT_ENTER_RADIUS = 2.2;
-export const EXT_EXIT_RADIUS = 3.0;
+const EXT_ENTER_RADIUS = 2.2;
+const EXT_EXIT_RADIUS = 3.0;
 export const EXT_ENTER_RADIUS_SQ = EXT_ENTER_RADIUS * EXT_ENTER_RADIUS;
 export const EXT_EXIT_RADIUS_SQ = EXT_EXIT_RADIUS * EXT_EXIT_RADIUS;
 
-export const INT_ENTER_RADIUS = 1.35;
-export const INT_EXIT_RADIUS = 2.0;
+const INT_ENTER_RADIUS = 1.35;
+const INT_EXIT_RADIUS = 2.0;
 export const INT_ENTER_RADIUS_SQ = INT_ENTER_RADIUS * INT_ENTER_RADIUS;
 export const INT_EXIT_RADIUS_SQ = INT_EXIT_RADIUS * INT_EXIT_RADIUS;
 
 export const PIN_CLICK_TIMEOUT_MS = 6000;
-export const WALK_ARRIVAL_TOLERANCE = 0.3;
 
 export interface SpotNode {
   id: string;
@@ -94,7 +93,7 @@ export function getInteriorSpotNodes(): SpotNode[] {
   }));
 }
 
-export function distanceSqToSpot(px: number, pz: number, spot: SpotNode): number {
+function distanceSqToSpot(px: number, pz: number, spot: SpotNode): number {
   const dx1 = px - spot.wx;
   const dz1 = pz - spot.wz;
   const d1 = dx1 * dx1 + dz1 * dz1;
@@ -106,7 +105,7 @@ export function distanceSqToSpot(px: number, pz: number, spot: SpotNode): number
   return d1 < d2 ? d1 : d2;
 }
 
-export type ProximityEvaluation =
+type ProximityEvaluation =
   | { type: 'open'; spot: SpotNode; distSq: number }
   | { type: 'dismiss'; clearDismissed: boolean }
   | { type: 'clear-dismissed' }

@@ -57,7 +57,6 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     return copy;
   }, [scene]);
 
-  // Painted FAIRGROUND timber sign board CanvasTexture
   const signTex = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -91,7 +90,6 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     return tex;
   }, []);
 
-  // Festoon cord geometry + bulb positions
   const { cordGeo, bulbPoints } = useMemo(() => {
     const lineVerts: number[] = [];
     const pts: Array<{ pos: [number, number, number]; color: string }> = [];
@@ -119,7 +117,7 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     return { cordGeo: geo, bulbPoints: pts };
   }, []);
 
-  // Billboard radial halo shader for all festoon bulbs in 1 draw call
+  // Single instanced draw call for all festoon radial halos.
   const haloMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -161,7 +159,6 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     []
   );
 
-  // Footbridge pennant positions along left (X=5.52) and right (X=7.48) bridge railings
   const buntingItems = useMemo(() => {
     const items: Array<{ pos: [number, number, number]; rotY: number; color: string }> = [];
     let cIdx = 0;
@@ -279,7 +276,6 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
     <group name="fairground-zone">
       <primitive object={model} />
 
-      {/* FAIRGROUND painted sign board on both faces of the arch */}
       <mesh position={[6.5, 2.48, 28.93]} rotation={[0, Math.PI, 0]} raycast={() => null}>
         <planeGeometry args={[2.86, 0.76]} />
         <meshBasicMaterial map={signTex} />
@@ -289,12 +285,10 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
         <meshBasicMaterial map={signTex} />
       </mesh>
 
-      {/* Overhead festoon string cord */}
       <lineSegments geometry={cordGeo} raycast={() => null}>
         <lineBasicMaterial color="#1e2d33" />
       </lineSegments>
 
-      {/* Instanced festoon string bulbs + soft glows */}
       <instancedMesh
         ref={bulbsRef}
         args={[bulbGeo, bulbMat, bulbPoints.length]}
@@ -308,7 +302,6 @@ export const FairgroundZone: React.FC<FairgroundZoneProps> = ({
         raycast={() => null}
       />
 
-      {/* Footbridge railing bunting pennants */}
       <instancedMesh
         ref={buntingRef}
         args={[buntingGeo, buntingMat, buntingItems.length]}

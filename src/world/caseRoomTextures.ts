@@ -120,7 +120,6 @@ export function createCaseRoomTextures(): CaseRoomTextureSet {
     ctx.font = 'bold 24px monospace';
     ctx.fillText('PROJECTS // CASE BOARD (6)', 28, 46);
 
-    // Subtle red thread links between project cards
     ctx.strokeStyle = '#c4453d';
     ctx.lineWidth = 3;
     ctx.beginPath();

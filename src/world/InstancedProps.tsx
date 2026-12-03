@@ -56,7 +56,6 @@ const InstancedPart: React.FC<InstancedPartProps> = ({
   );
 };
 
-// Window/lantern wet ground sheen streak anchors (lamps + Home/Office glowing facades)
 const WET_STREAK_POSITIONS: Array<[number, number, number, number]> = [
   ...LAMP_INSTANCES.map(([x, y, z]): [number, number, number, number] => [x, y + 0.015, z + 0.35, 1.0]),
   [-18.75, 0.08, -2.5, 1.15],
@@ -338,7 +337,6 @@ export const InstancedProps: React.FC<{
         />
       )}
 
-      {/* Soft additive downward lamp light cones (1 instanced draw call) */}
       <instancedMesh
         ref={coneMeshRef}
         args={[coneGeo, coneMat, LAMP_INSTANCES.length]}
@@ -346,7 +344,6 @@ export const InstancedProps: React.FC<{
         raycast={() => null}
       />
 
-      {/* Wet-ground shimmering reflection streaks under lamps & front windows */}
       <instancedMesh
         ref={streakMeshRef}
         args={[streakGeo, streakMat, WET_STREAK_POSITIONS.length]}
@@ -354,7 +351,6 @@ export const InstancedProps: React.FC<{
         raycast={() => null}
       />
 
-      {/* Soft lamp halo glows (1 instanced draw call) */}
       <instancedMesh
         ref={glowMeshRef}
         args={[glowGeo, glowMat, LAMP_INSTANCES.length]}

@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export interface LabelEntry {
   key: string;
   btn: HTMLButtonElement;
@@ -9,7 +11,7 @@ export interface LabelEntry {
   isPriority: boolean;
 }
 
-export interface LabelPlacementResult {
+interface LabelPlacementResult {
   btn: HTMLButtonElement;
   dist: number;
   visible: boolean;
@@ -18,10 +20,38 @@ export interface LabelPlacementResult {
   rank: number;
 }
 
-/**
- * Clamp floating 3D pin labels inside the viewport and resolve vertical overlaps
- * without letting labels crop at any viewport edge or behind top/bottom HUD chrome.
- */
+export function projectPinLabelEntry(
+  key: string,
+  btn: HTMLButtonElement,
+  worldPos: THREE.Vector3,
+  camera: THREE.Camera,
+  viewportWidth: number,
+  viewportHeight: number,
+  sizeCache: Map<string, { w: number; h: number }>,
+  defaultHeight: number,
+  isPriority: boolean
+): LabelEntry | null {
+  const dist = camera.position.distanceTo(worldPos);
+  worldPos.project(camera);
+  if (worldPos.z > 1) return null;
+  let dims = sizeCache.get(key);
+  if (!dims) {
+    dims = { w: btn.offsetWidth || 120, h: btn.offsetHeight || defaultHeight };
+    sizeCache.set(key, dims);
+  }
+  return {
+    key,
+    btn,
+    dist,
+    sx: (worldPos.x * 0.5 + 0.5) * viewportWidth,
+    sy: (-worldPos.y * 0.5 + 0.5) * viewportHeight,
+    w: dims.w,
+    h: dims.h,
+    isPriority,
+  };
+}
+
+// Clamp 3D pin labels inside HUD-safe margins and shift vertical overlaps.
 export function resolvePinLabelLayout(
   rawEntries: LabelEntry[],
   viewportWidth: number,
@@ -39,7 +69,6 @@ export function resolvePinLabelLayout(
   const placed: Array<{ left: number; right: number; top: number; bottom: number }> = [];
 
   return entries.map((item, rank) => {
-    // Only clamp pins whose anchor or label edge intersects the visible viewport
     const offscreen =
       item.sx < -item.w * 0.75 ||
       item.sx > viewportWidth + item.w * 0.75 ||

@@ -179,7 +179,6 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
       }
     }
 
-    // Update wheel splash rings cleanly
     const splashMesh = splashMeshRef.current;
     if (splashMesh) {
       const inMud = isRiding && isNearPaddyMud(characterPosRef.current.x, characterPosRef.current.z);
@@ -235,7 +234,6 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
       >
         <primitive object={model} />
 
-        {/* Headlamp warm sprite when riding (or softly gleaming when parked) */}
         <sprite
           position={[0, 0.90, 0.49]}
           scale={isRiding ? [1.25, 1.25, 1] : [0.42, 0.42, 1]}
@@ -249,7 +247,6 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
           />
         </sprite>
 
-        {/* Headlamp soft cone on ground ahead while riding */}
         {isRiding && (
           <mesh
             position={[0, 0.54, 1.45]}
@@ -267,7 +264,6 @@ export const CycleEntity: React.FC<CycleEntityProps> = ({
           </mesh>
         )}
 
-        {/* Parked beacon ring & floating pin */}
         {!isRiding && !paused && (
           <>
             <mesh

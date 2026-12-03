@@ -80,7 +80,6 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
       return;
     }
 
-    // Look up from her book when Favas approaches
     const looking = dist < 4.5;
     const targetPitch = looking ? 0.04 : 0.30;
     const targetYaw = looking
@@ -101,7 +100,6 @@ export const InayaEntity: React.FC<InayaEntityProps> = ({
       parts.head.rotation.y = headYawRef.current;
     }
 
-    // Gentle periodic page turn across book spine when reading
     if (parts.page) {
       const cycle = clock.elapsedTime % 5.8;
       if (!looking && cycle < 1.3) {

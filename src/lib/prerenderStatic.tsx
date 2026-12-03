@@ -7,10 +7,7 @@ import type { DossierSlug } from '../types/nightWatch';
 
 const noop = () => {};
 
-/**
- * Render static Dawn Edition HTML for each built route so raw HTML / no-JS requests
- * serve the complete semantic portfolio or writeup dossier.
- */
+// Pre-rendered HTML fallback for direct links and no-JS visitors.
 export function renderStaticRouteMarkup(route: string): string {
   if (route.startsWith('/writeups/') && route !== '/writeups/') {
     const slug = route.replace('/writeups/', '').replace(/\/$/, '') as DossierSlug;

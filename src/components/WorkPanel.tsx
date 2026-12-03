@@ -190,7 +190,6 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Case-file index header bar (tab never clipped; hash badge shrinks/wraps first) */}
         <div
           className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-3 md:px-7 border-b border-rule ${
             dawnEdition ? 'bg-paper' : 'bg-paper-2/45'
@@ -264,7 +263,6 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
           </div>
         )}
 
-        {/* Writeup reading-progress line (GPU transform-only, reduced-motion safe) */}
         {target.kind === 'writeup' && (
           <div className="shrink-0 h-[2px] w-full bg-paper-2 overflow-hidden" aria-hidden="true">
             <div
@@ -277,7 +275,6 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
           </div>
         )}
 
-        {/* Scrollable case-file manuscript body */}
         <div
           ref={scrollBodyRef}
           onScroll={(e) => {
@@ -966,7 +963,7 @@ export const WorkPanel: React.FC<WorkPanelProps> = ({
                           try {
                             await navigator.clipboard.writeText(profile.contact.email);
                           } catch {
-                            // Clipboard permission unavailable; still surface brief confirmation if copied via fallback
+                            // Fallback confirmation still triggers when clipboard access is restricted.
                           }
                           setCopiedEmail(true);
                           window.setTimeout(() => setCopiedEmail(false), 2000);

@@ -86,7 +86,6 @@ export const CatsEntity: React.FC<CatsEntityProps> = ({
       return;
     }
 
-    // Appu: slow breathing scale + occasional ear twitch; lifts head slightly at dawn
     if (parts.appuBody) {
       const breath = 1 + Math.sin(t * 1.35) * 0.032;
       parts.appuBody.scale.set(breath, 1 + Math.sin(t * 1.35) * 0.045, breath);
@@ -106,7 +105,6 @@ export const CatsEntity: React.FC<CatsEntityProps> = ({
       parts.appuHead.rotation.x = THREE.MathUtils.lerp(0, -0.38, dawn);
     }
 
-    // Kingini: tail flick, slow blinks, head turns toward Favas when nearby, gentle stretch at dawn
     if (parts.kinginiTail) {
       parts.kinginiTail.rotation.z = Math.sin(t * 2.1) * 0.22 + Math.sin(t * 4.7) * 0.06;
     }
@@ -161,7 +159,6 @@ export const CatsEntity: React.FC<CatsEntityProps> = ({
           document.body.style.cursor = 'auto';
         }}
       />
-      {/* Invisible generous touch/click targets for Appu & Kingini */}
       <mesh
         position={[-0.20, 0.15, 0.0]}
         onClick={(e) => {

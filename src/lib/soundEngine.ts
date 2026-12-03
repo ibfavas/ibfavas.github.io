@@ -1,7 +1,4 @@
-/**
- * Procedural WebAudio synthesizer for Night Watch ambient monsoon rain & UI feedback.
- * Zero external audio assets; AudioContext starts strictly after user gesture.
- */
+// Procedural WebAudio rain and UI feedback; initializes only after user gesture.
 
 class NightWatchSoundEngine {
   private ctx: AudioContext | null = null;
@@ -43,7 +40,7 @@ class NightWatchSoundEngine {
       let lastOut = 0;
       for (let i = 0; i < len; i++) {
         const white = Math.random() * 2 - 1;
-        // Soft brown/pink slope for warm rain texture
+        // Pink/brown spectrum roll-off avoids white-noise hiss.
         lastOut = (lastOut + 0.04 * white) / 1.04;
         data[i] = lastOut * 2.8 + white * 0.14;
       }
@@ -74,13 +71,11 @@ class NightWatchSoundEngine {
       this.rainGain = gain;
       this.updateRainGain();
     } catch {
-      // Ignore WebAudio restrictions cleanly.
     }
   }
 
   private updateRainGain() {
     if (!this.ctx || !this.rainGain) return;
-    // Rain eases off completely as dawn breaks (0 -> 0.32 progress)
     const rainAtten = Math.max(0, 1 - this.dawnLevel / 0.32);
     const base = this.enabled ? 0.055 * rainAtten : 0;
     const target = this.ducked ? base * 0.35 : base;
@@ -88,7 +83,6 @@ class NightWatchSoundEngine {
       this.rainGain.gain.cancelScheduledValues(this.ctx.currentTime);
       this.rainGain.gain.linearRampToValueAtTime(target, this.ctx.currentTime + 0.18);
     } catch {
-      // Ignore gain scheduling errors.
     }
   }
 
@@ -144,7 +138,6 @@ class NightWatchSoundEngine {
       osc.start(now);
       osc.stop(now + 0.035);
     } catch {
-      // Ignore.
     }
   }
 
@@ -166,7 +159,6 @@ class NightWatchSoundEngine {
       osc.start(now);
       osc.stop(now + 0.1);
     } catch {
-      // Ignore.
     }
   }
 
@@ -198,7 +190,6 @@ class NightWatchSoundEngine {
         osc.stop(start + dur + 0.01);
       });
     } catch {
-      // Ignore.
     }
   }
 }

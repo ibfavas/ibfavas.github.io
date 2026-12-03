@@ -47,14 +47,14 @@ export interface InteriorPin {
     | { type: 'exit-interior' };
 }
 
-export interface BuildingCollider {
+interface BuildingCollider {
   id: string;
   x: number;
   z: number;
   r: number;
 }
 
-export interface RainShelterBox {
+interface RainShelterBox {
   id: string;
   minX: number;
   maxX: number;
@@ -63,7 +63,7 @@ export interface RainShelterBox {
   maxY: number;
 }
 
-export const WORLD_BOUNDS = {
+const WORLD_BOUNDS = {
   minX: -36,
   maxX: 36,
   minZ: -32,
@@ -83,13 +83,10 @@ export const WORLD_BOUNDS = {
   southJettyMaxZ: 27.5,
 } as const;
 
-export const HOME_WORLD_POS: [number, number, number] = [-17.5, 0.11, -5.0];
 export const CATS_WORLD_POS: [number, number, number] = [-18.85, 0.46, -3.15];
-export const OLD_TREE_WORLD_POS: [number, number, number] = [-23.0, 0.28, 12.0];
 export const INAYA_WORLD_POS: [number, number, number] = [-20.4, 0.25, 13.5];
 
 export const RAIN_SHELTER_BOXES: RainShelterBox[] = [
-  // Home veranda + front eave shelter protecting Appu & Kingini
   {
     id: 'home-eave',
     minX: -20.5,
@@ -98,7 +95,6 @@ export const RAIN_SHELTER_BOXES: RainShelterBox[] = [
     maxZ: -2.2,
     maxY: 3.4,
   },
-  // Old Tree canopy shelter over Inaya's reading bench
   {
     id: 'old-tree-canopy',
     minX: -25.4,
@@ -107,7 +103,6 @@ export const RAIN_SHELTER_BOXES: RainShelterBox[] = [
     maxZ: 15.0,
     maxY: 4.6,
   },
-  // Case Room roof keeps rain outside when viewing indoors
   {
     id: 'case-room',
     minX: -3.2,
@@ -118,7 +113,7 @@ export const RAIN_SHELTER_BOXES: RainShelterBox[] = [
   },
 ];
 
-export const BUILDING_COLLIDERS: BuildingCollider[] = [
+const BUILDING_COLLIDERS: BuildingCollider[] = [
   { id: 'office', x: 0, z: 0, r: 3.4 },
   { id: 'home', x: -17.5, z: -5.0, r: 3.2 },
   { id: 'watchtower', x: 17.5, z: -16.0, r: 2.35 },
@@ -314,11 +309,27 @@ export const INTERIOR_PINS: InteriorPin[] = [
   },
 ];
 
+function pushOutFromCircle(
+  nx: number,
+  nz: number,
+  cx: number,
+  cz: number,
+  r: number
+): [number, number] {
+  const dx = nx - cx;
+  const dz = nz - cz;
+  const dist = Math.hypot(dx, dz);
+  if (dist >= r) return [nx, nz];
+  if (dist < 0.001) return [nx, cz + r];
+  const scale = r / dist;
+  return [cx + dx * scale, cz + dz * scale];
+}
+
 export function clampToInterior(x: number, z: number): [number, number] {
   let nx = Math.max(-2.72, Math.min(2.72, x));
   let nz = Math.max(-2.22, Math.min(2.22, z));
 
-  // Desk footprint collider in North-West bay: x in [-2.60, -0.32], z in [-2.22, -1.16]
+  // Desk collider matches north-west bay in office_interior.glb.
   if (nx < -0.32 && nz < -1.16) {
     const pushOutX = -0.32 - nx;
     const pushOutZ = -1.16 - nz;
@@ -329,29 +340,15 @@ export function clampToInterior(x: number, z: number): [number, number] {
     }
   }
 
-  // Archive Shelf footprint on East wall: x > 2.38, z in [-0.62, 1.32]
+  // Shelf collider matches east wall in office_interior.glb.
   if (nx > 2.38 && nz > -0.62 && nz < 1.32) {
     nx = 2.38;
   }
 
-  // Analyst chair collider near (-1.50, -0.93)
-  const chairDx = nx - -1.50;
-  const chairDz = nz - -0.93;
-  const chairDist = Math.hypot(chairDx, chairDz);
-  if (chairDist < 0.46) {
-    if (chairDist < 0.001) {
-      nz = -0.93 + 0.46;
-    } else {
-      nx = -1.50 + (chairDx / chairDist) * 0.46;
-      nz = -0.93 + (chairDz / chairDist) * 0.46;
-    }
-  }
-
-  return [nx, nz];
+  return pushOutFromCircle(nx, nz, -1.50, -0.93, 0.46);
 }
 
 export function getGroundHeight(x: number, z: number): number {
-  // Watchtower mound (centred at x=17.5, z=-16.0)
   const dxW = x - 17.5;
   const dzW = z - -16.0;
   const distW = Math.hypot(dxW, dzW);
@@ -361,7 +358,6 @@ export function getGroundHeight(x: number, z: number): number {
     return 0.08 + t * 1.22;
   }
 
-  // Jetty deck toward Houseboat
   if (
     x >= WORLD_BOUNDS.jettyMinX &&
     x <= WORLD_BOUNDS.jettyMaxX &&
@@ -371,7 +367,6 @@ export function getGroundHeight(x: number, z: number): number {
     return 0.30;
   }
 
-  // Fairground south-bank jetty
   if (
     x >= WORLD_BOUNDS.southJettyMinX - 0.1 &&
     x <= WORLD_BOUNDS.southJettyMaxX + 0.1 &&
@@ -381,7 +376,6 @@ export function getGroundHeight(x: number, z: number): number {
     return 0.30;
   }
 
-  // Small arched wooden footbridge over the canal (x in [5.5, 7.5], z in [16.5, 27.6])
   if (
     x >= WORLD_BOUNDS.bridgeMinX &&
     x <= WORLD_BOUNDS.bridgeMaxX &&
@@ -393,7 +387,6 @@ export function getGroundHeight(x: number, z: number): number {
     return 0.24 + Math.sin(clampedT * Math.PI) * 0.65;
   }
 
-  // Old tree mound (x=-23.0, z=12.0)
   const distT = Math.hypot(x - -23.0, z - 12.0);
   if (distT < 4.0) {
     return 0.26;
@@ -415,7 +408,6 @@ export function clampToWalkable(x: number, z: number): [number, number] {
     if (onJettyX && nz <= WORLD_BOUNDS.jettyMaxZ + 0.2) {
       nz = Math.min(WORLD_BOUNDS.jettyMaxZ, nz);
     } else if (onBridgeX) {
-      // Traversing footbridge across canal
     } else if (onSouthJettyX && nz >= WORLD_BOUNDS.southJettyMinZ - 0.2) {
       nz = Math.max(WORLD_BOUNDS.southJettyMinZ, nz);
     } else if (nz < 22.0) {
@@ -428,26 +420,13 @@ export function clampToWalkable(x: number, z: number): [number, number] {
   }
   nz = Math.max(WORLD_BOUNDS.minZ, nz);
 
-  // Resolve simple circle colliders around buildings
   for (const col of BUILDING_COLLIDERS) {
-    const dx = nx - col.x;
-    const dz = nz - col.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < col.r) {
-      if (dist < 0.001) {
-        nz = col.z + col.r;
-      } else {
-        const push = col.r / dist;
-        nx = col.x + dx * push;
-        nz = col.z + dz * push;
-      }
-    }
+    [nx, nz] = pushOutFromCircle(nx, nz, col.x, col.z, col.r);
   }
 
   return [nx, nz];
 }
 
-// Deterministic instanced prop placements (x, y, z, rotY, scale)
 export type PropTransform = [number, number, number, number, number];
 
 export const PALM_INSTANCES: PropTransform[] = [
@@ -491,7 +470,6 @@ export const LAMP_INSTANCES: PropTransform[] = [
 ];
 
 export const FENCE_INSTANCES: PropTransform[] = [
-  // West segment up to jetty (-4.2)
   ...Array.from({ length: 16 }, (_, i): PropTransform => [
     -33.0 + i * 1.85,
     0.04,
@@ -499,7 +477,6 @@ export const FENCE_INSTANCES: PropTransform[] = [
     0,
     1.0,
   ]),
-  // Middle segment between jetty (-2.2) and footbridge (+5.5)
   ...Array.from({ length: 4 }, (_, i): PropTransform => [
     -1.2 + i * 1.9,
     0.04,
@@ -507,7 +484,6 @@ export const FENCE_INSTANCES: PropTransform[] = [
     0,
     1.0,
   ]),
-  // East segment beyond footbridge (+7.5)
   ...Array.from({ length: 14 }, (_, i): PropTransform => [
     8.6 + i * 1.85,
     0.04,
@@ -517,7 +493,7 @@ export const FENCE_INSTANCES: PropTransform[] = [
   ]),
 ];
 
-// Paddy field centers & dimensions [cx, cz, w, d] matching build_terrain.py
+// Paddy bounds [cx, cz, w, d] match terrain geometry in build_terrain.py.
 export const PADDY_RECTS: Array<[number, number, number, number]> = [
   [-21.5, -18.5, 9.5, 7.5],
   [-7.5, -19.0, 10.0, 7.0],
@@ -529,7 +505,6 @@ export const PADDY_RECTS: Array<[number, number, number, number]> = [
   [-14.0, 33.5, 12.0, 6.0],
 ];
 
-// Paddy grass tufts seeded deterministically inside the 8 enlarged paddy squares
 function makeGrassInstances(): PropTransform[] {
   const out: PropTransform[] = [];
   let seed = 1337;
@@ -551,7 +526,6 @@ function makeGrassInstances(): PropTransform[] {
 
 export const GRASS_INSTANCES: PropTransform[] = makeGrassInstances();
 
-// Canal-bank wetland reed tufts along both north and south edges
 function makeReedInstances(): PropTransform[] {
   const out: PropTransform[] = [];
   let seed = 8821;
@@ -562,7 +536,7 @@ function makeReedInstances(): PropTransform[] {
   for (let i = 0; i < 48; i++) {
     const isSouth = i % 2 === 1;
     const rx = -35.0 + ((i * 1.48) % 70.0) + (rand() - 0.5) * 0.8;
-    // Skip wooden jetty (-4.6..-1.8) and footbridge (+5.1..+7.9) openings
+    // Skip wooden jetty (-4.8..-1.6) and footbridge (+4.9..+8.1) openings.
     if ((rx > -4.8 && rx < -1.6) || (rx > 4.9 && rx < 8.1)) continue;
     const rz = isSouth ? 26.85 - rand() * 0.45 : 17.35 + rand() * 0.45;
     out.push([rx, -0.02, rz, rand() * Math.PI * 2, 0.85 + rand() * 0.45]);
@@ -572,7 +546,6 @@ function makeReedInstances(): PropTransform[] {
 
 export const REED_INSTANCES: PropTransform[] = makeReedInstances();
 
-// Hibiscus shrubs flanking the Kerala Home cabin and main courtyard
 export const HIBISCUS_INSTANCES: PropTransform[] = [
   [-20.4, 0.11, -3.1, 0.4, 1.0],
   [-14.5, 0.11, -3.2, 2.2, 0.94],
@@ -581,7 +554,6 @@ export const HIBISCUS_INSTANCES: PropTransform[] = [
   [-2.8, 0.11, 1.3, 1.3, 0.9],
 ];
 
-// Kerala roadster cycle initial parking spot beside Home veranda path
 export const CYCLE_DEFAULT_POS: [number, number, number] = [-13.4, 0.08, -2.0];
 export const CYCLE_OFFICE_PARK_POS: [number, number, number] = [2.25, 0.08, 4.4];
 

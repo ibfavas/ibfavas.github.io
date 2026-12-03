@@ -23,15 +23,6 @@ export type ZoneId =
   | 'houseboat'
   | 'old-tree';
 
-export type CaseRoomStationId =
-  | 'wall-map'
-  | 'desk-monitors'
-  | 'dossier-shelf'
-  | 'framed-cert'
-  | 'tool-pegboard'
-  | 'window'
-  | 'door';
-
 export type PanelTarget =
   | { kind: 'about' }
   | { kind: 'credentials' }
@@ -41,12 +32,12 @@ export type PanelTarget =
   | { kind: 'project'; slug: ProjectSlug }
   | { kind: 'writeup'; slug: DossierSlug };
 
-export interface CveTimelineEvent {
+interface CveTimelineEvent {
   date: string;
   event: string;
 }
 
-export interface CvePhaseItem {
+interface CvePhaseItem {
   step: string;
   title: string;
   discipline: string;
@@ -139,15 +130,6 @@ export interface ZoneDefinition {
   memoryId?: 'home' | 'old-tree';
   defaultTarget?: PanelTarget;
   dossierSlugs?: DossierSlug[];
-}
-
-export interface StationDefinition {
-  id: CaseRoomStationId;
-  label: string;
-  shortRole: string;
-  target?: PanelTarget;
-  memoryId?: 'window';
-  opensDossierModal?: boolean;
 }
 
 export type MiniGameId = 'quiz' | 'osint' | 'phish';

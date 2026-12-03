@@ -111,7 +111,6 @@ export const CoreTerrainAndZones: React.FC<{
       });
     }
 
-    // Subtle filament flicker in two cabin windows + porch lantern (halted under reduced-motion)
     const t = clock.elapsedTime;
     flickerMats.forEach((mat, i) => {
       mat.emissiveIntensity = reducedMotion
@@ -296,7 +295,6 @@ export const StreamedZones: React.FC<StreamedZonesProps> = ({
   );
 };
 
-// Preload core playable slice immediately so hero terrain and buildings parse first
 useGLTF.preload('/models/terrain.glb', false, false);
 useGLTF.preload('/models/office.glb', false, false);
 useGLTF.preload('/models/home.glb', false, false);

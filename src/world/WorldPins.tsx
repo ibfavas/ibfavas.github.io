@@ -4,7 +4,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CameraAngle } from './CameraRig';
 import { soundEngine } from '../lib/soundEngine';
-import { resolvePinLabelLayout, type LabelEntry } from './labelPlacement';
+import {
+  projectPinLabelEntry,
+  resolvePinLabelLayout,
+  type LabelEntry,
+} from './labelPlacement';
 import { WORLD_PINS, type WorldPin } from './worldLayout';
 
 interface WorldPinsProps {
@@ -50,7 +54,6 @@ const SinglePin: React.FC<{
 
   return (
     <group>
-      {/* Ground beacon ring */}
       <mesh
         position={[pin.position[0], pin.position[1] + 0.03, pin.position[2]]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -68,7 +71,6 @@ const SinglePin: React.FC<{
         />
       </mesh>
 
-      {/* Floating lime diamond marker */}
       <mesh
         ref={diamondRef}
         position={[pin.position[0], pin.position[1] + 1.05, pin.position[2]]}
@@ -97,7 +99,6 @@ const SinglePin: React.FC<{
         />
       </mesh>
 
-      {/* Elevated mono label above building roofs */}
       <Html
         position={[
           pin.position[0],
@@ -158,7 +159,7 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
   }, [size.width, size.height, visible]);
 
   useFrame(({ clock }) => {
-    // Project every pin label to 2D screen coordinates without per-frame DOM reads
+    // Cache button sizes after initial mount to avoid per-frame DOM layout reads.
     const rawEntries = entriesPoolRef.current;
     rawEntries.length = 0;
 
@@ -170,9 +171,18 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
         pin.position[1] + pin.labelHeightOffset,
         pin.position[2]
       );
-      const dist = camera.position.distanceTo(scratchVec.current);
-      scratchVec.current.project(camera);
-      if (scratchVec.current.z > 1) {
+      const entry = projectPinLabelEntry(
+        pin.id,
+        btn,
+        scratchVec.current,
+        camera,
+        size.width,
+        size.height,
+        btnSizeCacheRef.current,
+        26,
+        activePinRef.current === pin.id
+      );
+      if (!entry) {
         const prev = prevStyleRef.current.get(pin.id);
         if (!prev || prev.vis !== 'hidden' || prev.op !== '0') {
           btn.style.opacity = '0';
@@ -188,23 +198,7 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
         }
         continue;
       }
-      let dims = btnSizeCacheRef.current.get(pin.id);
-      if (!dims) {
-        dims = { w: btn.offsetWidth || 120, h: btn.offsetHeight || 26 };
-        btnSizeCacheRef.current.set(pin.id, dims);
-      }
-      const sx = (scratchVec.current.x * 0.5 + 0.5) * size.width;
-      const sy = (-scratchVec.current.y * 0.5 + 0.5) * size.height;
-      rawEntries.push({
-        key: pin.id,
-        btn,
-        dist,
-        sx,
-        sy,
-        w: dims.w,
-        h: dims.h,
-        isPriority: activePinRef.current === pin.id,
-      });
+      rawEntries.push(entry);
     }
 
     const isOverview = cameraAngleRef.current === 'watchtower';
@@ -251,7 +245,6 @@ export const WorldPins: React.FC<WorldPinsProps> = ({
       prevStyleRef.current.set(id, { vis: 'visible', pe: 'auto', op, tr, z });
     }
 
-    // 2. Ground target pulse ring
     const ring = targetRingRef.current;
     if (!ring) return;
     if (walkTargetRef.current) {
