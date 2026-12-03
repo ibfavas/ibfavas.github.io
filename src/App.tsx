@@ -4,6 +4,7 @@ import { ClassicView } from './components/ClassicView';
 import { ClosingCard } from './components/ClosingCard';
 import { DialogueCard } from './components/DialogueCard';
 import { DossierModal } from './components/DossierModal';
+import { FairgroundGamesModal } from './components/FairgroundGamesModal';
 import { HelpModal } from './components/HelpModal';
 import { HudBar } from './components/HudBar';
 import { SpotPopupCard, type SpotPopupScreenAnchor } from './components/SpotPopupCard';
@@ -21,7 +22,7 @@ import { writeupsBySlug } from './data/writeupsData';
 import { soundEngine } from './lib/soundEngine';
 import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
-import type { DossierSlug, PanelTarget } from './types/nightWatch';
+import type { DossierSlug, MiniGameId, PanelTarget } from './types/nightWatch';
 import type { CameraAngle, CameraCommand } from './world/CameraRig';
 
 const NightWatchCanvas = React.lazy(() =>
@@ -92,6 +93,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [dismissedPopupId, setDismissedPopupId] = useState<string | null>(null);
   const [inayaNodeId, setInayaNodeId] = useState<string | null>(null);
   const [dossierModalOpen, setDossierModalOpen] = useState(false);
+  const [activeGame, setActiveGame] = useState<MiniGameId | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [dawnWashActive, setDawnWashActive] = useState(false);
   const [isRiding, setIsRiding] = useState(false);
@@ -141,9 +143,9 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   useEffect(() => {
     soundEngine.setDucked(
-      Boolean(panelTarget || dossierModalOpen || helpOpen || closingCardOpen || inayaNodeId)
+      Boolean(panelTarget || dossierModalOpen || activeGame || helpOpen || closingCardOpen || inayaNodeId)
     );
-  }, [panelTarget, dossierModalOpen, helpOpen, closingCardOpen, inayaNodeId]);
+  }, [panelTarget, dossierModalOpen, activeGame, helpOpen, closingCardOpen, inayaNodeId]);
 
   useEffect(() => {
     soundEngine.setDawnLevel(dawnProgress);
@@ -374,6 +376,12 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         handleOpenInaya(popup.action.entryNodeId);
         return;
       }
+      if (popup.action.kind === 'game') {
+        setShowWelcome(false);
+        setInayaNodeId(null);
+        setActiveGame(popup.action.gameId);
+        return;
+      }
       if (popup.action.kind === 'panel') {
         const dossierSlug = popup.action.dossierSlug;
         if (dossierSlug) {
@@ -397,7 +405,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   useEffect(() => {
     if (!activePopup) return;
-    if (panelTarget || inayaNodeId || dossierModalOpen || helpOpen || closingCardOpen || classicView) {
+    if (panelTarget || inayaNodeId || dossierModalOpen || activeGame || helpOpen || closingCardOpen || classicView) {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -415,6 +423,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
     panelTarget,
     inayaNodeId,
     dossierModalOpen,
+    activeGame,
     helpOpen,
     closingCardOpen,
     classicView,
@@ -535,6 +544,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
                 showWelcome ||
                 inayaNodeId ||
                 dossierModalOpen ||
+                activeGame ||
                 helpOpen ||
                 closingCardOpen ||
                 classicView ||
@@ -585,7 +595,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         />
       )}
 
-      {activePopup && !classicView && !panelTarget && !inayaNodeId && !dossierModalOpen && !helpOpen && !closingCardOpen && !dawnWhisperOpen && !(dawnProgress > 0 && dawnProgress < 1) && (
+      {activePopup && !classicView && !panelTarget && !inayaNodeId && !dossierModalOpen && !activeGame && !helpOpen && !closingCardOpen && !dawnWhisperOpen && !(dawnProgress > 0 && dawnProgress < 1) && (
         <SpotPopupCard
           popup={activePopup}
           screenAnchor={popupAnchor}
@@ -640,6 +650,12 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         collected={collectedDossiers}
         onClose={() => setDossierModalOpen(false)}
         onSelectDossier={openPanel}
+      />
+
+      <FairgroundGamesModal
+        activeGame={activeGame}
+        onSelectGame={setActiveGame}
+        onClose={() => setActiveGame(null)}
       />
 
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />

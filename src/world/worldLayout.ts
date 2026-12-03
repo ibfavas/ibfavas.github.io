@@ -1,4 +1,4 @@
-import type { PanelTarget } from '../types/nightWatch';
+import type { MiniGameId, PanelTarget } from '../types/nightWatch';
 
 export interface WorldPin {
   id:
@@ -10,7 +10,10 @@ export interface WorldPin {
     | 'workshop-siteguard'
     | 'houseboat'
     | 'old-tree'
-    | 'inaya';
+    | 'inaya'
+    | 'game-quiz'
+    | 'game-osint'
+    | 'game-phish';
   label: string;
   sublabel: string;
   position: [number, number, number];
@@ -21,7 +24,8 @@ export interface WorldPin {
     | { type: 'memory'; memoryId: 'home' | 'old-tree' }
     | { type: 'enter-interior' }
     | { type: 'dialogue'; npcId: 'inaya' }
-    | { type: 'panel'; target: PanelTarget };
+    | { type: 'panel'; target: PanelTarget }
+    | { type: 'game'; gameId: MiniGameId };
 }
 
 export interface InteriorPin {
@@ -218,6 +222,36 @@ export const WORLD_PINS: WorldPin[] = [
     walkStop: [-19.2, 14.4],
     cameraOffset: [10, 9, 11.5],
     action: { type: 'dialogue', npcId: 'inaya' },
+  },
+  {
+    id: 'game-quiz',
+    label: 'Security Quiz',
+    sublabel: 'Fairground · 8 Qs',
+    position: [3.2, 0.14, 31.6],
+    labelHeightOffset: 3.15,
+    walkStop: [3.2, 30.8],
+    cameraOffset: [11, 10, 12.5],
+    action: { type: 'game', gameId: 'quiz' },
+  },
+  {
+    id: 'game-osint',
+    label: 'OSINT Challenge',
+    sublabel: 'Jetty · 3 Rounds',
+    position: [0.0, 0.30, 25.5],
+    labelHeightOffset: 2.85,
+    walkStop: [0.0, 26.2],
+    cameraOffset: [11, 10, 12.5],
+    action: { type: 'game', gameId: 'osint' },
+  },
+  {
+    id: 'game-phish',
+    label: 'Spot the Phish',
+    sublabel: 'Fairground · Inbox',
+    position: [10.4, 0.14, 31.6],
+    labelHeightOffset: 3.15,
+    walkStop: [10.4, 30.8],
+    cameraOffset: [11, 10, 12.5],
+    action: { type: 'game', gameId: 'phish' },
   },
 ];
 

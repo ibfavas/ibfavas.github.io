@@ -149,3 +149,5 @@ export interface StationDefinition {
   memoryId?: 'window';
   opensDossierModal?: boolean;
 }
+
+export type MiniGameId = 'quiz' | 'osint' | 'phish';

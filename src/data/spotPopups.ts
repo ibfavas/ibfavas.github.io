@@ -1,4 +1,4 @@
-import type { DossierSlug, PanelTarget } from '../types/nightWatch';
+import type { DossierSlug, MiniGameId, PanelTarget } from '../types/nightWatch';
 import { exteriorZones, memoryCards, profile, projects } from './archiveData';
 import type { InteriorPin, WorldPin } from '../world/worldLayout';
 
@@ -24,7 +24,8 @@ export type SpotActionTarget =
   | { kind: 'enter-interior' }
   | { kind: 'exit-interior' }
   | { kind: 'inaya'; entryNodeId?: string }
-  | { kind: 'mount-cycle' };
+  | { kind: 'mount-cycle' }
+  | { kind: 'game'; gameId: MiniGameId };
 
 export interface SpotPopupData {
   id: string;
@@ -161,6 +162,57 @@ export function buildWorldPinPopup(
 
   if (id === 'inaya') {
     return buildInayaPopup(pin.position, collectedCount, totalDossiers);
+  }
+
+  if (id === 'game-quiz') {
+    return {
+      id,
+      variant: 'game',
+      fileTab: 'FAIRGROUND · 07',
+      title: 'Cybersecurity Quiz',
+      lines: [
+        'Eight practical security questions covering phishing clues, MFA, hashing, public Wi-Fi, and backups.',
+        'Instant feedback per round with your best score saved locally.',
+      ],
+      actionLabel: 'PLAY',
+      worldPos: pin.position,
+      isInterior: false,
+      action: { kind: 'game', gameId: 'quiz' },
+    };
+  }
+
+  if (id === 'game-osint') {
+    return {
+      id,
+      variant: 'game',
+      fileTab: 'JETTY BOARD · 08',
+      title: 'OSINT Challenge',
+      lines: [
+        'Three Kerala field photographs pinned to the canal jetty board with progressive clues.',
+        'Identify each coastal or backwater landmark using visual cues and hints.',
+      ],
+      actionLabel: 'PLAY',
+      worldPos: pin.position,
+      isInterior: false,
+      action: { kind: 'game', gameId: 'osint' },
+    };
+  }
+
+  if (id === 'game-phish') {
+    return {
+      id,
+      variant: 'game',
+      fileTab: 'FAIRGROUND · 09',
+      title: 'Spot the Phish',
+      lines: [
+        'Inspect six dispatched inbox alerts — sender headers, links, attachments, and urgency framing.',
+        'Classify legitimate messages vs phishing lures and inspect the forensic signal breakdown.',
+      ],
+      actionLabel: 'PLAY',
+      worldPos: pin.position,
+      isInterior: false,
+      action: { kind: 'game', gameId: 'phish' },
+    };
   }
 
   const fallbackTarget =
