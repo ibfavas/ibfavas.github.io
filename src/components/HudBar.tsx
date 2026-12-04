@@ -66,6 +66,7 @@ const ViewModeToggle: React.FC<{
       data-view-mode={classicView ? 'read' : '3d'}
       className="nw-seg-toggle"
     >
+      <span aria-hidden="true" className="nw-seg-thumb" />
       <button
         type="button"
         data-view-segment="3d"

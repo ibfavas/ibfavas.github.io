@@ -137,7 +137,9 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const [worldCoreReady, setWorldCoreReady] = useState(false);
   const [loadStageLine, setLoadStageLine] = useState('Lighting the lamps…');
   const initialClassicRef = useRef(classicView);
-  const [dawnWashActive, setDawnWashActive] = useState(false);
+  const classicViewRef = useRef(classicView);
+  classicViewRef.current = classicView;
+  const [viewWashDir, setViewWashDir] = useState<'to-read' | 'to-3d' | null>(null);
   const [isRiding, setIsRiding] = useState(false);
   const [nearCycle, setNearCycle] = useState(false);
   const [dawnProgress, setDawnProgress] = useState<number>(() =>
@@ -145,7 +147,10 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   );
   const [dawnWhisperOpen, setDawnWhisperOpen] = useState(false);
   const dawnTimersRef = useRef<{ raf: number | null; timers: number[] }>({ raf: null, timers: [] });
-  const washTimerRef = useRef<number | null>(null);
+  const washTimersRef = useRef<{ swap: number | null; clear: number | null }>({
+    swap: null,
+    clear: null,
+  });
 
   const inayaNode = useMemo(
     () =>
@@ -498,18 +503,34 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const nextSeq = () => Date.now() + Math.random();
 
   const handleToggleClassicView = useCallback(() => {
-    setClassicView((prev) => !prev);
-    if (!reducedMotion) {
-      if (washTimerRef.current !== null) {
-        window.clearTimeout(washTimerRef.current);
-      }
-      setDawnWashActive(true);
-      washTimerRef.current = window.setTimeout(() => {
-        setDawnWashActive(false);
-        washTimerRef.current = null;
-      }, 360);
+    const nextClassic = !classicViewRef.current;
+    if (reducedMotion) {
+      setClassicView(nextClassic);
+      setViewWashDir(null);
+      return;
     }
+
+    if (washTimersRef.current.swap !== null) window.clearTimeout(washTimersRef.current.swap);
+    if (washTimersRef.current.clear !== null) window.clearTimeout(washTimersRef.current.clear);
+
+    setViewWashDir(nextClassic ? 'to-read' : 'to-3d');
+    washTimersRef.current.swap = window.setTimeout(() => {
+      setClassicView(nextClassic);
+      if (nextClassic) window.scrollTo(0, 0);
+      washTimersRef.current.swap = null;
+    }, 175);
+    washTimersRef.current.clear = window.setTimeout(() => {
+      setViewWashDir(null);
+      washTimersRef.current.clear = null;
+    }, 450);
   }, [reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      if (washTimersRef.current.swap !== null) window.clearTimeout(washTimersRef.current.swap);
+      if (washTimersRef.current.clear !== null) window.clearTimeout(washTimersRef.current.clear);
+    };
+  }, []);
 
   useEffect(() => {
     registerBeaconFallbackHandler(() => {
@@ -687,11 +708,13 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         onReturnToWorld={webglSupported ? handleToggleClassicView : undefined}
       />
 
-      {dawnWashActive && !reducedMotion && (
+      {viewWashDir && !reducedMotion && (
         <div
           aria-hidden="true"
           data-dawn-wash="true"
-          className="fixed inset-0 z-[500] pointer-events-none nw-dawn-wash"
+          className={`fixed inset-0 z-[500] pointer-events-none ${
+            viewWashDir === 'to-read' ? 'nw-dawn-wash' : 'nw-night-wash'
+          }`}
         />
       )}
 
