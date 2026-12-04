@@ -34,13 +34,14 @@ This repository holds the source code and 3D assets for **Mohammad Favas S's** c
 
 The portfolio works like a small top-down exploration game with mouse, touch, and keyboard controls.
 
-- 🚶 Walk anywhere with `W A S D` or Arrow keys, or click/tap any ground tile or green beacon pin to pathfind there automatically.
+- 🚶 Walk anywhere with `W A S D` or Arrow keys, or click/tap any ground tile or glowing beacon pin to pathfind there automatically. Beacon markers show only their glowing dot at a distance and reveal their single point title on arrival (with hysteresis in [`proximityController.ts`](src/world/proximityController.ts)).
 - 🚲 Walk up to the parked roadster bicycle outside Home and press `R` (or tap `Ride` in the HUD) to cover long paths at double speed.
 - 🎥 Press `C` or use the camera button to switch between `Follow`, `Watchtower`, and `Street`, click `See the whole world` for a wide view, or scroll and pinch to zoom.
 - 🏠 Head north into the central `Office` building to open the Case Room interior. Desktop lets you walk between furniture stations; mobile adds a quick-jump bar along the bottom for `CVEs`, `Projects`, `Writeups`, and `Credentials`.
 - 🎮 Cross the eastern canal bridge (`x = 6.5`) to South Bank to play three mini-games: a 5-question Security Quiz, a 3-round OSINT Challenge whose answers are SHA-256 hashed client-side so viewing source won't reveal them, and Spot the Phish email triage rounds.
 - 🌅 Opening both disclosed CVEs (`CVE-2026-12261`, `CVE-2026-81723`) and five engineering dossiers reaches `7/7`, transitions the monsoon night into dawn over 8 seconds, and unlocks the summary card. `Walk again` resets the world back to night.
-- 📄 Toggle `Classic view` in the top bar (or open routes such as `/writeups/cve-2026-12261`) to read everything in a light-mode static layout with no WebGL required.
+- 📄 Switch between `3D` and `Read` in the top-bar segmented pill (or open deep links such as `/?view=classic`, `/#classic`, or `/writeups/cve-2026-12261`) to read everything in the light-mode Classic Dawn Edition without losing your avatar position, collected dossiers, camera mode, or sound setting.
+- ⏳ First-paint Beacon loading overlay lives inline in [`index.html`](index.html) (`#07110D`, CSS/SVG concentric lime ring, milestone-driven progress via [`beaconSplash.ts`](src/lib/beaconSplash.ts), `500 ms` minimum display, and a `15 s` stall fallback link straight to Classic Read mode).
 - 🎵 Click the top-right speaker icon to load and loop the `night-watch-theme` soundtrack (`0.18` master gain, smooth `-6 dB` duck while reading or indoors, subtle `+2 dB` high-shelf lift at dawn, and automatic pause when hiding the tab).
 
 <a id="physics"></a>
@@ -116,7 +117,7 @@ Append `?perf=1` to any local URL (such as `http://localhost:4173/?perf=1`) to i
 ├── src/
 │   ├── components/     # HUD, WorkPanel drawer, Fairground games, ClassicView, PerfOverlay
 │   ├── data/           # Portfolio records, SHA-256 OSINT puzzles, precompiled writeups HTML
-│   ├── lib/            # SoundEngine, SSR prerender helper, reduced-motion & WebGL checks
+│   ├── lib/            # SoundEngine, Beacon splash & Classic route helpers, SSR & WebGL checks
 │   └── world/          # Kinematic physics, collision bounds, camera rig, lighting, entities
 └── tools/blender/      # Procedural Python scripts that build public/models/*.glb
 ```
