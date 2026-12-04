@@ -22,6 +22,7 @@
   --color-rule: oklch(31% 0.026 205);
   --color-practical: oklch(79% 0.145 75); --color-practical-dim: oklch(25% 0.045 75);
   --color-accent: oklch(88% 0.195 125); --color-accent-ink: oklch(15% 0.025 205); --color-focus: oklch(88% 0.195 125);
+  --color-watch-lime: #d4ff00; --color-night-ink: #07110d;
   --font-display: "Rethink Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "JetBrains Mono", ui-monospace, monospace;

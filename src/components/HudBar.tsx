@@ -4,6 +4,7 @@ import {
   Bike,
   BookOpen,
   BookText,
+  Box,
   Camera,
   ChevronDown,
   Compass,
@@ -52,69 +53,55 @@ interface HudBarProps {
   onExitInterior: () => void;
 }
 
-const SunMoonToggleIcon: React.FC<{ isMorning: boolean; reducedMotion: boolean }> = ({
-  isMorning,
-  reducedMotion,
-}) => {
-  const maskId = 'nw-sun-moon-mask';
+const ViewModeToggle: React.FC<{
+  classicView: boolean;
+  webglSupported: boolean;
+  onToggleClassicView: () => void;
+}> = ({ classicView, webglSupported, onToggleClassicView }) => {
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={reducedMotion ? '' : 'nw-sun-moon-svg'}
-      style={{
-        transform: isMorning ? 'rotate(-18deg)' : 'rotate(0deg)',
-      }}
+    <div
+      role="group"
+      aria-label="View mode"
+      data-view-toggle
+      data-view-mode={classicView ? 'read' : '3d'}
+      className="nw-seg-toggle"
     >
-      <defs>
-        <mask id={maskId}>
-          <rect x="0" y="0" width="24" height="24" fill="white" />
-          <circle
-            cx={isMorning ? 15.5 : 26}
-            cy={isMorning ? 8.5 : 4}
-            r="6"
-            fill="black"
-          />
-        </mask>
-      </defs>
-      <circle
-        cx="12"
-        cy="12"
-        r={isMorning ? 7 : 4.5}
-        fill={isMorning ? 'currentColor' : 'none'}
-        mask={`url(#${maskId})`}
-      />
-      <g
-        style={{
-          opacity: isMorning ? 0 : 1,
-          transformOrigin: '12px 12px',
-          transform: isMorning ? 'scale(0.35)' : 'scale(1)',
+      <button
+        type="button"
+        data-view-segment="3d"
+        data-active={!classicView ? 'true' : 'false'}
+        aria-pressed={!classicView}
+        aria-label="3D world view"
+        disabled={!webglSupported}
+        onClick={() => {
+          if (classicView && webglSupported) onToggleClassicView();
         }}
+        className="nw-seg-btn"
       >
-        <line x1="12" y1="2.2" x2="12" y2="4.4" />
-        <line x1="12" y1="19.6" x2="12" y2="21.8" />
-        <line x1="4.9" y1="4.9" x2="6.5" y2="6.5" />
-        <line x1="17.5" y1="17.5" x2="19.1" y2="19.1" />
-        <line x1="2.2" y1="12" x2="4.4" y2="12" />
-        <line x1="19.6" y1="12" x2="21.8" y2="12" />
-        <line x1="4.9" y1="19.1" x2="6.5" y2="17.5" />
-        <line x1="17.5" y1="6.5" x2="19.1" y2="4.9" />
-      </g>
-    </svg>
+        <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>3D</span>
+      </button>
+      <button
+        type="button"
+        data-view-segment="read"
+        data-active={classicView ? 'true' : 'false'}
+        aria-pressed={classicView}
+        aria-label="Read the classic version"
+        onClick={() => {
+          if (!classicView) onToggleClassicView();
+        }}
+        className="nw-seg-btn"
+      >
+        <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Read</span>
+      </button>
+    </div>
   );
 };
 
 export const HudBar: React.FC<HudBarProps> = ({
   classicView,
   webglSupported,
-  reducedMotion = false,
   onToggleClassicView,
   soundEnabled,
   onToggleSound,
@@ -209,16 +196,17 @@ export const HudBar: React.FC<HudBarProps> = ({
                 classicView
                   ? 'border border-rule bg-paper-2 rounded-card'
                   : 'nw-hud-glass'
-              } min-h-[40px] px-3 py-1.5 flex items-center gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus min-w-0`}
+              } min-h-[40px] px-2.5 md:px-3 py-1.5 flex items-center gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus shrink-0`}
               aria-label="Mohammad Favas S, return to world center"
             >
-              <span className="font-display font-bold text-sm md:text-base tracking-tight text-ink truncate">
-                {profile.name}
+              <span className="font-display font-bold text-sm md:text-base tracking-tight text-ink whitespace-nowrap">
+                <span className="md:hidden">Favas</span>
+                <span className="hidden md:inline">{profile.name}</span>
               </span>
-              <span className="md:hidden font-mono text-[11px] text-practical shrink-0">
+              <span className="md:hidden font-mono text-[11px] text-practical whitespace-nowrap shrink-0">
                 {zoneBadge}
               </span>
-              <span className="hidden md:inline nw-hud-label text-practical shrink-0">
+              <span className="hidden md:inline nw-hud-label text-practical whitespace-nowrap shrink-0">
                 {desktopZoneBadge}
               </span>
             </a>
@@ -233,35 +221,25 @@ export const HudBar: React.FC<HudBarProps> = ({
             )}
           </div>
 
-          <div className="pointer-events-auto md:hidden flex items-center gap-2 relative shrink-0" ref={phoneMenuRef}>
-            {webglSupported && (
-              <button
-                type="button"
-                data-sun-moon-toggle
-                data-view-mode={classicView ? 'morning' : 'world'}
-                onClick={onToggleClassicView}
-                aria-pressed={classicView}
-                aria-label={classicView ? 'Switch to night world' : 'Switch to morning edition'}
-                className={`nw-btn w-11 h-11 p-0 flex items-center justify-center ${
-                  classicView ? 'text-practical' : 'text-amber'
-                }`}
-              >
-                <SunMoonToggleIcon isMorning={classicView} reducedMotion={reducedMotion} />
-              </button>
-            )}
+          <div className="pointer-events-auto md:hidden flex items-center gap-1.5 relative shrink-0" ref={phoneMenuRef}>
+            <ViewModeToggle
+              classicView={classicView}
+              webglSupported={webglSupported}
+              onToggleClassicView={onToggleClassicView}
+            />
             <button
               type="button"
               onClick={() => setPhoneMenuOpen((prev) => !prev)}
               aria-expanded={phoneMenuOpen}
               aria-controls="phone-nav-sheet"
-              className="nw-btn px-3 min-h-[44px]"
+              aria-label="Menu"
+              className="nw-btn w-11 h-11 min-w-[44px] min-h-[44px] p-0 flex items-center justify-center"
             >
               {phoneMenuOpen ? (
-                <X className="w-4 h-4 text-accent" aria-hidden="true" />
+                <X className="w-5 h-5 text-accent" aria-hidden="true" />
               ) : (
-                <Menu className="w-4 h-4 text-practical" aria-hidden="true" />
+                <Menu className="w-5 h-5 text-practical" aria-hidden="true" />
               )}
-              <span>{phoneMenuOpen ? 'Close' : 'Menu'}</span>
             </button>
 
             {phoneMenuOpen && (
@@ -490,21 +468,11 @@ export const HudBar: React.FC<HudBarProps> = ({
               <span>Résumé</span>
             </a>
 
-            {webglSupported && (
-              <button
-                type="button"
-                onClick={onToggleClassicView}
-                aria-pressed={classicView}
-                className="nw-btn"
-              >
-                {classicView ? (
-                  <Compass className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                ) : (
-                  <List className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                )}
-                <span>{classicView ? 'World view' : 'Classic view'}</span>
-              </button>
-            )}
+            <ViewModeToggle
+              classicView={classicView}
+              webglSupported={webglSupported}
+              onToggleClassicView={onToggleClassicView}
+            />
 
             <button
               type="button"

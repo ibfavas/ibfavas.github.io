@@ -16,6 +16,7 @@ import { getInayaEntryNodeId, getInayaNode } from './data/dialogueData';
 import type { SpotPopupData } from './data/spotPopups';
 import { writeupsBySlug } from './data/writeupsData';
 import { soundEngine } from './lib/soundEngine';
+import { isClassicDeepLink } from './lib/classicRoute';
 import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
 import type { DossierSlug, MiniGameId, PanelTarget } from './types/nightWatch';
@@ -81,7 +82,9 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
   const [webglSupported] = useState<boolean>(() => isWebGLAvailable());
-  const [classicView, setClassicView] = useState<boolean>(() => !isWebGLAvailable());
+  const [classicView, setClassicView] = useState<boolean>(
+    () => !isWebGLAvailable() || isClassicDeepLink()
+  );
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundPreference());
 
   const [collectedDossiers, setCollectedDossiers] = useState<DossierSlug[]>(() =>
@@ -96,7 +99,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     const hasHash = Boolean(resolveHashToTarget(window.location.hash));
-    return !hasHash && !initialTarget && webglSupported;
+    return !hasHash && !initialTarget && webglSupported && !isClassicDeepLink();
   });
 
   const [inInterior, setInInterior] = useState(false);

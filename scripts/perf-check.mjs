@@ -180,7 +180,7 @@ async function run() {
     }
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
-    await page.locator('button:has-text("Classic view")').first().click();
+    await page.locator('button[aria-label="Read the classic version"]:visible').first().click();
     await page.waitForTimeout(200);
     await page.locator('button:has-text("Open interactive world")').first().click();
     await page.waitForTimeout(250);
