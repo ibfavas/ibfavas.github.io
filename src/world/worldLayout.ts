@@ -32,9 +32,7 @@ export interface InteriorPin {
   id:
     | 'station-desk'
     | 'station-board'
-    | 'station-shelf'
     | 'station-certs'
-    | 'station-window'
     | 'station-door';
   label: string;
   sublabel: string;
@@ -43,7 +41,6 @@ export interface InteriorPin {
   walkStop: [number, number];
   action:
     | { type: 'panel'; target: PanelTarget }
-    | { type: 'memory'; memoryId: 'window' }
     | { type: 'exit-interior' };
 }
 
@@ -276,15 +273,6 @@ export const INTERIOR_PINS: InteriorPin[] = [
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'projects' } },
   },
   {
-    id: 'station-shelf',
-    label: 'Archive Shelf',
-    sublabel: '7 Writeups',
-    position: [2.25, INTERIOR_FLOOR_Y, 0.35],
-    labelHeightOffset: 1.9,
-    walkStop: [1.85, 0.35],
-    action: { type: 'panel', target: { kind: 'work-directory', tab: 'writeups' } },
-  },
-  {
     id: 'station-certs',
     label: 'Credentials Wall',
     sublabel: 'Certs & Timeline',
@@ -292,15 +280,6 @@ export const INTERIOR_PINS: InteriorPin[] = [
     labelHeightOffset: 1.85,
     walkStop: [2.05, -1.65],
     action: { type: 'panel', target: { kind: 'credentials' } },
-  },
-  {
-    id: 'station-window',
-    label: 'Rain Window',
-    sublabel: 'Home Note',
-    position: [0.60, INTERIOR_FLOOR_Y, -2.18],
-    labelHeightOffset: 1.85,
-    walkStop: [0.60, -1.65],
-    action: { type: 'memory', memoryId: 'window' },
   },
   {
     id: 'station-door',

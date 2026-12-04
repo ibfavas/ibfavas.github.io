@@ -516,13 +516,6 @@ export const HudBar: React.FC<HudBarProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => onOpenPanel({ kind: 'work-directory', tab: 'writeups' })}
-                className="nw-btn shrink-0 px-3 min-h-[40px] text-xs"
-              >
-                Shelf · Writeups
-              </button>
-              <button
-                type="button"
                 onClick={() => onOpenPanel({ kind: 'credentials' })}
                 className="nw-btn shrink-0 px-3 min-h-[40px] text-xs"
               >

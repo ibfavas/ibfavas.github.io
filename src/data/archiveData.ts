@@ -365,7 +365,7 @@ export const skills: SkillGroup[] = [
   },
 ];
 
-export const memoryCards: Record<'home' | 'old-tree' | 'window', MemoryCardData> = {
+export const memoryCards: Record<'home' | 'old-tree', MemoryCardData> = {
   home: {
     id: 'home',
     placeLabel: 'Home · Kollam, Kerala, India',
@@ -388,17 +388,6 @@ export const memoryCards: Record<'home' | 'old-tree' | 'window', MemoryCardData>
     actionLabel: 'Inspect CTF project',
     target: { kind: 'project', slug: 'palm-leaf-curse' },
   },
-  window: {
-    id: 'window',
-    placeLabel: 'Case Room Window · Watchtower View',
-    title: 'Looking west in the rain',
-    lines: [
-      'I combine offensive security research, detection engineering, and Linux hardening.',
-      "For freelance assessments or a security role, I'm based in Kollam, Kerala, India.",
-    ],
-    actionLabel: 'Open About',
-    target: { kind: 'about' },
-  },
 };
 
 export const exteriorZones: ZoneDefinition[] = [
@@ -417,7 +406,7 @@ export const exteriorZones: ZoneDefinition[] = [
     label: 'Office',
     shortRole: 'The Case Room',
     compass: 'Centre',
-    summary: 'SOC floor cutaway with the wall map, three-monitor desk, dossier shelf, certificate, pegboard, window, and door.',
+    summary: 'SOC floor cutaway with the three-monitor desk, evidence board, credentials wall, and exit door.',
     actionType: 'interior',
     dossierSlugs: ['cve-2026-12261', 'cve-2026-81723', 'linux-hardening'],
   },

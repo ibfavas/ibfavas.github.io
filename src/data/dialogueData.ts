@@ -75,7 +75,7 @@ export function getInayaNode(
       speaker: 'Inaya',
       topicLabel: 'THE NIGHT WATCH',
       line:
-        'A quiet corner of Kerala during a monsoon night. West holds the house, the Case Room sits at the centre with its stations, the Watchtower sweeps north-east, and five engineering writeups wait on the houseboat and archive shelf. Collect all seven dossiers and dawn rises.',
+        'A quiet corner of Kerala during a monsoon night. West holds the house, the Case Room sits at the centre with its stations, the Watchtower sweeps north-east, and five engineering writeups wait on the houseboat. Collect all seven dossiers and dawn rises.',
       archiveRefs: ['archiveData: 5 engineering writeups + 2 CVEs across the zones'],
       options: [
         { id: 'q-start', label: 'Where should I start?', nextNodeId: 'start' },
@@ -88,7 +88,7 @@ export function getInayaNode(
       speaker: 'Inaya',
       topicLabel: 'ZONE GUIDE',
       line:
-        'Step inside the Case Room desk at the centre for the two disclosed CVEs, walk east to the Workshop for Peelr, NetPulse, and SiteGuard, or head south to the Houseboat and Case Room Archive Shelf for the seven writeups. The Watchtower north-east holds the threat-intel pipeline.',
+        'Step inside the Case Room desk at the centre for the two disclosed CVEs, walk east to the Workshop for Peelr, NetPulse, and SiteGuard, or head south to the Houseboat for the seven writeups. The Watchtower north-east holds the threat-intel pipeline.',
       archiveRefs: [
         'archiveData: CVEs (CVE-2026-12261, CVE-2026-81723)',
         'archiveData: Projects (Peelr, NetPulse, SiteGuard, Threat Intel, Linux Hardening, Palm-Leaf Curse)',

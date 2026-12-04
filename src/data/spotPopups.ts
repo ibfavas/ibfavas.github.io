@@ -71,7 +71,7 @@ export function buildWorldPinPopup(
       fileTab: 'THRESHOLD · 02',
       title: zone?.shortRole ?? 'The Case Room',
       lines: [
-        'SOC interior with the wall map, three-monitor desk, archive shelf, credentials wall, and window.',
+        'SOC interior with the three-monitor desk, evidence board, and credentials wall.',
         'Collectible dossiers and disclosed Python NLTK CVEs are filed inside.',
       ],
       actionLabel: 'ENTER OFFICE',
@@ -268,23 +268,6 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
     };
   }
 
-  if (pin.id === 'station-shelf') {
-    return {
-      id: pin.id,
-      variant: 'file',
-      fileTab: 'CASE ROOM · SHELF',
-      title: pin.label,
-      lines: [
-        'Seven bound field dossiers: 2 disclosed Python CVEs and 5 engineering writeups.',
-        'Open the Writeups directory to read each breakdown and mark files collected.',
-      ],
-      actionLabel: 'OPEN FILE',
-      worldPos: pin.position,
-      isInterior: true,
-      action: { kind: 'panel', target: { kind: 'work-directory', tab: 'writeups' } },
-    };
-  }
-
   if (pin.id === 'station-certs') {
     return {
       id: pin.id,
@@ -299,20 +282,6 @@ export function buildStationPopup(pin: InteriorPin): SpotPopupData {
       worldPos: pin.position,
       isInterior: true,
       action: { kind: 'panel', target: { kind: 'credentials' } },
-    };
-  }
-
-  if (pin.id === 'station-window') {
-    return {
-      id: pin.id,
-      variant: 'file',
-      fileTab: 'CASE ROOM · WINDOW',
-      title: memoryCards.window.title,
-      lines: memoryCards.window.lines,
-      actionLabel: 'OPEN FILE',
-      worldPos: pin.position,
-      isInterior: true,
-      action: { kind: 'panel', target: { kind: 'about' } },
     };
   }
 

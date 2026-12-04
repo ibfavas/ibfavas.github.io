@@ -43,7 +43,7 @@ export const DossierModal: React.FC<DossierModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b border-rule pb-2">
-          <span className="nw-hud-label text-practical">CASE ROOM // DOSSIER SHELF</span>
+          <span className="nw-hud-label text-practical">NIGHT WATCH // DOSSIER LEDGER</span>
           <button
             type="button"
             onClick={onClose}
