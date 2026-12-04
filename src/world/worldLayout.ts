@@ -260,7 +260,7 @@ export const INTERIOR_PINS: InteriorPin[] = [
     sublabel: '2 CVEs',
     position: [-1.45, INTERIOR_FLOOR_Y, -0.95],
     labelHeightOffset: 1.85,
-    walkStop: [-0.25, -0.70],
+    walkStop: [-0.55, -0.95],
     action: { type: 'panel', target: { kind: 'work-directory', tab: 'cves' } },
   },
   {
