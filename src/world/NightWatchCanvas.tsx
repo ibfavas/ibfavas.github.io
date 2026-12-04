@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { advanceBeaconSplash } from '../lib/beaconSplash';
 import { Atmosphere } from './Atmosphere';
 import { CameraRig, type CameraAngle, type CameraCommand } from './CameraRig';
 import { CatsEntity, type CatId } from './CatsEntity';
@@ -95,6 +96,7 @@ const ShaderWarmup: React.FC<{ allExteriorReady: boolean; onCoreReady?: () => vo
     } catch {
       // Constrained WebGL drivers can fall back to lazy shader compilation.
     }
+    advanceBeaconSplash('first-frame', 90);
     const raf1 = window.requestAnimationFrame(() => {
       const raf2 = window.requestAnimationFrame(() => {
         onCoreReady?.();
@@ -578,6 +580,18 @@ export const NightWatchCanvas: React.FC<NightWatchCanvasProps> = ({
 
   const allExteriorReady =
     warmedReady || (coreReady && mountTier >= 2 && loadedZones.size >= 4 && fairgroundReady);
+
+  useEffect(() => {
+    advanceBeaconSplash('canvas', 44);
+  }, []);
+
+  useEffect(() => {
+    if (!coreReady) return;
+    const pct = allExteriorReady
+      ? 80
+      : 58 + Math.min(4, loadedZones.size) * 4 + (fairgroundReady ? 4 : 0);
+    advanceBeaconSplash(allExteriorReady ? 'assets' : 'core', pct);
+  }, [allExteriorReady, coreReady, fairgroundReady, loadedZones.size]);
 
   // Wait until past the first 5s interaction window before prefetching CaseRoomInterior.
   useEffect(() => {

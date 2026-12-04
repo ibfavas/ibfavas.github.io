@@ -16,6 +16,7 @@ import { getInayaEntryNodeId, getInayaNode } from './data/dialogueData';
 import type { SpotPopupData } from './data/spotPopups';
 import { writeupsBySlug } from './data/writeupsData';
 import { soundEngine } from './lib/soundEngine';
+import { completeBeaconSplash, registerBeaconFallbackHandler } from './lib/beaconSplash';
 import { isClassicDeepLink } from './lib/classicRoute';
 import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
@@ -77,6 +78,22 @@ const WriteupRouteRedirect: React.FC = () => {
   return <Navigate to="/#writeups" replace />;
 };
 
+class CanvasErrorBoundary extends React.Component<
+  { onError: () => void; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
 const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ initialTarget }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -119,6 +136,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   );
   const [worldCoreReady, setWorldCoreReady] = useState(false);
   const [loadStageLine, setLoadStageLine] = useState('Lighting the lamps…');
+  const initialClassicRef = useRef(classicView);
   const [dawnWashActive, setDawnWashActive] = useState(false);
   const [isRiding, setIsRiding] = useState(false);
   const [nearCycle, setNearCycle] = useState(false);
@@ -494,7 +512,30 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   }, [reducedMotion]);
 
   useEffect(() => {
+    registerBeaconFallbackHandler(() => {
+      setClassicView(true);
+      setWorldCoreReady(true);
+    });
+    return () => registerBeaconFallbackHandler(null);
+  }, []);
+
+  useEffect(() => {
+    if (!initialClassicRef.current) return;
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        completeBeaconSplash();
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!worldCoreReady) return;
+    completeBeaconSplash();
     let idleId: number | null = null;
     const timer = window.setTimeout(() => {
       const prefetch = () => {
@@ -581,8 +622,15 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             stageLine={loadStageLine}
             reducedMotion={reducedMotion}
           />
-          <Suspense fallback={null}>
-            <NightWatchCanvas
+          <CanvasErrorBoundary
+            onError={() => {
+              setClassicView(true);
+              setWorldCoreReady(true);
+              completeBeaconSplash();
+            }}
+          >
+            <Suspense fallback={null}>
+              <NightWatchCanvas
               reducedMotion={reducedMotion}
               inInterior={inInterior}
               paused={classicView}
@@ -627,7 +675,8 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
               onCoreReady={() => setWorldCoreReady(true)}
               onLoadStage={setLoadStageLine}
             />
-          </Suspense>
+            </Suspense>
+          </CanvasErrorBoundary>
         </>
       )}
 

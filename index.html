@@ -62,31 +62,342 @@
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Rethink+Sans:wght@500;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Rethink+Sans:wght@500;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <link rel="preload" href="/models/terrain.glb" as="fetch" crossorigin />
     <link rel="preload" href="/models/office.glb" as="fetch" crossorigin />
     <link rel="preload" href="/models/home.glb" as="fetch" crossorigin />
     <link rel="preload" href="/models/character.glb" as="fetch" crossorigin />
     <link rel="preload" href="/models/props.glb" as="fetch" crossorigin />
     <style>
-      html.nw-webgl-boot,
-      html.nw-webgl-boot body {
-        background: #0c1a1e;
+      html.js,
+      html.js body {
+        background: #07110d;
+        margin: 0;
       }
-      html.nw-webgl-boot #root > [data-nw-static-ssr='true'] {
+      html.js:not(.nw-static-fallback) #root > [data-nw-static-ssr='true'] {
         display: none;
+      }
+      html.js.nw-static-fallback,
+      html.js.nw-static-fallback body {
+        background: #f4efe3;
+        color: #1c1a14;
+      }
+      #nw-beacon-splash {
+        display: none;
+      }
+      html.js #nw-beacon-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(28px, env(safe-area-inset-top, 28px)) 24px
+          max(28px, env(safe-area-inset-bottom, 28px));
+        background:
+          radial-gradient(
+            circle at 50% 44%,
+            rgba(212, 255, 0, 0.085) 0%,
+            rgba(18, 59, 54, 0.24) 26%,
+            #07110d 62%
+          ),
+          #07110d;
+        color: #f6eedc;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        opacity: 1;
+        transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      html.js #nw-beacon-splash.nw-b-hiding {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .nw-b-brand {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.4;
+        font-weight: 500;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: rgba(246, 238, 220, 0.84);
+        text-align: center;
+      }
+      .nw-b-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+      }
+      .nw-b-stage {
+        position: relative;
+        width: 220px;
+        height: 220px;
+        display: grid;
+        place-items: center;
+      }
+      .nw-b-echoes {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .nw-b-pulse,
+      .nw-b-pulse-2 {
+        position: absolute;
+        width: 90px;
+        height: 90px;
+        border-radius: 9999px;
+        border: 1.5px solid rgba(212, 255, 0, 0.45);
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: nw-beacon-pulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      }
+      .nw-b-pulse-2 {
+        animation-delay: 1.3s;
+      }
+      .nw-b-core {
+        position: relative;
+        width: 90px;
+        height: 90px;
+        border-radius: 9999px;
+        border: 4.5px solid #d4ff00;
+        box-shadow:
+          0 0 22px rgba(212, 255, 0, 0.72),
+          0 0 60px rgba(212, 255, 0, 0.26),
+          inset 0 0 18px rgba(212, 255, 0, 0.28);
+      }
+      .nw-b-pct {
+        margin: 0;
+        font-size: clamp(3.25rem, 10vw, 4.75rem);
+        font-weight: 200;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        color: #f6eedc;
+        text-align: center;
+      }
+      .nw-b-sub {
+        margin: -6px 0 0;
+        font-size: 11px;
+        line-height: 1.4;
+        font-weight: 500;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: rgba(246, 238, 220, 0.76);
+        text-align: center;
+      }
+      .nw-b-bottom {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        text-align: center;
+      }
+      .nw-b-note {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        letter-spacing: 0.02em;
+        color: rgba(246, 238, 220, 0.56);
+      }
+      .nw-b-fallback {
+        display: none;
+        padding: 10px 16px;
+        border-radius: 9999px;
+        border: 1px solid rgba(212, 255, 0, 0.55);
+        color: #d4ff00;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+      }
+      .nw-b-fallback[data-visible='true'] {
+        display: inline-flex;
+      }
+      @keyframes nw-beacon-pulse {
+        0% {
+          transform: scale(0.94);
+          opacity: 0.5;
+        }
+        100% {
+          transform: scale(2.25);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html.js #nw-beacon-splash {
+          transition: none;
+        }
+        .nw-b-pulse,
+        .nw-b-pulse-2 {
+          animation: none;
+          opacity: 0.16;
+          transform: scale(1.28);
+        }
+      }
+      @media print {
+        #nw-beacon-splash {
+          display: none !important;
+        }
       }
     </style>
     <script>
       document.documentElement.classList.add('js');
-      try {
-        if (window.WebGLRenderingContext) {
-          document.documentElement.classList.add('nw-webgl-boot');
-        }
-      } catch {}
     </script>
   </head>
   <body>
+    <div id="nw-beacon-splash" data-nw-loader="true" role="status" aria-live="polite">
+      <p class="nw-b-brand">MOHAMMAD FAVAS S</p>
+      <div class="nw-b-center">
+        <div class="nw-b-stage" aria-hidden="true">
+          <svg class="nw-b-echoes" viewBox="0 0 240 240" fill="none">
+            <circle cx="120" cy="120" r="62" stroke="#d4ff00" stroke-opacity="0.16" stroke-width="1" />
+            <circle cx="120" cy="120" r="76" stroke="#d4ff00" stroke-opacity="0.11" stroke-width="1" />
+            <circle cx="120" cy="120" r="92" stroke="#d4ff00" stroke-opacity="0.07" stroke-width="1" />
+            <circle cx="120" cy="120" r="109" stroke="#d4ff00" stroke-opacity="0.04" stroke-width="1" />
+          </svg>
+          <span class="nw-b-pulse"></span>
+          <span class="nw-b-pulse-2"></span>
+          <span class="nw-b-core"></span>
+        </div>
+        <p id="nw-b-pct" class="nw-b-pct">8%</p>
+        <p class="nw-b-sub">PREPARING THE WATCH</p>
+      </div>
+      <div class="nw-b-bottom">
+        <p id="nw-b-note" class="nw-b-note">Field note — 2 disclosed CVEs filed inside.</p>
+        <a
+          id="nw-b-classic-link"
+          href="?view=classic#classic-archive"
+          class="nw-b-fallback"
+          data-visible="false"
+        >
+          Read the classic version instead
+        </a>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var NOTES = [
+          'Field note — 2 disclosed CVEs filed inside.',
+          'Field note — Walk to a glowing marker to reveal its title.',
+          'Field note — 7 dossiers hidden in the watch.',
+        ];
+        var t0 = performance.now();
+        var pct = 8;
+        var done = false;
+        var stalled = false;
+        var noteIdx = 0;
+        var fallbackFn = null;
+        var splashEl = document.getElementById('nw-beacon-splash');
+        var pctEl = document.getElementById('nw-b-pct');
+        var noteEl = document.getElementById('nw-b-note');
+        var linkEl = document.getElementById('nw-b-classic-link');
+
+        function renderPct(next) {
+          if (next <= pct) return;
+          pct = Math.min(100, Math.round(next));
+          if (pctEl) pctEl.textContent = pct + '%';
+        }
+
+        var noteTimer = window.setInterval(function () {
+          if (done || stalled || !noteEl) return;
+          noteIdx = (noteIdx + 1) % NOTES.length;
+          noteEl.textContent = NOTES[noteIdx];
+        }, 3000);
+
+        var stallTimer = window.setTimeout(function () {
+          if (done) return;
+          stalled = true;
+          window.clearInterval(noteTimer);
+          if (noteEl) noteEl.textContent = 'Still loading. Check your connection.';
+          if (linkEl) linkEl.setAttribute('data-visible', 'true');
+        }, 15000);
+
+        function hideSplash() {
+          window.clearInterval(noteTimer);
+          window.clearTimeout(stallTimer);
+          if (!splashEl) return;
+          var reduced =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          splashEl.classList.add('nw-b-hiding');
+          window.setTimeout(
+            function () {
+              if (splashEl && splashEl.parentNode) {
+                splashEl.parentNode.removeChild(splashEl);
+              }
+            },
+            reduced ? 16 : 310
+          );
+        }
+
+        if (linkEl) {
+          linkEl.addEventListener('click', function (ev) {
+            if (typeof fallbackFn === 'function') {
+              ev.preventDefault();
+              done = true;
+              renderPct(100);
+              fallbackFn();
+              hideSplash();
+              return;
+            }
+            var staticSsr = document.querySelector('#root > [data-nw-static-ssr="true"]');
+            if (staticSsr) {
+              ev.preventDefault();
+              done = true;
+              document.documentElement.classList.add('nw-static-fallback');
+              hideSplash();
+            }
+          });
+        }
+
+        document.addEventListener(
+          'DOMContentLoaded',
+          function () {
+            if (!done && pct < 16) renderPct(16);
+          },
+          { once: true }
+        );
+
+        window.__nwBeacon = {
+          advance: function (_stage, nextPct) {
+            if (done) return;
+            if (nextPct >= 100) nextPct = 99;
+            renderPct(nextPct);
+          },
+          complete: function () {
+            if (done) return;
+            done = true;
+            renderPct(100);
+            var elapsed = performance.now() - t0;
+            var waitMs = Math.max(60, 500 - elapsed);
+            window.setTimeout(hideSplash, waitMs);
+          },
+          setFallbackHandler: function (fn) {
+            fallbackFn = fn;
+          },
+          isDone: function () {
+            return done;
+          },
+        };
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
