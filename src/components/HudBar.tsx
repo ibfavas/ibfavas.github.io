@@ -25,6 +25,7 @@ import {
 import { profile, siteMeta } from '../data/archiveData';
 import type { PanelTarget } from '../types/nightWatch';
 import type { CameraAngle } from '../world/CameraRig';
+import { WatchBeamMark } from './WatchBeamMark';
 
 interface HudBarProps {
   classicView: boolean;
@@ -197,9 +198,10 @@ export const HudBar: React.FC<HudBarProps> = ({
                 classicView
                   ? 'border border-rule bg-paper-2 rounded-card'
                   : 'nw-hud-glass'
-              } min-h-[40px] px-2.5 md:px-3 py-1.5 flex items-center gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus shrink-0`}
+              } min-h-[40px] px-2 md:px-3 py-1.5 flex items-center gap-1.5 md:gap-2 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-focus shrink-0`}
               aria-label="Mohammad Favas S, return to world center"
             >
+              <WatchBeamMark variant={classicView ? 'light' : 'dark'} size={20} />
               <span className="font-display font-bold text-sm md:text-base tracking-tight text-ink whitespace-nowrap">
                 <span className="md:hidden">Favas</span>
                 <span className="hidden md:inline">{profile.name}</span>

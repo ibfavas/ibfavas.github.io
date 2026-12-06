@@ -3,6 +3,12 @@
 </p>
 
 <p align="center">
+  <img src="./public/brand/lockup-horizontal-dark.png" width="340" alt="Mohammad Favas S — Watch Beam F horizontal lockup">
+  <br>
+  <sub><strong>Watch Beam F</strong> — <code>F</code> is the watchtower, the lime dot is the signal lamp, the soft beam sweeps the watch, the amber crescent marks night turning toward dawn, and the base line is the canal. Palette: Night Ink <code>#07110D</code> · Watch Lime <code>#D4FF00</code> · Dawn Amber <code>#F2B544</code> · Case Cream <code>#F6EEDC</code> · Canal Teal <code>#123B36</code>.</sub>
+</p>
+
+<p align="center">
   <a href="https://favas.is-a.dev">🌐 Live Portfolio</a> ·
   <a href="#play">🕹️ How to Play</a> ·
   <a href="#physics">⚙️ Physics &amp; Collision</a> ·
