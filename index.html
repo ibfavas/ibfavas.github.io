@@ -96,46 +96,6 @@
       #nw-beacon-splash {
         display: none;
       }
-      html.js #nw-beacon-splash {
-        --b-bg: radial-gradient(
-            circle at 50% 44%,
-            rgba(242, 181, 68, 0.16) 0%,
-            rgba(234, 227, 209, 0.5) 30%,
-            #f6eedc 66%
-          ),
-          #f6eedc;
-        --b-ink: #1c1a14;
-        --b-ink-soft: rgba(28, 26, 20, 0.78);
-        --b-ink-muted: rgba(28, 26, 20, 0.62);
-        --b-tower: #1c1a14;
-        --b-beam: #8a5a12;
-        --b-crescent: #8a5a12;
-        --b-ring: #d98a1a;
-        --b-pulse: rgba(138, 90, 18, 0.36);
-        --b-glow-1: rgba(242, 181, 68, 0.55);
-        --b-glow-2: rgba(138, 90, 18, 0.18);
-        --b-glow-in: rgba(242, 181, 68, 0.24);
-        --b-echo: #8a5a12;
-        --b-fallback: #8a5a12;
-        --b-fallback-border: rgba(138, 90, 18, 0.45);
-        position: fixed;
-        inset: 0;
-        z-index: 9000;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        padding: max(28px, env(safe-area-inset-top, 28px)) 24px
-          max(28px, env(safe-area-inset-bottom, 28px));
-        background: var(--b-bg);
-        color: var(--b-ink);
-        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-          sans-serif;
-        user-select: none;
-        -webkit-user-select: none;
-        opacity: 1;
-        transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
-      }
       html.js[data-nw-boot-mode='3d'] #nw-beacon-splash {
         --b-bg: radial-gradient(
             circle at 50% 44%,
@@ -158,8 +118,25 @@
         --b-echo: #d4ff00;
         --b-fallback: #d4ff00;
         --b-fallback-border: rgba(212, 255, 0, 0.55);
+        position: fixed;
+        inset: 0;
+        z-index: 9000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(28px, env(safe-area-inset-top, 28px)) 24px
+          max(28px, env(safe-area-inset-bottom, 28px));
+        background: var(--b-bg);
+        color: var(--b-ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        opacity: 1;
+        transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
       }
-      html.js #nw-beacon-splash.nw-b-hiding {
+      html.js[data-nw-boot-mode='3d'] #nw-beacon-splash.nw-b-hiding {
         opacity: 0;
         pointer-events: none;
       }
@@ -400,6 +377,13 @@
     </div>
     <script>
       (function () {
+        var splashEl = document.getElementById('nw-beacon-splash');
+        if (document.documentElement.getAttribute('data-nw-boot-mode') !== '3d') {
+          if (splashEl && splashEl.parentNode) {
+            splashEl.parentNode.removeChild(splashEl);
+          }
+          return;
+        }
         var NOTES = [
           'Field note — 2 disclosed CVEs filed inside.',
           'Field note — Walk to a glowing marker to reveal its title.',
@@ -411,7 +395,6 @@
         var stalled = false;
         var noteIdx = 0;
         var fallbackFn = null;
-        var splashEl = document.getElementById('nw-beacon-splash');
         var pctEl = document.getElementById('nw-b-pct');
         var noteEl = document.getElementById('nw-b-note');
         var linkEl = document.getElementById('nw-b-classic-link');

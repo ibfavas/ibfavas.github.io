@@ -586,20 +586,6 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   }, []);
 
   useEffect(() => {
-    if (!initialClassicRef.current) return;
-    let raf2 = 0;
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        completeBeaconSplash();
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
-  }, []);
-
-  useEffect(() => {
     if (!worldCoreReady) return;
     completeBeaconSplash();
     let idleId: number | null = null;
