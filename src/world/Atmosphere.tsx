@@ -10,15 +10,15 @@ interface AtmosphereProps {
   dawnProgress?: number;
 }
 
-const NIGHT_BG = new THREE.Color('#0c1e24');
+const NIGHT_BG = new THREE.Color('#122b33');
 const DAWN_BG = new THREE.Color('#4e6d7d');
 const LIGHTNING_BG = new THREE.Color('#4e7588');
-const NIGHT_FOG = new THREE.Color('#0d2026');
+const NIGHT_FOG = new THREE.Color('#142e36');
 const DAWN_FOG = new THREE.Color('#8d7462');
 const LIGHTNING_FOG = new THREE.Color('#6a95ab');
-const NIGHT_HEMI = new THREE.Color('#6ea5b5');
+const NIGHT_HEMI = new THREE.Color('#7eb8c8');
 const DAWN_HEMI = new THREE.Color('#f0cd98');
-const NIGHT_DIR = new THREE.Color('#9ed0e0');
+const NIGHT_DIR = new THREE.Color('#aedbeb');
 const DAWN_DIR = new THREE.Color('#ffd79c');
 const POINT_LIGHT_BASE = [14, 15, 19, 14, 11];
 const INTERIOR_LIGHT_BASE = [13.0, 8.0];
@@ -570,14 +570,14 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
     if (fogRef.current) {
       fogRef.current.color.copy(NIGHT_FOG).lerp(DAWN_FOG, skyT);
       if (lightning > 0) fogRef.current.color.lerp(LIGHTNING_FOG, lightning * 0.32);
-      fogRef.current.density = THREE.MathUtils.lerp(0.0135, 0.0072, skyT);
+      fogRef.current.density = THREE.MathUtils.lerp(0.011, 0.0072, skyT);
     }
     if (hemiRef.current) {
-      hemiRef.current.intensity = THREE.MathUtils.lerp(1.55, 2.35, skyT) + lightning * 0.45;
+      hemiRef.current.intensity = THREE.MathUtils.lerp(1.9, 2.35, skyT) + lightning * 0.45;
       hemiRef.current.color.copy(NIGHT_HEMI).lerp(DAWN_HEMI, skyT);
     }
     if (dirRef.current) {
-      dirRef.current.intensity = THREE.MathUtils.lerp(2.05, 2.65, skyT) + lightning * 0.55;
+      dirRef.current.intensity = THREE.MathUtils.lerp(2.4, 2.65, skyT) + lightning * 0.55;
       dirRef.current.color.copy(NIGHT_DIR).lerp(DAWN_DIR, skyT);
     }
     const porchFlicker = reducedMotion ? 1.0 : 1.0 + Math.sin(t * 4.9) * Math.sin(t * 7.1) * 0.04;
@@ -698,15 +698,15 @@ export const Atmosphere: React.FC<AtmosphereProps> = ({
 
   return (
     <group name="atmosphere">
-      <color ref={bgColorRef} attach="background" args={['#0c1e24']} />
-      <fogExp2 ref={fogRef} attach="fog" args={['#0d2026', 0.0135]} />
+      <color ref={bgColorRef} attach="background" args={['#122b33']} />
+      <fogExp2 ref={fogRef} attach="fog" args={['#142e36', 0.011]} />
 
-      <hemisphereLight ref={hemiRef} args={['#6ea5b5', '#1d3238', 1.55]} />
+      <hemisphereLight ref={hemiRef} args={['#7eb8c8', '#284650', 1.9]} />
       <directionalLight
         ref={dirRef}
         position={[22, 28, 18]}
-        intensity={2.05}
-        color="#9ed0e0"
+        intensity={2.4}
+        color="#aedbeb"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={4}

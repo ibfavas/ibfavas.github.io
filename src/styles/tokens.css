@@ -18,7 +18,7 @@
   --color-wash-gold: oklch(78% 0.145 75 / 0.34);
   --color-wash-ivory: oklch(95% 0.018 85 / 0.86);
   --color-wash-amber: oklch(48% 0.095 75 / 0.24);
-  --color-vignette: oklch(8% 0.025 205 / 0.38);
+  --color-vignette: oklch(8% 0.025 205 / 0.22);
   --color-rule: oklch(31% 0.026 205);
   --color-practical: oklch(79% 0.145 75); --color-practical-dim: oklch(25% 0.045 75);
   --color-accent: oklch(88% 0.195 125); --color-accent-ink: oklch(15% 0.025 205); --color-focus: oklch(88% 0.195 125);
