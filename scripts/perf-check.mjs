@@ -127,7 +127,7 @@ async function run() {
     };
 
     // 1. Cold world load + spawn popup check + Home idle
-    await page.goto(`${BASE_URL}/?perf=1`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE_URL}/?view=3d&perf=1`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !document.querySelector('[data-nw-loader="true"]'), null, { timeout: 25000 });
     const walkBtn = page.locator('button:has-text("Walk the watch")').first();
     if (await walkBtn.isVisible().catch(() => false)) await walkBtn.click();

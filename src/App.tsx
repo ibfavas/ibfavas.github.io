@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ClassicView } from './components/ClassicView';
 import { DialogueCard } from './components/DialogueCard';
@@ -17,7 +17,11 @@ import type { SpotPopupData } from './data/spotPopups';
 import { writeupsBySlug } from './data/writeupsData';
 import { soundEngine } from './lib/soundEngine';
 import { completeBeaconSplash, registerBeaconFallbackHandler } from './lib/beaconSplash';
-import { isClassicDeepLink } from './lib/classicRoute';
+import {
+  isClassicDeepLink,
+  loadInitialClassicView,
+  saveViewModePreference,
+} from './lib/classicRoute';
 import { useReducedMotion } from './lib/useReducedMotion';
 import { isWebGLAvailable } from './lib/webglCheck';
 import type { DossierSlug, MiniGameId, PanelTarget } from './types/nightWatch';
@@ -99,8 +103,11 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
   const [webglSupported] = useState<boolean>(() => isWebGLAvailable());
-  const [classicView, setClassicView] = useState<boolean>(
-    () => !isWebGLAvailable() || isClassicDeepLink()
+  const [classicView, setClassicView] = useState<boolean>(() =>
+    loadInitialClassicView(isWebGLAvailable())
+  );
+  const [worldRequested, setWorldRequested] = useState<boolean>(
+    () => !loadInitialClassicView(isWebGLAvailable()) && isWebGLAvailable()
   );
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundPreference());
 
@@ -139,6 +146,8 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
   const initialClassicRef = useRef(classicView);
   const classicViewRef = useRef(classicView);
   classicViewRef.current = classicView;
+  const readScrollYRef = useRef(0);
+  const pendingReadScrollRestoreRef = useRef(false);
   const [viewWashDir, setViewWashDir] = useState<'to-read' | 'to-3d' | null>(null);
   const [isRiding, setIsRiding] = useState(false);
   const [nearCycle, setNearCycle] = useState(false);
@@ -504,8 +513,20 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
   const handleToggleClassicView = useCallback(() => {
     const nextClassic = !classicViewRef.current;
-    if (reducedMotion) {
+    saveViewModePreference(nextClassic);
+    if (!nextClassic) {
+      readScrollYRef.current = window.scrollY || window.pageYOffset || 0;
+      setWorldRequested(true);
+    } else {
+      pendingReadScrollRestoreRef.current = true;
+    }
+
+    const applyViewState = () => {
       setClassicView(nextClassic);
+    };
+
+    if (reducedMotion) {
+      applyViewState();
       setViewWashDir(null);
       return;
     }
@@ -515,8 +536,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
 
     setViewWashDir(nextClassic ? 'to-read' : 'to-3d');
     washTimersRef.current.swap = window.setTimeout(() => {
-      setClassicView(nextClassic);
-      if (nextClassic) window.scrollTo(0, 0);
+      applyViewState();
       washTimersRef.current.swap = null;
     }, 175);
     washTimersRef.current.clear = window.setTimeout(() => {
@@ -524,6 +544,31 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
       washTimersRef.current.clear = null;
     }, 450);
   }, [reducedMotion]);
+
+  useLayoutEffect(() => {
+    if (!classicView || !pendingReadScrollRestoreRef.current) return;
+    pendingReadScrollRestoreRef.current = false;
+    const targetY = readScrollYRef.current;
+    const rootStyle = document.documentElement.style;
+    const prevAnchor = rootStyle.overflowAnchor;
+    // Prevent scroll anchoring from shifting scrollY while content-visibility sections settle after .nw-classic-sr.
+    rootStyle.overflowAnchor = 'none';
+    void document.documentElement.scrollHeight;
+    window.scrollTo({ top: targetY, behavior: 'auto' });
+    const rafId = window.requestAnimationFrame(() => {
+      if (Math.abs((window.scrollY || window.pageYOffset || 0) - targetY) > 2) {
+        window.scrollTo({ top: targetY, behavior: 'auto' });
+      }
+    });
+    const restoreTimer = window.setTimeout(() => {
+      rootStyle.overflowAnchor = prevAnchor;
+    }, 350);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(restoreTimer);
+      rootStyle.overflowAnchor = prevAnchor;
+    };
+  }, [classicView]);
 
   useEffect(() => {
     return () => {
@@ -636,15 +681,16 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
         }}
       />
 
-      {webglSupported && (
+      {webglSupported && worldRequested && (
         <>
           <NightWatchLoader
-            visible={!classicView && !worldCoreReady}
+            visible={initialClassicRef.current && !classicView && !worldCoreReady}
             stageLine={loadStageLine}
             reducedMotion={reducedMotion}
           />
           <CanvasErrorBoundary
             onError={() => {
+              saveViewModePreference(true);
               setClassicView(true);
               setWorldCoreReady(true);
               completeBeaconSplash();
@@ -807,6 +853,7 @@ const NightWatchShell: React.FC<{ initialTarget?: PanelTarget | null }> = ({ ini
             onWalkAgain={handleWalkAgain}
             onOpenMorningEdition={() => {
               setClosingCardOpen(false);
+              saveViewModePreference(true);
               setClassicView(true);
             }}
             onDismiss={() => setClosingCardOpen(false)}

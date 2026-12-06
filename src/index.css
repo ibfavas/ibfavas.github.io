@@ -220,8 +220,41 @@
     transition: transform 280ms var(--ease-out), background-color 280ms var(--ease-out);
   }
 
-  .nw-seg-toggle[data-view-mode="read"] .nw-seg-thumb {
+  .nw-seg-toggle[data-view-mode="3d"] .nw-seg-thumb {
     transform: translateX(100%);
+  }
+
+  .nw-world-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 450;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+    background: var(--color-night-ink);
+    color: var(--color-ink);
+  }
+
+  .nw-world-loader-ring {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-pill);
+    border: 3px solid var(--color-watch-lime);
+    box-shadow: 0 0 22px color-mix(in oklab, var(--color-watch-lime) 55%, transparent);
+    animation: nw-loader-pulse 1.8s var(--ease-out) infinite;
+  }
+
+  @keyframes nw-loader-pulse {
+    0%, 100% {
+      transform: scale(0.95);
+      opacity: 0.78;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 1;
+    }
   }
 
   .nw-seg-btn {
@@ -572,7 +605,8 @@
 
   .nw-dawn-wash,
   .nw-night-wash,
-  .nw-view-crossfade {
+  .nw-view-crossfade,
+  .nw-world-loader-ring {
     transition: none !important;
     animation: none !important;
   }

@@ -70,6 +70,20 @@ const ViewModeToggle: React.FC<{
       <span aria-hidden="true" className="nw-seg-thumb" />
       <button
         type="button"
+        data-view-segment="read"
+        data-active={classicView ? 'true' : 'false'}
+        aria-pressed={classicView}
+        aria-label="Read the classic version"
+        onClick={() => {
+          if (!classicView) onToggleClassicView();
+        }}
+        className="nw-seg-btn"
+      >
+        <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Read</span>
+      </button>
+      <button
+        type="button"
         data-view-segment="3d"
         data-active={!classicView ? 'true' : 'false'}
         aria-pressed={!classicView}
@@ -82,20 +96,6 @@ const ViewModeToggle: React.FC<{
       >
         <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span>3D</span>
-      </button>
-      <button
-        type="button"
-        data-view-segment="read"
-        data-active={classicView ? 'true' : 'false'}
-        aria-pressed={classicView}
-        aria-label="Read the classic version"
-        onClick={() => {
-          if (!classicView) onToggleClassicView();
-        }}
-        className="nw-seg-btn"
-      >
-        <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>Read</span>
       </button>
     </div>
   );
